@@ -1,0 +1,6 @@
+# Secrets never go into the image. Compose passes them in at run time.
+.env
+.env.*
+target
+.idea
+*.log

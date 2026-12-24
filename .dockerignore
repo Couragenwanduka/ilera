@@ -1,0 +1,11 @@
+# Context for the frontend builds. Keep secrets and build output out.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.git
+apps/api/src
+apps/api/target
+apps/api/.mvn
+*.log
+.DS_Store

@@ -51,6 +51,30 @@ are missing (`apps/api/src/main/java/.../config/DevSeed.java` has the
 sign-in). Email is off unless `MAIL_ENABLED=true`, so local runs never send
 real mail.
 
+## Run it with Docker
+
+Needs only Docker. This runs Postgres, the API and both apps together.
+
+```bash
+cp .env.example .env
+```
+
+Fill in `.env`: a database password, `JWT_SECRET` (at least 32 characters)
+and `ENCRYPTION_SECRET_KEY` (`openssl rand -base64 32` makes one). Git ignores
+`.env`, and no secret is copied into an image. Then:
+
+```bash
+docker compose up --build
+```
+
+- Patient app: http://localhost:5180 (its `/api` goes to the API, so no CORS)
+- Staff app: http://localhost:5190
+- API: http://localhost:8080 (Postgres is only reachable inside Docker)
+
+The patient app uses demo data unless `.env` has `WEB_API_MODE=live`; it is
+baked in at build time, so rebuild after changing it. The database is kept in
+the `db-data` volume; `docker compose down -v` deletes it.
+
 ## Checks
 
 ```bash
