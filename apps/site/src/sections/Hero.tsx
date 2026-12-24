@@ -1,65 +1,79 @@
-import { useState } from 'react'
+import { Adire } from '@ilera/ui'
+import Person from './Person'
+import { PEOPLE } from './cast'
 
-const PIDGIN = 'Press am hard and fast. No stop until the ambulance people take over.'
-const ENGLISH = 'Press hard and fast. Do not stop until the ambulance crew takes over.'
-const TICKS = ['Works with SMS and USSD', 'NHIA and HMO claims', 'Nigeria Data Protection Act', 'Runs on 3G', '5 languages']
+type Mark = 'due' | 'ok' | 'free' | 'red'
+// The board at the nurses' station, as the demo ward has it.
+const BEDS: Array<[string, string, string, Mark]> = [
+  ['Bed 1', 'Emeka Nwosu', 'Dressing 11:30', 'due'],
+  ['Bed 3', 'Halima Yusuf', 'Obs every 4 hours', 'due'],
+  ['Bed 4', 'Rukayat Sule', 'Going home today', 'ok'],
+  ['Bed 5', 'Free', 'Clean, ready', 'free'],
+  ['Line 1', 'Emergency call', 'Nurse Funke', 'red'],
+]
+const MARK: Record<Mark, [string, string]> = {
+  due: ['bg-amber text-amber-ink', 'Due'],
+  ok: ['bg-safe text-safe-ink', 'OK'],
+  free: ['bg-mist text-indigo', 'Free'],
+  red: ['bg-alarm text-white', 'RED'],
+}
 
-// A drawn sketch of Enugu, not a real map.
-const HeroMap = () => (
-  <svg viewBox="0 0 420 260" className="w-full rounded-3xl bg-[#18233A]" role="img" aria-label="Sketch of Enugu: AMB-2 heading to Tunde, AMB-3 taking a back road around a flood">
-    <rect x="20" y="210" width="70" height="26" rx="8" fill="#22304A" /><text x="55" y="227" textAnchor="middle" fontSize="11" fill="#8C9AB4">Park</text>
-    {[['M0 170 L420 150', 'Ogui Rd', 14, 160], ['M150 0 L180 260', 'Zik Ave', 186, 28], ['M20 50 C140 90 260 60 420 110', 'Abakpa Rd', 318, 70], ['M40 250 L420 20', 'Expressway to Ituku-Ozalla', 236, 128]].map(([d, n, x, y]) => (
-      <g key={n as string}><path d={d as string} fill="none" stroke="#2C3A52" strokeWidth="9" strokeLinecap="round" /><text x={x as number} y={y as number} fontSize="10" fill="#8C9AB4">{n}</text></g>
-    ))}
-    <ellipse cx="300" cy="186" rx="34" ry="16" fill="#3846A8" opacity="0.45" /><text x="300" y="190" textAnchor="middle" fontSize="10" fill="#C9D2F5">Flooded</text>
-    <path d="M250 150 C220 154 196 160 176 164" fill="none" stroke="#2EC4A6" strokeWidth="4" strokeDasharray="7 6" strokeLinecap="round" />
-    <circle cx="172" cy="165" r="15" fill="#FF5A4E" opacity="0.3" /><circle cx="172" cy="165" r="6" fill="#FF5A4E" /><text x="150" y="146" fontSize="11" fontWeight="600" fill="#FFFFFF">Tunde</text>
-    <rect x="232" y="138" width="46" height="22" rx="6" fill="#FFFFFF" /><text x="255" y="153" textAnchor="middle" fontSize="10" fontWeight="700" fill="#12142B">AMB-2</text>
-  </svg>
-)
-
-const Hero = ({ book }: { book: string }) => {
-  const [english, setEnglish] = useState(false)
+// Each step moves the clock on a minute and ticks off the next job, then the loop starts again.
+const WardBoard = ({ only }: { only?: number[] }) => {
+  // A still picture of the board: nothing in the opening section moves.
+  const done = new Map<number, string>([[0, 'Done 10:41']])
   return (
-    <section className="bg-indigo-deep text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1.05fr_1fr] md:py-20">
-        <div className="flex flex-col items-start gap-5">
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-[#C9D2F5]"><span className="hidden sm:inline">Now taking </span>10 pilot hospitals<span className="hidden sm:inline"> in the South-East</span><span className="sm:hidden"> wanted</span></span>
-          <h1 className="m-0 font-display text-[42px] leading-[1.02] font-bold tracking-tight md:text-[64px]">Hospital software that works in Nigeria.</h1>
-          <p className="m-0 max-w-[46ch] text-lg text-[#C9D2F5]">Booking, wards, pharmacy, theatre and ambulances in one calm system. In Pidgin, Yoruba, Igbo and Hausa. Even when the network is down.</p>
-          <div className="flex flex-wrap gap-3">
-            <a href={book} className="flex h-13 items-center rounded-2xl bg-kola px-6 font-semibold text-white no-underline">Book a demo</a>
-            <a href="#product" className="flex h-13 items-center rounded-2xl border border-white/25 px-6 font-semibold text-white no-underline">See it in 2 minutes</a>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3">
-          <div className="hidden sm:block"><HeroMap /></div>
-          <div className="hidden gap-3 sm:grid sm:grid-cols-2">
-            <p className="m-0 rounded-2xl bg-[#18233A] p-3.5 text-sm"><span className="block font-semibold">Tunde Adeyemi, 71</span><span className="text-[#FF8A80]">Not breathing · CPR coached</span></p>
-            <p className="m-0 rounded-2xl bg-[#18233A] p-3.5 text-sm"><span className="block font-semibold">Woman in labour, 25</span><span className="text-[#C9D2F5]">AMB-3 · back road, +4 min</span></p>
-          </div>
-          <section aria-label="The CPR coach on a call" className="flex items-center gap-3 rounded-3xl bg-white p-4 text-ink sm:gap-4 sm:p-5">
-            <span className="flex flex-col items-center"><span className="font-display text-4xl font-bold">26</span><span className="max-w-[9ch] text-center text-[11px] leading-tight text-muted">minutes since the pain started</span></span>
-            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <span className="text-[13px] font-semibold text-muted">Nurse Funke is on the line</span>
-              <span className="flex items-center gap-3">
-                <span aria-hidden="true" className="cpr-beat flex h-12 w-12 flex-none items-center justify-center rounded-full bg-alarm text-sm font-bold text-white">Push</span>
-                <span className="text-sm font-semibold">with the beat</span>
+    <section aria-label="Example ward board" className="flex min-w-0 flex-col gap-2 rounded-3xl border border-line bg-white p-4 text-ink shadow-[0_18px_40px_-12px_rgba(18,20,43,0.35)] sm:p-5">
+      <p className="m-0 flex items-baseline justify-between gap-3">
+        <span className="font-display text-lg font-bold whitespace-nowrap">Ward 2 · Heart</span>
+        <span className="flex items-center gap-1.5 font-mono text-xs whitespace-nowrap text-muted"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-safe-ink" />Live · Thu 10:42</span>
+      </p>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {BEDS.map(([bed, who, what, m], i) => {
+          if (only && !only.includes(i)) return null
+          const d = done.get(i)
+          const [cls, label] = d ? MARK.ok : MARK[m]
+          return (
+            <li key={bed} className="flex items-center gap-3 border-t border-line py-2">
+              <span className="w-14 flex-none font-mono text-sm text-muted">{bed}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className={`truncate font-semibold ${m === 'free' ? 'text-muted' : ''}`}>{who}</span>
+                <span className={`truncate text-sm ${d ? 'text-safe-ink' : 'text-muted'}`}>{d ? `✓ ${d}` : what}</span>
               </span>
-              <span className="text-[15px]" lang={english ? 'en' : 'pcm'}>{english ? ENGLISH : PIDGIN}</span>
-              <span className="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" className="text-[13px] font-semibold text-indigo" onClick={() => setEnglish(!english)}>{english ? 'Show in Pidgin' : 'Show in English'}</button>
-                <span className="rounded-full bg-safe px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-safe-ink">Van in 6 min</span>
-              </span>
-            </span>
-          </section>
-        </div>
-      </div>
-      <ul className="m-0 flex list-none flex-wrap justify-center gap-x-6 gap-y-2 border-t border-white/10 px-5 py-5 text-sm text-[#C9D2F5]">
-        {TICKS.map((t) => <li key={t}><span aria-hidden="true" className="mr-1.5 text-[#2EC4A6]">✓</span>{t}</li>)}
+              <span className={`flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{d ? 'Done' : label}</span>
+            </li>
+          )
+        })}
       </ul>
+      <p className="m-0 border-t border-line pt-3 text-sm text-muted">Nurse in charge: Funke Ade · Night: Kemi Balogun at <span className="font-mono">19:00</span></p>
     </section>
   )
 }
+
+const Hero = ({ talk }: { talk: string }) => (
+  <section className="relative overflow-hidden bg-indigo-deep text-white">
+    <Adire color="#2B3690" size={96} opacity={0.7} />
+    <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-5 lg:px-8 py-14 lg:grid-cols-[1fr_1.05fr] md:py-20">
+      <div className="flex min-w-0 flex-col items-start gap-5">
+        <span className="font-mono text-xs tracking-widest text-[#C9D2F5]">FOR HOSPITALS AND CLINICS IN NIGERIA</span>
+        <h1 className="m-0 font-display text-[40px] leading-[1.12] font-bold text-white md:text-[60px]">Built for the ward, the theatre and the night shift.</h1>
+        <p className="m-0 max-w-[48ch] text-lg text-[#C9D2F5]">Booking, wards, pharmacy, theatre and ambulances in one calm system. In Pidgin, Yoruba, Igbo and Hausa. Even when the network is down.</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <a href={talk} className="flex h-13 items-center rounded-2xl bg-kola px-6 font-semibold text-white no-underline">Talk to us</a>
+          <a href="#day" className="font-semibold text-white">Walk through a day →</a>
+        </div>
+        <p className="m-0 flex items-center gap-3 text-sm text-[#C9D2F5]">
+          <span className="flex">{(['funke', 'okafor', 'sani', 'chidi'] as const).map((k, i) => <span key={k} className={`rounded-full ring-3 ring-indigo-deep ${i ? '-ml-3' : ''}`}><Person look={PEOPLE[k].look} size={40} /></span>)}</span>
+          On shift now: Funke, Dr Okafor, Sani and Chidi
+        </p>
+      </div>
+      <div className="relative min-w-0 pb-4 lg:pb-0">
+        <img src="/photos/ward-nurse.jpg" width={1600} height={1067} alt="A nurse checks a young boy on a children's ward while his father sits beside the bed"
+          className="h-[300px] w-full rounded-3xl object-cover ring-1 ring-white/10 object-left sm:h-[420px] lg:h-[520px]" />
+        <div className="relative -mt-20 mx-3 sm:mx-8 lg:absolute lg:-bottom-10 lg:-left-8 lg:m-0 lg:w-[300px]"><WardBoard only={[0, 1, 4]} /></div>
+      </div>
+    </div>
+  </section>
+)
 
 export default Hero
