@@ -1,0 +1,71 @@
+package com.hospitalManagement.demo.auth;
+
+import com.hospitalManagement.demo.security.CurrentUser;
+import com.hospitalManagement.demo.security.CurrentUserService;
+import org.springframework.web.bind.annotation.GetMapping;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hospitalManagement.demo.security.JwtUtil;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtil jwtUtil;
+    private final UserDetailsService userDetailsService;
+    private final CurrentUserService currentUserService;
+
+    public AuthController(AuthenticationManager authenticationManager,
+                          JwtUtil jwtUtil,
+                          UserDetailsService userDetailsService,
+                          CurrentUserService currentUserService) {
+        this.authenticationManager = authenticationManager;
+        this.jwtUtil = jwtUtil;
+        this.userDetailsService = userDetailsService;
+        this.currentUserService = currentUserService;
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+        try {
+            // 1. Check email and password
+            authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                    request.getEmail(), request.getPassword())
+            );
+
+            // 2. Load user to get their role
+            UserDetails userDetails = userDetailsService
+                    .loadUserByUsername(request.getEmail());
+
+            String role = userDetails.getAuthorities()
+                    .iterator().next().getAuthority();
+
+            // 3. Generate token
+            String token = jwtUtil.generateToken(request.getEmail(), role);
+
+            // 4. Return token and role
+            return ResponseEntity.ok(new LoginResponse(token, role));
+
+        } catch (AuthenticationException e) {
+            return ResponseEntity.status(401).body("Invalid email or password");
+        }
+    }
+
+    /** Who the token belongs to. Login returns only a token and a role; the apps need the id and name. */
+    @GetMapping("/me")
+    public CurrentUser me() {
+        return currentUserService.get();
+    }
+}

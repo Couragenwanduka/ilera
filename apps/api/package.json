@@ -1,0 +1,10 @@
+{
+  "name": "@ilera/api",
+  "private": true,
+  "description": "Spring Boot API. The scripts call the Maven wrapper so pnpm can run it with the web app.",
+  "scripts": {
+    "dev": "./mvnw -Dspring-javaformat.skip=true spring-boot:run -Dspring-boot.run.profiles=dev",
+    "build": "./mvnw -q -DskipTests -Dspring-javaformat.skip=true package",
+    "test": "./mvnw test"
+  }
+}

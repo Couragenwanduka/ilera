@@ -1,0 +1,69 @@
+package com.hospitalManagement.demo.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+public class SecurityConfig {
+
+	private final JwtFilter jwtFilter;
+
+	public SecurityConfig(JwtFilter jwtFilter) {
+		this.jwtFilter = jwtFilter;
+	}
+
+	@Bean
+	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+		http.csrf(csrf -> csrf.disable())
+			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.authorizeHttpRequests(auth -> auth
+				// Public
+				.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+				.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**").permitAll()
+				.requestMatchers("/api/auth/me").authenticated()
+
+				.requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+				// Anyone signed in can read the department and doctor lists; only admins change them.
+				.requestMatchers(HttpMethod.GET, "/api/department/**", "/api/doctor/**").authenticated()
+				.requestMatchers("/api/department/**", "/api/doctor/**").hasRole("ADMIN")
+
+				// Listing every patient, and deleting, is for admins only.
+				.requestMatchers(HttpMethod.GET, "/api/patients").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.DELETE, "/api/patients/**").hasRole("ADMIN")
+				.requestMatchers("/api/patients/**").hasAnyRole("PATIENT", "ADMIN")
+
+				// Appointments. The controller also checks a patient only touches their own.
+				.requestMatchers(HttpMethod.GET, "/api/appointments/doctor/*/booked").authenticated()
+				.requestMatchers(HttpMethod.GET, "/api/appointments/doctor/**").hasAnyRole("DOCTOR", "ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/appointments").hasAnyRole("PATIENT", "ADMIN")
+				.requestMatchers(HttpMethod.PATCH, "/api/appointments/*/confirm", "/api/appointments/*/complete")
+				.hasAnyRole("DOCTOR", "ADMIN")
+				.requestMatchers(HttpMethod.PATCH, "/api/appointments/*/cancel").hasAnyRole("PATIENT", "DOCTOR", "ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/appointments/**").hasAnyRole("PATIENT", "DOCTOR", "ADMIN")
+
+				.anyRequest().authenticated())
+			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+		return http.build();
+	}
+
+	@Bean
+	public PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
+
+	@Bean
+	public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+		return config.getAuthenticationManager();
+	}
+
+}

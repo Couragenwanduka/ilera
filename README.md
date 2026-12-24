@@ -1,0 +1,59 @@
+# Ìlera
+
+Hospital software built for Nigerian hospitals: patients book and track
+visits, and staff run the day. This repo holds every part of it.
+
+```text
+apps/
+  web/        patient app: Vite, React 19, TypeScript, Tailwind 4   (:5180)
+  api/        Spring Boot 4 API, Java 17, PostgreSQL                (:8080)
+packages/
+  ui/         Ìlera design system: tokens, logo, Adire pattern, buttons, states
+```
+
+Code with no hospital logic that more than one app can use goes in
+`packages/ui`. Everything else stays in its app.
+
+## Run it
+
+Needs Node 22, pnpm 9, and for the API, Java 17 and PostgreSQL.
+
+```bash
+pnpm install
+pnpm dev          # patient app in demo mode, no backend needed
+```
+
+Open http://localhost:5180 and use the demo patient.
+
+To run against the API (PostgreSQL running, with a `hospital` database):
+
+```bash
+cp apps/api/.env.example apps/api/.env       # fill in the secrets
+cp apps/web/.env.example apps/web/.env       # set VITE_API_MODE=live
+pnpm dev:api                                 # API with the dev profile
+pnpm dev
+```
+
+The dev profile adds made-up departments, doctors and a test patient if they
+are missing (`apps/api/src/main/java/.../config/DevSeed.java` has the
+sign-in). Email is off unless `MAIL_ENABLED=true`, so local runs never send
+real mail.
+
+## Checks
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm build        # web app
+pnpm build:api    # API jar
+```
+
+## Known gaps
+
+- Patients cannot sign up yet: creating a patient needs an admin.
+- The doctor list sends every field to patients, including staff phone
+  numbers and licence numbers. It needs a smaller public shape.
+- Emails go to the stored (encrypted) address, so they would not arrive
+  even with `MAIL_ENABLED=true`. The services need to decrypt first.
+- The API's Spring Java Format check fails on some files, so the API scripts
+  skip it for now. Run `./mvnw spring-javaformat:apply` in `apps/api` to fix.

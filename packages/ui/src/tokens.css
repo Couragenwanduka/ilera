@@ -1,0 +1,25 @@
+/* Ìlera design tokens, from the design system board. */
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-indigo: #1f2a82;      /* patient */
+  --color-indigo-deep: #1a2370; /* doctor, brand */
+  --color-indigo-line: #2a378f;
+  --color-ink: #12142b;
+  --color-paper: #f5f6fa;
+  --color-mist: #e4e8f8;
+  --color-line: #d3dafa;
+  --color-muted: #4a4f6e;
+  --color-soft: #c9d2f5;
+  --color-kola: #e0782f;        /* orange accent */
+  --color-peach: #fce9dc;
+  --color-alarm: #b3261e;
+  --color-alarm-soft: #fdecea;
+  --color-amber: #fff3e8;
+  --color-amber-ink: #8a3a0c;
+  --color-safe: #e3f2e9;
+  --color-safe-ink: #1e6b42;
+
+}

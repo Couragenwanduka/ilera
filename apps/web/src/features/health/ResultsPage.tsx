@@ -1,0 +1,29 @@
+import { Link } from 'react-router'
+import Screen from '../../components/Screen'
+import { RESULTS } from '../../lib/demo/world'
+import { VERDICT } from './verdict'
+
+
+const ResultsPage = () => (
+  <Screen title="Results" back="/">
+    <p className="m-0 text-sm text-muted">Each result comes with a note from your doctor, in plain words.</p>
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {RESULTS.map((r) => (
+        <li key={r.id}>
+          <Link to={`/results/${r.id}`} className="flex items-center gap-3 rounded-3xl bg-white p-4 text-ink no-underline">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="flex items-center gap-2 text-[15px] font-semibold">
+                {r.title}
+                {r.isNew && <span className="rounded-full bg-kola px-2 py-0.5 text-[11px] text-white">New</span>}
+              </span>
+              <span className="text-[13px] text-muted">{r.date} · {r.doctor}</span>
+            </span>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${VERDICT[r.verdict]}`}>{r.verdictText}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </Screen>
+)
+
+export default ResultsPage
