@@ -1,0 +1,52 @@
+# Short commands for running Ìlera. Type `make` to see them all.
+# Works with the make that comes with macOS (GNU Make 3.81).
+
+WEB   := http://localhost:5180
+STAFF := http://localhost:5190
+SITE  := http://localhost:5170
+OPEN  := $(shell command -v open || command -v xdg-open)
+
+.DEFAULT_GOAL := help
+.PHONY: help install dev open web staff site api check up down logs
+
+help: ## Show these commands
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
+
+install: ## Install the packages
+	pnpm install
+
+dev: install ## Run the patient app, staff app and website, and open them
+	@echo "Patient app  $(WEB)    (Use the demo patient)"
+	@echo "Staff app    $(STAFF)    (tap a name, then any 6 digits)"
+	@echo "Website      $(SITE)"
+	@echo "Press Ctrl+C to stop them."
+	@(sleep 4 && $(MAKE) --no-print-directory open) &
+	pnpm --parallel --filter @ilera/web --filter @ilera/staff --filter @ilera/site dev
+
+open: ## Open the three apps in your browser
+	@$(OPEN) $(SITE); $(OPEN) $(WEB); $(OPEN) $(STAFF)
+
+web: ## Run only the patient app
+	pnpm dev
+
+staff: ## Run only the staff app
+	pnpm dev:staff
+
+site: ## Run only the website
+	pnpm dev:site
+
+api: ## Run the Spring Boot API (needs Java 17, PostgreSQL and apps/api/.env)
+	pnpm dev:api
+
+check: ## Typecheck, lint and build everything
+	pnpm typecheck && pnpm lint && pnpm build
+
+up: ## Run everything in Docker (needs .env, see .env.example)
+	docker compose up --build -d
+	@echo "Patient $(WEB) · Staff $(STAFF) · Website $(SITE) · API http://localhost:8080"
+
+down: ## Stop the Docker stack
+	docker compose down
+
+logs: ## Follow the Docker logs
+	docker compose logs -f

@@ -18,6 +18,10 @@ Code with no hospital logic that more than one app can use goes in
 
 ## Run it
 
+The quickest way: `make dev` runs the patient app, the staff app and the
+website together and opens them in your browser. `make` lists every command
+(`make up` for Docker, `make check` for typecheck, lint and build).
+
 Needs Node 22, pnpm 9, and for the API, Java 17 and PostgreSQL.
 
 ```bash
