@@ -36,6 +36,9 @@ import AdminPartnersPage from '../features/admin/PartnersPage'
 import AdminFleetPage from '../features/admin/FleetPage'
 import AdminRolesPage from '../features/admin/RolesPage'
 import AdminActivityPage from '../features/admin/ActivityPage'
+import CrewShell from '../features/crew/CrewShell'
+import CrewJobPage from '../features/crew/JobPage'
+import CrewSceneRiskPage from '../features/crew/SceneRiskPage'
 import NotFound from '../features/NotFound'
 import PharmacyCallPage from '../features/pharmacy/CallPage'
 import PharmacyCollectPage from '../features/pharmacy/CollectPage'
@@ -145,6 +148,15 @@ export const router = createBrowserRouter([
       { path: 'fleet', element: <AdminFleetPage /> },
       { path: 'roles', element: <AdminRolesPage /> },
       { path: 'activity', element: <AdminActivityPage /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+  {
+    path: '/crew',
+    element: <RequireStaff role="Crew"><CrewShell /></RequireStaff>,
+    children: [
+      { index: true, element: <CrewJobPage /> },
+      { path: 'scene-risk', element: <CrewSceneRiskPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

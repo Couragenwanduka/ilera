@@ -3,12 +3,12 @@ import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { HOSPITAL } from '../lib/demo/data'
 import { toggleNight, useNight } from '../lib/night'
-import { type Role, staffSession, useStaff } from '../lib/session'
+import { type DeskRole, staffSession, useStaff } from '../lib/session'
 import Icon, { type IconName } from './icons'
 import { Avatar } from './ui'
 
 type NavItem = { to: string; label: string; icon: IconName; badge?: string; hot?: boolean }
-const NAV: Record<Role, NavItem[]> = {
+const NAV: Record<DeskRole, NavItem[]> = {
   Doctor: [
     { to: '/', label: 'Today', icon: 'today' },
     { to: '/emergency', label: 'Emergency', icon: 'emergency', badge: '1', hot: true },
@@ -59,13 +59,13 @@ const NAV: Record<Role, NavItem[]> = {
   ],
 }
 // Each job has its own menu colour, so a shared screen shows whose session it is.
-const LOOK: Record<Role, { aside: string; adire: string; text: string; sub: string }> = {
+const LOOK: Record<DeskRole, { aside: string; adire: string; text: string; sub: string }> = {
   Doctor: { aside: 'bg-indigo-deep', adire: '#2B3690', text: 'text-[#D3DAFA]', sub: 'text-[#C9D2F5]' },
   Nurse: { aside: 'bg-[#0D3B37]', adire: '#14504A', text: 'text-[#CFE6E2]', sub: 'text-[#B5D3CE]' },
   Pharmacist: { aside: 'bg-[#3B1834]', adire: '#4E2346', text: 'text-[#EBD9E5]', sub: 'text-[#D2B8CA]' },
   Admin: { aside: 'bg-[#15172A]', adire: '#23263E', text: 'text-[#D3DAFA]', sub: 'text-[#A3A8BD]' },
 }
-const ACTIVE: Record<Role, string> = { Doctor: 'text-indigo-deep', Nurse: 'text-[#0D3B37]', Pharmacist: 'text-[#3B1834]', Admin: 'text-[#15172A]' }
+const ACTIVE: Record<DeskRole, string> = { Doctor: 'text-indigo-deep', Nurse: 'text-[#0D3B37]', Pharmacist: 'text-[#3B1834]', Admin: 'text-[#15172A]' }
 const AVATAR_KIND = { Doctor: 'patient', Nurse: 'nurse', Pharmacist: 'pharmacy', Admin: 'doctor' } as const
 const HOMES = ['/', '/nurse', '/pharmacy', '/admin']
 
@@ -76,7 +76,7 @@ const Shell = () => {
   const staff = useStaff()
   const night = useNight()
   const navigate = useNavigate()
-  const role: Role = staff?.role ?? 'Doctor'
+  const role: DeskRole = staff?.role && staff.role !== 'Crew' ? staff.role : 'Doctor'
   const look = LOOK[role]
 
   useEffect(() => {

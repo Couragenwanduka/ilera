@@ -7,7 +7,7 @@ import { btn, inputCls } from '../../components/styles'
 import { useStaff } from '../../lib/session'
 
 // The call screen's pattern matches the menu colour of whoever is signed in.
-const ADIRE = { Doctor: '#2B3690', Nurse: '#14504A', Pharmacist: '#4E2346', Admin: '#23263E' } as const
+const ADIRE = { Doctor: '#2B3690', Nurse: '#14504A', Pharmacist: '#4E2346', Admin: '#23263E', Crew: '#2C3A52' } as const
 
 export type CallSetup = {
   who: string; short: string; ini: string; kind: 'doctor' | 'nurse' | 'pharmacy'; where: string; meIni: string

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import ClockRing from './ClockRing'
+import ClockRing from '../shared/ClockRing'
 import Moments from './Moments'
 
 const MOMENTS: Array<[string, string]> = [['14:10', 'The call'], ['14:16', 'He collapses'], ['14:25', 'Crew there'], ['14:35', 'New hospital'], ['14:58', 'At the door']]
