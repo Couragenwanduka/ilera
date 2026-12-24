@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
-import { DEMO_DOCTOR, staffSession, useStaff } from '../../lib/session'
+import { DEMO_DOCTOR, DEMO_NURSE, demoStaffFor, homeFor, staffSession, useStaff } from '../../lib/session'
 
 type Step = 'id' | 'qr' | 'pin'
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
@@ -19,7 +19,8 @@ const SignInPage = () => {
   const [id, setId] = useState('')
   const [pin, setPin] = useState('')
 
-  const finish = useCallback(() => { staffSession.signIn(DEMO_DOCTOR); navigate('/', { replace: true }) }, [navigate])
+  const who = locked && staff ? staff : demoStaffFor(id)
+  const finish = useCallback(() => { staffSession.signIn(who); navigate(homeFor(who.role), { replace: true }) }, [navigate, who])
   const press = (k: string) => {
     if (!k) return
     setPin((p) => (k === 'del' ? p.slice(0, -1) : (p + k).slice(0, 6)))
@@ -41,7 +42,7 @@ const SignInPage = () => {
     return () => window.removeEventListener('keydown', onKey)
   }, [step])
 
-  if (staff && !locked) return <Navigate to="/" replace />
+  if (staff && !locked) return <Navigate to={homeFor(staff.role)} replace />
 
   return (
     <div className="grid min-h-full lg:grid-cols-[1fr_1.1fr]">
@@ -73,7 +74,16 @@ const SignInPage = () => {
               <button type="button" className={`${btn.secondary} h-auto flex-col py-3`} onClick={() => setStep('qr')}>
                 Scan with your phone<span className="text-[13px] font-normal text-muted">If you are signed in there</span>
               </button>
-              <p className="rounded-xl bg-mist/70 px-3.5 py-2.5 text-[13px] text-muted">Demo: type any staff ID, then any 6 digits.</p>
+              <div className="flex flex-col gap-2 rounded-xl bg-mist/70 px-3.5 py-3 text-[13px] text-muted">
+                <p>Demo: pick who you are, then type any 6 digits.</p>
+                <div className="flex flex-wrap gap-2">
+                  {[DEMO_DOCTOR, DEMO_NURSE].map((s) => (
+                    <button key={s.id} type="button" className="rounded-lg bg-white px-3 py-1.5 font-semibold text-indigo" onClick={() => { setId(s.id); setPin(''); setStep('pin') }}>
+                      {s.short} · <span className="font-mono">{s.id}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </>
           )}
 
@@ -93,8 +103,8 @@ const SignInPage = () => {
             <>
               {locked && <p className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]">Locked after 2 minutes with no use. Your work is kept.</p>}
               <div className="flex items-center gap-3">
-                <Avatar ini="AO" size={44} />
-                <span className="flex flex-1 flex-col"><span className="font-semibold">{DEMO_DOCTOR.name}</span><span className="text-[13px] text-muted">{DEMO_DOCTOR.unit} · {DEMO_DOCTOR.id}</span></span>
+                <Avatar ini={who.ini} kind={who.role === 'Nurse' ? 'nurse' : 'patient'} size={44} />
+                <span className="flex flex-1 flex-col"><span className="font-semibold">{who.name}</span><span className="text-[13px] text-muted">{who.unit} · {who.id}</span></span>
                 <button type="button" className="text-sm font-semibold text-indigo" onClick={() => { staffSession.signOut(); setPin(''); setStep('id') }}>Not me</button>
               </div>
               <p className="text-[15px] font-semibold">Your 6-digit PIN</p>

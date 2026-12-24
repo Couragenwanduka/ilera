@@ -3,6 +3,9 @@
 @source "../../../packages/ui/src";
 
 @theme {
+  --color-accent: #1f2a82;      /* main buttons: indigo for doctors, teal for nurses */
+  --color-accent-deep: #1a2370;
+  --color-accent-soft: #eef0fb;
   --color-desk: #f3f4f9;     /* staff page background */
   --color-rule: #eef1fa;     /* table lines */
   --color-teal: #0f6b62;     /* nurse */
@@ -10,6 +13,8 @@
   --color-plum: #6a2c5c;     /* pharmacy */
   --color-plum-soft: #f1e4ee;
 }
+
+[data-role='Nurse'] { --color-accent: #0f6b62; --color-accent-deep: #0d3b37; --color-accent-soft: #e6f4f1; }
 
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--color-desk); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
@@ -33,13 +38,15 @@ button:disabled { cursor: not-allowed; }
 .night main .bg-mist, .night main .bg-mist\/50, .night main .bg-mist\/70, .night main .bg-\[\#E1E4EF\] { background: #262b63; }
 .night main .bg-desk\/50, .night main .bg-desk\/60, .night main .bg-desk\/70 { background: #11143a; }
 .night main .text-ink { color: #e8ebfa; }
-.night main .text-indigo { color: #aeb8f5; }
+.night main .text-indigo, .night main .text-accent { color: #aeb8f5; }
+[data-role='Nurse'].night main .text-accent { color: #7fd1c6; }
+[data-role='Nurse'].night main .bg-accent-soft { background: #163f3b; }
 .night main .bg-ink { background: #e8ebfa; color: #0e1130; }
 .night main .border-line, .night main .border-rule, .night main .border-mist { border-color: #2c3270; }
 .night main .bg-\[\#FCE9DC\] { background: #3b2618; color: #ffd9bf; }
 .night main .bg-\[\#FBE4E2\] { background: #3d1b1f; color: #ffc9c4; }
 .night main .bg-safe { background: #16352a; color: #bfe8cf; }
-.night main .bg-\[\#EEF0FB\], .night main .bg-\[\#E4E8F8\], .night main .bg-\[\#F4F0FD\] { background: #232a6b; }
+.night main .bg-accent-soft, .night main .bg-\[\#EEF0FB\], .night main .bg-\[\#E4E8F8\], .night main .bg-\[\#F4F0FD\] { background: #232a6b; }
 .night main [class*="text-[#8A3F0E]"], .night main [class*="text-[#6B300A]"] { color: #ffc89e; }
 .night main [class*="text-[#1E6B43]"], .night main [class*="text-[#1E4D33]"] { color: #a6e3bf; }
 .night main [class*="text-[#7A1A14]"], .night main .text-alarm { color: #ffb4ad; }
@@ -47,6 +54,14 @@ button:disabled { cursor: not-allowed; }
 
 @keyframes page-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(179 38 30 / 0.5) } 50% { box-shadow: 0 0 0 10px rgb(179 38 30 / 0) } }
 .page-pulse { animation: page-pulse 1.4s ease-out infinite; }
+
+
+
+@keyframes blink { 50% { opacity: 0.35 } }
+.blink { animation: blink 1s ease-in-out infinite; }
+/* CPR beat: 110 a minute. */
+@keyframes cpr-beat { 0%, 100% { transform: scale(1) } 18% { transform: scale(1.12) } }
+.cpr-beat { animation: cpr-beat 0.545s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

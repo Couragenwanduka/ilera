@@ -2,8 +2,13 @@ import { useSyncExternalStore } from 'react'
 
 // A shared ward computer: the session lives in this tab only and locks when idle.
 const KEY = 'ilera.staff'
-export type Staff = { name: string; short: string; ini: string; role: 'Doctor'; unit: string; id: string }
+export type Role = 'Doctor' | 'Nurse'
+export type Staff = { name: string; short: string; ini: string; role: Role; unit: string; id: string }
 export const DEMO_DOCTOR: Staff = { name: 'Dr Adaeze Okafor', short: 'Dr Okafor', ini: 'AO', role: 'Doctor', unit: 'Cardiology', id: 'ENU-0412' }
+export const DEMO_NURSE: Staff = { name: 'Nurse Funke Ade', short: 'Nurse Funke', ini: 'FA', role: 'Nurse', unit: 'Heart clinic', id: 'ENU-0233' }
+/** Demo: the nurse's staff ID signs in as the nurse; any other ID is the doctor. */
+export const demoStaffFor = (id: string) => (id.trim().toUpperCase() === DEMO_NURSE.id ? DEMO_NURSE : DEMO_DOCTOR)
+export const homeFor = (role: Role) => (role === 'Nurse' ? '/nurse' : '/')
 
 const listeners = new Set<() => void>()
 const read = () => sessionStorage.getItem(KEY)

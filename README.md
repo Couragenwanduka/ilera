@@ -6,7 +6,7 @@ visits, and staff run the day. This repo holds every part of it.
 ```text
 apps/
   web/        patient app: Vite, React 19, TypeScript, Tailwind 4   (:5180)
-  staff/      staff app, doctor screens first, demo data only       (:5190)
+  staff/      staff app, doctor and nurse screens, demo data only   (:5190)
   api/        Spring Boot 4 API, Java 17, PostgreSQL                (:8080)
 packages/
   ui/         Ìlera design system: tokens, logo, Adire pattern, buttons, states
@@ -31,6 +31,9 @@ The staff app runs on its own, with made-up data:
 ```bash
 pnpm dev:staff    # http://localhost:5190, any staff ID and any 6-digit PIN
 ```
+
+Staff ID ENU-0233 signs in as Nurse Funke (nurse screens under `/nurse`);
+any other ID signs in as Dr Okafor. The sign-in page has a button for each.
 
 To run against the API (PostgreSQL running, with a `hospital` database):
 

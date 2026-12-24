@@ -106,14 +106,14 @@ export const DIRECTORY: Person[] = [
   { ini: 'CS', name: 'Central store', where: 'Supplies', status: 'Open until 16:00', free: true, kind: 'pharmacy' },
 ]
 
-export type Thread = { id: string; ini: string; name: string; role: string; at: string; preview: string; unread?: boolean }
+export type Thread = { id: string; ini: string; name: string; role: string; at: string; preview: string; unread?: boolean; kind: 'doctor' | 'nurse' | 'pharmacy' | 'patient' }
 export const TEAM_THREADS: Thread[] = [
-  { id: 'sani', ini: 'SG', name: 'Sani Garba', role: 'Pharmacist', at: '11:26', preview: 'RX-3390 is on hold for Bola', unread: true },
-  { id: 'funke', ini: 'FA', name: 'Nurse Funke Ade', role: 'Nurse · Heart clinic', at: '10:47', preview: 'Kelechi is here, chest tightness', unread: true },
-  { id: 'bello', ini: 'TB', name: 'Dr Tunde Bello', role: 'Heart rehab', at: 'Mon', preview: 'Accepted Emeka for rehab' },
-  { id: 'lab', ini: 'LB', name: 'Lab', role: 'Central lab', at: 'Mon', preview: "Halima's sample needs a repeat" },
+  { id: 'sani', kind: 'pharmacy', ini: 'SG', name: 'Sani Garba', role: 'Pharmacist', at: '11:26', preview: 'RX-3390 is on hold for Bola', unread: true },
+  { id: 'funke', kind: 'nurse', ini: 'FA', name: 'Nurse Funke Ade', role: 'Nurse · Heart clinic', at: '10:47', preview: 'Kelechi is here, chest tightness', unread: true },
+  { id: 'bello', kind: 'doctor', ini: 'TB', name: 'Dr Tunde Bello', role: 'Heart rehab', at: 'Mon', preview: 'Accepted Emeka for rehab' },
+  { id: 'lab', kind: 'doctor', ini: 'LB', name: 'Lab', role: 'Central lab', at: 'Mon', preview: "Halima's sample needs a repeat" },
 ]
 export const PATIENT_THREADS: Thread[] = [
-  { id: 'p-chiamaka', ini: 'CE', name: 'Chiamaka Eze', role: 'Patient · reads Igbo', at: '09:12', preview: 'Can I take the pill at night instead?' },
-  { id: 'p-aisha', ini: 'AB', name: 'Aisha Bello', role: 'Patient · reads Hausa', at: 'Yesterday', preview: 'I typed my home blood pressure' },
+  { id: 'p-chiamaka', kind: 'patient', ini: 'CE', name: 'Chiamaka Eze', role: 'Patient · reads Igbo', at: '09:12', preview: 'Can I take the pill at night instead?' },
+  { id: 'p-aisha', kind: 'patient', ini: 'AB', name: 'Aisha Bello', role: 'Patient · reads Hausa', at: 'Yesterday', preview: 'I typed my home blood pressure' },
 ]

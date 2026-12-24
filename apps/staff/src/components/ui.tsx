@@ -14,7 +14,7 @@ export const PageHead = ({ kicker, title, right }: { kicker?: ReactNode; title: 
 )
 
 export const Panel = ({ children, className = '', label }: { children: ReactNode; className?: string; label?: string }) => (
-  <section aria-label={label} className={`panel flex flex-col gap-3 p-5 ${className}`}>{children}</section>
+  <section aria-label={label} className={`panel flex min-w-0 flex-col gap-3 p-5 ${className}`}>{children}</section>
 )
 
 export const Title = ({ children, right }: { children: ReactNode; right?: ReactNode }) => (
@@ -44,7 +44,7 @@ export const Avatar = ({ ini, kind = 'patient', size = 40 }: { ini: string; kind
 export const Switch = ({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode }) => (
   <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-center gap-3 text-left">
     <span className="flex flex-1 flex-col"><span className="text-[15px] font-semibold">{label}</span>{hint && <span className="sub text-[13px]">{hint}</span>}</span>
-    <span className={`relative h-[26px] w-11 flex-none rounded-full transition-colors ${on ? 'bg-indigo' : 'bg-[#C9CEE3]'}`}>
+    <span className={`relative h-[26px] w-11 flex-none rounded-full transition-colors ${on ? 'bg-accent' : 'bg-[#C9CEE3]'}`}>
       <span className={`absolute top-[3px] h-5 w-5 rounded-full bg-white transition-all ${on ? 'left-[21px]' : 'left-[3px]'}`} />
     </span>
   </button>
@@ -55,7 +55,7 @@ export const Choice = <T extends string>({ value, options, onChange, label }: { 
   <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
     {options.map((o) => (
       <button key={o.value} type="button" role="radio" aria-checked={value === o.value} disabled={o.disabled} onClick={() => onChange(o.value)}
-        className={`h-10 rounded-xl px-3.5 text-sm font-medium ${value === o.value ? 'bg-indigo text-white' : 'border border-line bg-white text-ink disabled:opacity-40'}`}>
+        className={`h-10 rounded-xl px-3.5 text-sm font-medium ${value === o.value ? 'bg-accent text-white' : 'border border-line bg-white text-ink disabled:opacity-40'}`}>
         {o.label}
       </button>
     ))}
@@ -65,8 +65,8 @@ export const Choice = <T extends string>({ value, options, onChange, label }: { 
 /** A card you pick from a list (ward, urgency, next step). */
 export const Option = ({ on, onClick, title, sub, disabled, right }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; right?: ReactNode }) => (
   <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onClick}
-    className={`flex items-center gap-3 rounded-2xl border-[1.5px] p-3.5 text-left ${on ? 'border-indigo bg-[#EEF0FB]' : 'border-line bg-white'} disabled:opacity-45`}>
-    <span className={`h-[18px] w-[18px] flex-none rounded-full border-2 ${on ? 'border-[6px] border-indigo' : 'border-[#B9BED6]'}`} />
+    className={`flex items-center gap-3 rounded-2xl border-[1.5px] p-3.5 text-left ${on ? 'border-accent bg-accent-soft' : 'border-line bg-white'} disabled:opacity-45`}>
+    <span className={`h-[18px] w-[18px] flex-none rounded-full border-2 ${on ? 'border-[6px] border-accent' : 'border-[#B9BED6]'}`} />
     <span className="flex flex-1 flex-col"><span className="text-[15px] font-semibold text-ink">{title}</span>{sub && <span className="text-[13px] text-muted">{sub}</span>}</span>
     {right}
   </button>
@@ -75,7 +75,7 @@ export const Option = ({ on, onClick, title, sub, disabled, right }: { on: boole
 /** A tick box row. */
 export const Check = ({ on, onChange, label, sub }: { on: boolean; onChange: (v: boolean) => void; label: ReactNode; sub?: ReactNode }) => (
   <button type="button" role="checkbox" aria-checked={on} onClick={() => onChange(!on)} className="flex items-start gap-3 text-left">
-    <span aria-hidden="true" className={`mt-0.5 flex h-[22px] w-[22px] flex-none items-center justify-center rounded-md border-2 text-[13px] font-bold ${on ? 'border-indigo bg-indigo text-white' : 'border-[#B9BED6] bg-white'}`}>{on ? '✓' : ''}</span>
+    <span aria-hidden="true" className={`mt-0.5 flex h-[22px] w-[22px] flex-none items-center justify-center rounded-md border-2 text-[13px] font-bold ${on ? 'border-accent bg-accent text-white' : 'border-[#B9BED6] bg-white'}`}>{on ? '✓' : ''}</span>
     <span className="flex flex-col"><span className="text-[15px] font-medium">{label}</span>{sub && <span className="sub text-[13px]">{sub}</span>}</span>
   </button>
 )

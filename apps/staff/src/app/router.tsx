@@ -22,11 +22,27 @@ import TheatrePage from '../features/doctor/TheatrePage'
 import TodayPage from '../features/doctor/TodayPage'
 import VanLinkPage from '../features/doctor/VanLinkPage'
 import NotFound from '../features/NotFound'
+import NurseCallInPage from '../features/nurse/CallInPage'
+import NurseCallPage from '../features/nurse/CallPage'
+import NurseCheckinPage from '../features/nurse/CheckinPage'
+import NurseDispatchPage from '../features/nurse/DispatchPage'
+import NurseEdgePage from '../features/nurse/EdgePage'
+import NurseEmergencyPage from '../features/nurse/EmergencyPage'
+import NurseHandoverPage from '../features/nurse/HandoverPage'
+import NurseLookBackPage from '../features/nurse/LookBackPage'
+import NurseMedicinesPage from '../features/nurse/MedicinesPage'
+import NurseMessagesPage from '../features/nurse/MessagesPage'
+import NurseNewEmergencyPage from '../features/nurse/NewEmergencyPage'
+import NurseOnTheWayPage from '../features/nurse/OnTheWayPage'
+import NurseShiftPage from '../features/nurse/ShiftPage'
+import NurseTheatrePrepPage from '../features/nurse/TheatrePrepPage'
+import NurseVitalsPage from '../features/nurse/VitalsPage'
+import NurseWardPage from '../features/nurse/WardPage'
 
 export const router = createBrowserRouter([
   { path: '/sign-in', element: <SignInPage /> },
   {
-    element: <RequireStaff><Shell /></RequireStaff>,
+    element: <RequireStaff role="Doctor"><Shell /></RequireStaff>,
     children: [
       { path: '/', element: <TodayPage /> },
       { path: '/schedule', element: <SchedulePage /> },
@@ -47,7 +63,30 @@ export const router = createBrowserRouter([
       { path: '/theatre', element: <TheatrePage /> },
       { path: '/theatre/book', element: <BookSurgeryPage /> },
       { path: '/record-death', element: <DeathPage /> },
+    ],
+  },
+  {
+    path: '/nurse',
+    element: <RequireStaff role="Nurse"><Shell /></RequireStaff>,
+    children: [
+      { index: true, element: <NurseShiftPage /> },
+      { path: 'check-in', element: <NurseCheckinPage /> },
+      { path: 'on-the-way', element: <NurseOnTheWayPage /> },
+      { path: 'vitals', element: <NurseVitalsPage /> },
+      { path: 'ward', element: <NurseWardPage /> },
+      { path: 'medicines', element: <NurseMedicinesPage /> },
+      { path: 'handover', element: <NurseHandoverPage /> },
+      { path: 'messages', element: <NurseMessagesPage /> },
+      { path: 'messages/call', element: <NurseCallPage /> },
+      { path: 'emergency', element: <NurseEmergencyPage /> },
+      { path: 'emergency/new', element: <NurseNewEmergencyPage /> },
+      { path: 'theatre-prep', element: <NurseTheatrePrepPage /> },
+      { path: 'ambulance', element: <NurseDispatchPage /> },
+      { path: 'ambulance/call', element: <NurseCallInPage /> },
+      { path: 'ambulance/look-back', element: <NurseLookBackPage /> },
+      { path: 'ambulance/:kind', element: <NurseEdgePage /> },
       { path: '*', element: <NotFound /> },
     ],
   },
+  { path: '*', element: <RequireStaff role="Doctor"><Shell /></RequireStaff>, children: [{ path: '*', element: <NotFound /> }] },
 ])
