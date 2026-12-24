@@ -40,7 +40,7 @@ const AddDoctorPage = () => {
         <ol className="flex flex-col gap-1.5" aria-label="Steps">
           {STEPS.map(([t, s], i) => { const n = i + 1, cur = n === step, done = n < step; return (
             <li key={t}><button type="button" aria-current={cur ? 'step' : undefined} onClick={() => go(n)} className={`flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left ${cur ? 'bg-accent text-white' : 'bg-white'}`}>
-              <span className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-[13px] font-bold ${cur ? 'bg-kola text-ink' : done ? 'bg-accent-soft text-accent' : 'border-[1.5px] border-line text-muted'}`}>{done ? '✓' : n}</span>
+              <span className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-[13px] font-bold ${cur ? 'bg-kola text-[#12142B]' : done ? 'bg-accent-soft text-accent' : 'border-[1.5px] border-line text-muted'}`}>{done ? '✓' : n}</span>
               <span className="flex flex-col"><span className="text-sm font-semibold">{t}</span><span className={`text-xs ${cur ? 'text-white/75' : 'sub'}`}>{s}</span></span>
             </button></li>
           ) })}

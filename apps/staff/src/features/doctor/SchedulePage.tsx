@@ -108,7 +108,7 @@ const SchedulePage = () => {
             </dl>
             <p className="sub text-[13px]">Ask the clinic admin to change your hours. They check the rota first.</p>
           </Panel>
-          <Panel label="Free slot" className="bg-[#FCE9DC]!">
+          <Panel label="Free slot" className="bg-[#FCE9DC]">
             <p className="font-semibold text-[#6B300A]">{days[3].short} 13:00 is free</p>
             <p className="text-sm text-[#6B300A]">2 patients are waiting for a follow-up slot.</p>
             <button type="button" className={offered ? btn.done : btn.secondary} onClick={offerSlot} disabled={offered}>{offered ? '✓ Offered by SMS. First to say yes gets it.' : 'Offer the slot'}</button>

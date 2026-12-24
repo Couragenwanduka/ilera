@@ -50,7 +50,7 @@ const ReferralsPage = () => {
 
       <div className="flex flex-wrap items-center gap-4">
         <div className="panel flex items-baseline gap-2 px-4 py-3"><span className="font-display text-2xl font-bold">4 days</span><span className="sub text-sm">usual time from sent to booked</span></div>
-        <div className="panel flex flex-1 flex-wrap items-center gap-3 bg-[#FCE9DC]! px-4 py-3">
+        <div className="panel flex flex-1 flex-wrap items-center gap-3 bg-[#FCE9DC] px-4 py-3">
           <p className="flex-1 text-[15px] text-[#6B300A]">Halima's referral has waited 2 days.</p>
           <button type="button" className={reminded ? btn.done : btn.small} onClick={() => setReminded(!reminded)}>{reminded ? '✓ Kidney clinic reminded' : 'Remind the kidney clinic'}</button>
         </div>

@@ -99,7 +99,7 @@ const TodayPage = () => {
               ))}
             </ul>
           </Panel>
-          <Panel label="Nudge" className="bg-[#FCE9DC]!">
+          <Panel label="Nudge" className="bg-[#FCE9DC]">
             <p className="text-[15px] text-[#6B300A]">Ibrahim missed 2 of his last 3 visits.</p>
             <button type="button" onClick={() => setReminded(!reminded)} className={reminded ? btn.done : btn.secondary}>
               {reminded ? '✓ Reminder sent by SMS, in Hausa' : 'Remind'}

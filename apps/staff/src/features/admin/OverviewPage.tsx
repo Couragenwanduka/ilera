@@ -55,7 +55,7 @@ const OverviewPage = () => {
           <ul className="flex flex-col gap-2">
             {ISSUES.map((x) => (
               <li key={x.id} className="flex items-center gap-3 rounded-2xl bg-[#FCE9DC] p-3.5">
-                <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-kola font-bold text-ink">!</span>
+                <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-kola font-bold text-[#12142B]">!</span>
                 <span className="flex flex-1 flex-col"><span className="font-semibold">{x.h}</span><span className="text-[13px] text-[#6B300A]">{x.t}</span></span>
                 <Link to={x.to} className="h-9 rounded-xl bg-white px-3 text-sm leading-9 font-semibold text-ink">{x.btn}</Link>
               </li>

@@ -48,7 +48,7 @@ const LookBackPage = () => {
           <ul className="flex flex-col gap-3">
             {LESSONS.map((l, i) => (
               <li key={l.h} className="flex flex-wrap items-start gap-3 rounded-2xl bg-desk p-3.5">
-                <span className={`rounded-lg px-2 py-1 font-mono text-xs font-semibold ${i === 0 ? 'bg-kola text-ink' : 'bg-mist text-ink'}`}>{l.mins}</span>
+                <span className={`rounded-lg px-2 py-1 font-mono text-xs font-semibold ${i === 0 ? 'bg-kola text-[#12142B]' : 'bg-mist text-ink'}`}>{l.mins}</span>
                 <span className="flex flex-1 flex-col"><span className="font-semibold">{l.h}</span><span className="sub text-[13px]">{l.t}</span></span>
                 <button type="button" className={did[i] ? btn.done + ' h-9! text-sm' : btn.small} onClick={() => setDid({ ...did, [i]: !did[i] })}>{did[i] ? '✓ Done' : l.btn}</button>
               </li>

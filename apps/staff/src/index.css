@@ -29,31 +29,64 @@ button:disabled { cursor: not-allowed; }
   .sub { color: var(--color-muted); }
   .chip { background: var(--color-mist); color: var(--color-indigo); }
 }
-/* Night Shift: only the work area changes; the menu is already dark. */
-.night { background: #0e1130; }
-.night main { color: #e8ebfa; }
-.night main .panel, .night main .bg-white { background: #181c45; }
-.night main .sub, .night main .text-muted { color: #a9b1dd; }
-.night main .chip { background: #262b63; color: #d3dafa; }
-.night main .bg-desk, .night main .bg-paper { background: #11143a; }
-.night main .bg-mist, .night main .bg-mist\/50, .night main .bg-mist\/70, .night main .bg-\[\#E1E4EF\] { background: #262b63; }
-.night main .bg-desk\/50, .night main .bg-desk\/60, .night main .bg-desk\/70 { background: #11143a; }
-.night main .text-ink { color: #e8ebfa; }
-.night main .text-indigo, .night main .text-accent { color: #aeb8f5; }
-[data-role='Nurse'].night main .text-accent { color: #7fd1c6; }
-[data-role='Nurse'].night main .bg-accent-soft { background: #163f3b; }
-[data-role='Pharmacist'].night main .text-accent { color: #e2b4d6; }
-[data-role='Pharmacist'].night main .bg-accent-soft { background: #3e2038; }
-.night main .bg-ink { background: #e8ebfa; color: #0e1130; }
-.night main .border-line, .night main .border-rule, .night main .border-mist { border-color: #2c3270; }
-.night main .bg-\[\#FCE9DC\] { background: #3b2618; color: #ffd9bf; }
-.night main .bg-\[\#FBE4E2\] { background: #3d1b1f; color: #ffc9c4; }
-.night main .bg-safe { background: #16352a; color: #bfe8cf; }
-.night main .bg-accent-soft, .night main .bg-\[\#EEF0FB\], .night main .bg-\[\#E4E8F8\], .night main .bg-\[\#F4F0FD\] { background: #232a6b; }
-.night main [class*="text-[#8A3F0E]"], .night main [class*="text-[#6B300A]"] { color: #ffc89e; }
-.night main [class*="text-[#1E6B43]"], .night main [class*="text-[#1E4D33]"] { color: #a6e3bf; }
+/* Night Shift: only the work area changes; the menu is already dark.
+   Each role keeps its own colour at night: indigo for doctors, teal for nurses,
+   plum for pharmacy and slate for admin. The rules below only use these values. */
+.night {
+  --n-bg: #0e1130; --n-panel: #181c45; --n-raised: #262b63; --n-line: #2c3270;
+  --n-text: #e8ebfa; --n-sub: #a9b1dd; --n-accent: #aeb8f5; --n-accent-soft: #232a6b;
+  background: var(--n-bg);
+  --n-btn: #5567e6; --n-btn-hover: #4757d4; --n-edge: #5a62ad;
+}
+[data-role='Nurse'].night {
+  --n-bg: #081a18; --n-panel: #10302c; --n-raised: #19433e; --n-line: #22524c;
+  --n-text: #e6f4f1; --n-sub: #a3cbc5; --n-accent: #7fd1c6; --n-accent-soft: #163f3b;
+  --n-btn: #128074; --n-btn-hover: #0f6b62; --n-edge: #3f7d75;
+}
+[data-role='Pharmacist'].night {
+  --n-bg: #170a14; --n-panel: #2a1426; --n-raised: #3b1f35; --n-line: #4d2a46;
+  --n-text: #f6e9f2; --n-sub: #d3b0c8; --n-accent: #e2b4d6; --n-accent-soft: #3e2038;
+  --n-btn: #a04a8e; --n-btn-hover: #8a3d7a; --n-edge: #85587b;
+}
+[data-role='Admin'].night {
+  --n-bg: #0c0d18; --n-panel: #191b2e; --n-raised: #262940; --n-line: #33364f;
+  --n-text: #e9eaf2; --n-sub: #a9acc0; --n-accent: #b9c2f5; --n-accent-soft: #262b4d;
+  --n-btn: #5a66c8; --n-btn-hover: #4c57b3; --n-edge: #585d80;
+}
+.night main { color: var(--n-text); }
+.night main .panel, .night main .bg-white { background: var(--n-panel); }
+.night main .sub, .night main .text-muted { color: var(--n-sub); }
+.night main .chip { background: var(--n-raised); color: var(--n-text); }
+.night main .bg-desk, .night main .bg-paper, .night main .bg-\[\#F5F6FA\], .night main .bg-\[\#E9EBF3\], .night main .bg-\[\#EEF0F6\],
+.night main .bg-desk\/50, .night main .bg-desk\/60, .night main .bg-desk\/70 { background: var(--n-bg); }
+.night main .bg-mist, .night main .bg-mist\/50, .night main .bg-mist\/70, .night main .bg-\[\#E1E4EF\], .night main .bg-\[\#C9CEE3\] { background: var(--n-raised); }
+.night main .text-ink, .night main .text-\[\#15172A\], .night main .text-\[\#0D3B37\], .night main .text-\[\#3B1834\] { color: var(--n-text); }
+.night main .text-indigo, .night main .text-accent, .night main .text-teal, .night main .text-plum { color: var(--n-accent); }
+.night main .bg-accent-soft, .night main .bg-teal-soft, .night main .bg-plum-soft,
+.night main .bg-\[\#EEF0FB\], .night main .bg-\[\#E4E8F8\], .night main .bg-\[\#F4F0FD\], .night main .bg-\[\#EDE7FB\] { background: var(--n-accent-soft); }
+.night main .border-line, .night main .border-rule, .night main .border-mist, .night main .border-\[\#B9BED6\] { border-color: var(--n-line); }
+.night main .bg-ink { background: var(--n-text); color: var(--n-bg); }
+.night main .bg-line { background: var(--n-line); }
+/* Buttons at night: the main one in a brighter role colour, the others raised with a clear edge. */
+.night main .bg-accent { background: var(--n-btn); }
+.night main .bg-accent:hover:not(:disabled) { background: var(--n-btn-hover); }
+.night main button.bg-white, .night main a.bg-white, .night main label.bg-white { background: var(--n-raised); border-color: var(--n-edge); }
+.night main button.bg-white:hover:not(:disabled), .night main a.bg-white:hover { border-color: var(--n-accent); }
+.night main :is(button, a, label).bg-indigo { background: var(--n-btn); }
+.night main .border-indigo { border-color: var(--n-accent); }
+.night main :is(button, a).bg-white:not([class*="border"]), .night main :is(button, a).chip,
+.night main [class*="disabled:bg-mist"]:disabled { box-shadow: inset 0 0 0 1.5px var(--n-edge); }
+.night main [class*="disabled:bg-mist"]:disabled { background: var(--n-raised); color: var(--n-sub); }
+.night main input, .night main textarea, .night main select { background: var(--n-bg); color: var(--n-text); }
+/* Warm, red and green notes stay warm, red and green, just dark. */
+.night main .bg-\[\#FCE9DC\], .night main .bg-\[\#FCE9DC\]\/60, .night main .bg-\[\#FFF3E8\], .night main .bg-\[\#FFF1D6\] { background: #3b2618; color: #ffd9bf; }
+.night main .bg-\[\#FBE4E2\], .night main .bg-\[\#FBE4E2\]\/50, .night main .bg-\[\#FDECEA\] { background: #3d1b1f; color: #ffc9c4; }
+.night main .bg-safe, .night main .bg-\[\#E3F2E9\] { background: #16352a; color: #bfe8cf; }
+.night main [class*="text-[#8A3F0E]"], .night main [class*="text-[#6B300A]"], .night main [class*="text-[#5C2507]"], .night main [class*="text-[#8A3A0C]"],
+.night main [class*="text-[#5C3600]"], .night main [class*="text-[#3A2600]"], .night main [class*="text-[#8A5200]"], .night main .text-kola { color: #ffc89e; }
+.night main [class*="text-[#1E6B43]"], .night main [class*="text-[#1E4D33]"], .night main [class*="text-[#1E6B42]"] { color: #a6e3bf; }
 .night main [class*="text-[#7A1A14]"], .night main .text-alarm { color: #ffb4ad; }
-.night main input, .night main textarea, .night main select { background: #11143a; color: #e8ebfa; }
+.night main [class*="text-[#4B2A9A]"] { color: #cdbcf5; }
 
 @keyframes page-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(179 38 30 / 0.5) } 50% { box-shadow: 0 0 0 10px rgb(179 38 30 / 0) } }
 .page-pulse { animation: page-pulse 1.4s ease-out infinite; }

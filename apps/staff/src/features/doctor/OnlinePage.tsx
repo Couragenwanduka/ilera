@@ -2,11 +2,20 @@ import { Adire } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Icon from '../../components/icons'
-import { Avatar, Note, Panel, Title } from '../../components/ui'
+import { Avatar, Note, Panel, Pill, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
+import { dayLabel, NOW } from '../../lib/time'
 
-// An online visit with Aisha. Demo only: no real call is made.
+// Today's online visits. Opens on the list; the call starts only when the doctor lets the patient in.
+// Demo only: no real call is made.
+const VISITS = [
+  { id: 'aisha', at: '12:00', name: 'Aisha Bello', ini: 'AB', why: 'Fast heartbeat at night', state: <Pill tone="safe">In the waiting room</Pill>, note: 'Joined early. Her signal is weak, so it will be voice only.', ready: true },
+  { id: 'yemi', at: '14:30', name: 'Yemi Ogunleye', ini: 'YO', why: 'Chest pain, new', state: <Pill>Not joined yet</Pill>, note: 'Gets a text 10 minutes before.', ready: false },
+]
+
 const OnlinePage = () => {
+  const [inCall, setInCall] = useState(false)
+  const [started, setStarted] = useState('')
   const [mic, setMic] = useState(true)
   const [cam, setCam] = useState(false)
   const [ended, setEnded] = useState(false)
@@ -15,14 +24,42 @@ const OnlinePage = () => {
   const [inPerson, setInPerson] = useState(false)
   const round = (on: boolean) => `flex h-12 w-12 items-center justify-center rounded-full ${on ? 'bg-white text-indigo' : 'bg-white/15 text-white'}`
 
+  if (!inCall) return (
+    <>
+      <header className="flex flex-col gap-1">
+        <p className="sub text-sm">{dayLabel()} · <span className="font-mono">{NOW}</span></p>
+        <h1 className="font-display text-[30px] font-bold">Online visits</h1>
+      </header>
+      <Panel label="Today's online visits">
+        <Title>Today · {VISITS.length} booked</Title>
+        <ul className="flex flex-col">
+          {VISITS.map((v) => (
+            <li key={v.id} className="flex flex-wrap items-center gap-4 border-t border-line py-4 first:border-t-0 first:pt-0">
+              <span className="w-14 font-mono text-[15px]">{v.at}</span>
+              <Avatar ini={v.ini} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex flex-wrap items-center gap-2 font-semibold">{v.name} {v.state}</span>
+                <span className="sub text-sm">{v.why} · {v.note}</span>
+              </span>
+              {v.ready
+                ? <button type="button" className={btn.primary} onClick={() => { setStarted(NOW); setEnded(false); setInCall(true) }}>Let Aisha in</button>
+                : <Link to={`/patients/${v.id}`} className={btn.secondary}>See her record</Link>}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      <Note>The call only starts when you let the patient in. They wait in the waiting room until then.</Note>
+    </>
+  )
+
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <p className="sub text-sm">Online visit · started <span className="font-mono">12:01</span></p>
+          <p className="sub text-sm"><button type="button" className="font-semibold text-indigo" onClick={() => setInCall(false)}>← Online visits</button> · started <span className="font-mono">{started}</span></p>
           <h1 className="font-display text-[30px] font-bold">Aisha Bello</h1>
         </div>
-        <p className="chip rounded-xl px-3 py-2 text-sm">Waiting room: <span className="font-semibold">Yemi Ogunleye</span>, joined 3 min early · <span className="font-mono">08:14</span></p>
+        <p className="chip rounded-xl px-3 py-2 text-sm">Next online: <span className="font-semibold">Yemi Ogunleye</span> at <span className="font-mono">14:30</span></p>
       </header>
       <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
         <section aria-label="Call" className="relative flex min-h-[460px] flex-col overflow-hidden rounded-3xl bg-indigo-deep text-white">
@@ -33,7 +70,7 @@ const OnlinePage = () => {
               <p className="text-[#C9D2F5]">Aisha gets your plain-words note once you finish it.</p>
               <div className="flex flex-wrap justify-center gap-2">
                 <Link to="/patients/aisha/note" className={btn.primary + ' bg-white! text-indigo!'}>Write the note</Link>
-                <button type="button" className="h-12 rounded-2xl border border-white/30 px-5 font-semibold" onClick={() => setEnded(false)}>Call again</button>
+                <button type="button" className="h-12 rounded-2xl border border-white/30 px-5 font-semibold" onClick={() => setInCall(false)}>Back to online visits</button>
               </div>
             </div>
           ) : (

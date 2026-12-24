@@ -104,7 +104,7 @@ const Shell = () => {
                 <>
                   <Icon name={n.icon} />{n.label}
                   {isActive ? <span aria-hidden="true" className="ml-auto h-2 w-2 rounded-full bg-kola" />
-                    : n.badge && <span className={`ml-auto rounded-full px-2 text-xs font-semibold ${n.hot ? 'bg-kola text-ink' : 'bg-white/14 text-white'}`}><span className="sr-only">, </span>{n.badge}</span>}
+                    : n.badge && <span className={`ml-auto rounded-full px-2 text-xs font-semibold ${n.hot ? 'bg-kola text-[#12142B]' : 'bg-white/14 text-white'}`}><span className="sr-only">, </span>{n.badge}</span>}
                 </>
               )}
             </NavLink>

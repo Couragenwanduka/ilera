@@ -15,8 +15,10 @@ const SignInPage = () => {
   const locked = params.get('locked') === '1'
   const staff = useStaff()
   const navigate = useNavigate()
-  const [step, setStep] = useState<Step>(locked ? 'pin' : 'id')
-  const [id, setId] = useState('')
+  // The website's "See the nurse screens" links pass ?as=<demo staff ID> to skip straight to the PIN.
+  const as = DEMO_STAFF.find((s) => s.id === params.get('as'))?.id ?? ''
+  const [step, setStep] = useState<Step>(locked || as ? 'pin' : 'id')
+  const [id, setId] = useState(as)
   const [pin, setPin] = useState('')
 
   const who = locked && staff ? staff : demoStaffFor(id)
@@ -42,7 +44,7 @@ const SignInPage = () => {
     return () => window.removeEventListener('keydown', onKey)
   }, [step])
 
-  if (staff && !locked) return <Navigate to={homeFor(staff.role)} replace />
+  if (staff && !locked && (!as || staff.id === as)) return <Navigate to={homeFor(staff.role)} replace />
 
   return (
     <div className="grid min-h-full lg:grid-cols-[1fr_1.1fr]">
