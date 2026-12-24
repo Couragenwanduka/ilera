@@ -1,10 +1,21 @@
 import { Link } from 'react-router'
+import EmptyState from '../../components/EmptyState'
+import { EmptyArt, primaryCls } from '../../components/emptyArt'
 import Screen from '../../components/Screen'
+import { useDemo } from '../../lib/demo/store'
 import { RESULTS } from '../../lib/demo/world'
 import { VERDICT } from './verdict'
 
-
-const ResultsPage = () => (
+const ResultsPage = () => {
+  const { freshAccount } = useDemo()
+  if (freshAccount) return (
+    <Screen title="Results" back="/" tabs>
+      <EmptyState art={EmptyArt.results} title="No results yet" body="Test results from your doctor will appear here. We'll send an SMS when one is ready.">
+        <Link to="/" className={primaryCls}>Back to home</Link>
+      </EmptyState>
+    </Screen>
+  )
+  return (
   <Screen title="Results" back="/">
     <p className="m-0 text-sm text-muted">Each result comes with a note from your doctor, in plain words.</p>
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -24,6 +35,7 @@ const ResultsPage = () => (
       ))}
     </ul>
   </Screen>
-)
+  )
+}
 
 export default ResultsPage

@@ -7,10 +7,12 @@ type DemoState = {
   paidAt?: string
   taken: Record<string, string> // dose id -> YYYY-MM-DD it was taken
   familyAdded: boolean
+  freshAccount: boolean // show the new-account empty screens
+  offline: boolean // pretend the phone has no internet
 }
 
 const KEY = 'ilera.demo.state'
-const initial: DemoState = { paid: false, taken: {}, familyAdded: true }
+const initial: DemoState = { paid: false, taken: {}, familyAdded: true, freshAccount: false, offline: false }
 
 const read = (): DemoState => {
   try { return { ...initial, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<DemoState>) } } catch { return initial }

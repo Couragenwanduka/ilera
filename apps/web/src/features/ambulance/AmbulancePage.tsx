@@ -29,7 +29,7 @@ const AmbulancePage = () => {
         <div className="grid gap-2 text-center">
           <button type="button" onClick={main} disabled={!ok} className={`h-14 rounded-2xl text-base font-semibold ${ok ? 'bg-alarm text-white' : 'bg-mist text-muted'}`}>{mainText}</button>
           <a href={`tel:${HOSPITAL.emergencyLine}`} className="font-semibold text-alarm">Or call {HOSPITAL.emergencyLine}</a>
-          <span className="text-[13px] text-muted">No data? Dial <span className="font-mono">{HOSPITAL.ussd}</span> from any phone</span>
+          <Link to="/ambulance/no-internet" className="text-[13px] text-muted">No data? Dial <span className="font-mono">{HOSPITAL.ussd}</span> from any phone, or use SMS</Link>
         </div>
       )}>
       {step === 1 && (

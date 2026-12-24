@@ -1,4 +1,6 @@
 import { Link } from 'react-router'
+import EmptyState from '../../components/EmptyState'
+import { EmptyArt, primaryCls } from '../../components/emptyArt'
 import Screen from '../../components/Screen'
 import { updateDemo, useDemo } from '../../lib/demo/store'
 import { FAMILY } from '../../lib/demo/world'
@@ -12,15 +14,10 @@ const FamilyPage = () => {
   if (!familyAdded) {
     return (
       <Screen title="Family" back="/" tabs>
-        <section className="mt-6 flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-10 text-center">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-peach text-amber-ink" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M16 14a5 5 0 0 1 5 6" /></svg>
-          </span>
-          <h2 className="m-0 font-display text-2xl font-bold">Book for the people you care for</h2>
-          <p className="m-0 text-sm text-muted">Add a parent, child or partner, then book visits for them from your phone.</p>
-          <button type="button" onClick={() => updateDemo({ familyAdded: true })} className="mt-2 h-[52px] w-full rounded-2xl bg-indigo font-semibold text-white">Add someone</button>
+        <EmptyState tone="peach" art={EmptyArt.family} title="Book for the people you care for" body="Add a parent, child or partner, then book visits for them from your phone.">
+          <button type="button" onClick={() => updateDemo({ familyAdded: true })} className={primaryCls}>Add someone</button>
           <Link to="/" className="font-semibold text-indigo">Not now</Link>
-        </section>
+        </EmptyState>
       </Screen>
     )
   }

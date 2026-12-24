@@ -1,4 +1,4 @@
-# The whole stack: Postgres, the Spring Boot API, the patient app and the staff app.
+# The whole stack: Postgres, the Spring Boot API, the patient app, the staff app and the website.
 # Copy .env.example to .env (git ignores it) and fill in the secrets, then:
 #   docker compose up --build
 services:
@@ -43,6 +43,13 @@ services:
       dockerfile: docker/frontend.Dockerfile
       args: { APP: staff }
     ports: ["5190:80"]
+
+  site:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args: { APP: site }
+    ports: ["5170:80"]
 
 volumes:
   db-data:

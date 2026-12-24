@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@import "@ilera/ui/tokens.css";
+/* Tailwind does not scan packages by default: add the shared UI. */
+@source "../../../packages/ui/src";
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+button { cursor: pointer; font: inherit; }
+:focus-visible { outline: 3px solid var(--color-kola); outline-offset: 2px; }
+
+/* CPR coach: 110 beats a minute, inside the 100 to 120 that CPR needs. */
+@keyframes cpr-beat { 0%, 100% { transform: scale(1) } 18% { transform: scale(1.14) } }
+.cpr-beat { animation: cpr-beat 0.545s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

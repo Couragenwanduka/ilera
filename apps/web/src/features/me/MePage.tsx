@@ -27,7 +27,7 @@ const MePage = () => {
   const signOut = () => { qc.clear(); setSession(null) }
   const resetDemo = () => {
     localStorage.removeItem('ilera.demo.appointments')
-    updateDemo({ paid: false, taken: {}, familyAdded: true })
+    updateDemo({ paid: false, taken: {}, familyAdded: true, freshAccount: false, offline: false })
     qc.invalidateQueries()
   }
 
@@ -80,6 +80,10 @@ const MePage = () => {
             <button type="button" onClick={() => updateDemo({ familyAdded: !demo.familyAdded })} className="h-11 rounded-xl bg-mist text-sm font-semibold text-indigo">
               {demo.familyAdded ? 'Show Family as empty' : 'Bring the family back'}
             </button>
+            <button type="button" onClick={() => updateDemo({ freshAccount: !demo.freshAccount })} className="h-11 rounded-xl bg-mist text-sm font-semibold text-indigo">
+              {demo.freshAccount ? 'Show my visits and results' : 'Show a new account, with nothing yet'}
+            </button>
+            <button type="button" onClick={() => updateDemo({ offline: true })} className="h-11 rounded-xl bg-mist text-sm font-semibold text-indigo">Pretend the phone is offline</button>
             <button type="button" onClick={resetDemo} className="h-11 rounded-xl bg-mist text-sm font-semibold text-indigo">Start the demo again</button>
           </section>
         </>

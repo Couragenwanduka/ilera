@@ -30,10 +30,10 @@ const HomePage = () => {
   const demo = useDemo()
   const visits = usePatientAppointments(me.id)
   const today = lagosToday()
-  const next = (visits.data ?? [])
+  const next = (demo.freshAccount ? [] : visits.data ?? [])
     .filter((v) => v.status !== 'CANCELLED' && v.status !== 'COMPLETED' && v.appointmentDate >= today)
     .sort((a, b) => (a.appointmentDate + a.appointmentTime).localeCompare(b.appointmentDate + b.appointmentTime))[0]
-  const newResults = RESULTS.filter((r) => r.isNew).length
+  const newResults = demo.freshAccount ? 0 : RESULTS.filter((r) => r.isNew).length
   const due = BILL_DUE.reduce((t, i) => t + i.full - i.hmo, 0)
 
   const signOut = () => {
@@ -76,10 +76,10 @@ const HomePage = () => {
         <Tile to="/results" label="Results" badge={newResults ? `${newResults} new` : undefined} icon="M9 3h6M10 3v6L5 19a1 1 0 0 0 1 2h12a1 1 0 0 0 1-2l-5-10V3" />
         <Tile to="/medicine" label="Medicine" icon="M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7zM8.5 8.5l7 7" />
         <Tile to="/family" label="Family" icon="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M16 14a5 5 0 0 1 5 6" />
-        {demo.paid ? (
+        {demo.paid || demo.freshAccount ? (
           <Link to="/bill" className="flex flex-col justify-between rounded-3xl bg-safe p-4 text-safe-ink no-underline">
             <span className="text-2xl font-bold" aria-hidden="true">✓</span>
-            <span className="text-[15px] font-semibold">Bill paid</span>
+            <span className="text-[15px] font-semibold">{demo.freshAccount ? 'Nothing to pay' : 'Bill paid'}</span>
           </Link>
         ) : (
           <Link to="/bill" className="flex flex-col justify-between rounded-3xl bg-indigo p-4 text-white no-underline">

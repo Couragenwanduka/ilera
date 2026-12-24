@@ -7,6 +7,7 @@ visits, and staff run the day. This repo holds every part of it.
 apps/
   web/        patient app: Vite, React 19, TypeScript, Tailwind 4   (:5180)
   staff/      staff app: doctor, nurse, pharmacy, admin, crew, partners; demo (:5190)
+  site/       public website for hospitals: one page, no sign-in       (:5170)
   api/        Spring Boot 4 API, Java 17, PostgreSQL                (:8080)
 packages/
   ui/         Ìlera design system: tokens, logo, Adire pattern, buttons, states
@@ -30,6 +31,7 @@ The staff app runs on its own, with made-up data:
 
 ```bash
 pnpm dev:staff    # http://localhost:5190, any staff ID and any 6-digit PIN
+pnpm dev:site     # http://localhost:5170, the public website
 ```
 
 Staff ID ENU-0233 signs in as Nurse Funke (screens under `/nurse`), ENU-0318
@@ -53,7 +55,7 @@ real mail.
 
 ## Run it with Docker
 
-Needs only Docker. This runs Postgres, the API and both apps together.
+Needs only Docker. This runs Postgres, the API, both apps and the website together.
 
 ```bash
 cp .env.example .env
@@ -69,6 +71,7 @@ docker compose up --build
 
 - Patient app: http://localhost:5180 (its `/api` goes to the API, so no CORS)
 - Staff app: http://localhost:5190
+- Website: http://localhost:5170
 - API: http://localhost:8080 (Postgres is only reachable inside Docker)
 
 The patient app uses demo data unless `.env` has `WEB_API_MODE=live`; it is

@@ -21,11 +21,13 @@ import ResultPage from '../features/health/ResultPage'
 import ResultsPage from '../features/health/ResultsPage'
 import HomePage from '../features/home/HomePage'
 import MePage from '../features/me/MePage'
+import NoInternetPage from '../features/offline/NoInternetPage'
+import OnlineGate from '../features/offline/OnlineGate'
 import OnlineVisitPage from '../features/visits/OnlineVisitPage'
 import VisitsPage from '../features/visits/VisitsPage'
 import NotFound from './NotFound'
 
-const signedIn = (path: string, element: ReactNode) => ({ path, element: <RequireAuth>{element}</RequireAuth> })
+const signedIn = (path: string, element: ReactNode) => ({ path, element: <RequireAuth><OnlineGate>{element}</OnlineGate></RequireAuth> })
 
 export const router = createBrowserRouter([
   { path: '/sign-in', element: <SignInPage /> },
@@ -48,6 +50,7 @@ export const router = createBrowserRouter([
   signedIn('/family/:id/trip', <TripPage />),
   signedIn('/family/:id/ambulance', <FollowAmbulancePage />),
   signedIn('/ambulance', <AmbulancePage />),
+  signedIn('/ambulance/no-internet', <NoInternetPage />),
   signedIn('/me', <MePage />),
   signedIn('/moments/after-a-death', <LossPage />),
   { path: '*', element: <NotFound /> },
