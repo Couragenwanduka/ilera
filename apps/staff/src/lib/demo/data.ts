@@ -117,3 +117,9 @@ export const PATIENT_THREADS: Thread[] = [
   { id: 'p-chiamaka', kind: 'patient', ini: 'CE', name: 'Chiamaka Eze', role: 'Patient · reads Igbo', at: '09:12', preview: 'Can I take the pill at night instead?' },
   { id: 'p-aisha', kind: 'patient', ini: 'AB', name: 'Aisha Bello', role: 'Patient · reads Hausa', at: 'Yesterday', preview: 'I typed my home blood pressure' },
 ]
+
+// Demo stand-ins for the real emergency line and pre-arrival link.
+export const ER_LINE = '0809 000 0112'
+export const ER_LINK = 'obioma.ilera.ng/er'
+// Each partner unit's link carries its own code.
+export const PARTNER_CODES: Record<string, string> = { 'RS-14': 'FRSC Enugu · unit RS-14', 'SA-02': 'State ambulance · crew 2', 'PC-C1': 'Police, Central division', 'FS-E1': 'Fire service, Enugu' }

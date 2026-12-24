@@ -40,6 +40,7 @@ import CrewShell from '../features/crew/CrewShell'
 import CrewJobPage from '../features/crew/JobPage'
 import CrewSceneRiskPage from '../features/crew/SceneRiskPage'
 import NotFound from '../features/NotFound'
+import PartnerArrivalPage from '../features/partner/ArrivalPage'
 import PharmacyCallPage from '../features/pharmacy/CallPage'
 import PharmacyCollectPage from '../features/pharmacy/CollectPage'
 import PharmacyExpiryPage from '../features/pharmacy/ExpiryPage'
@@ -67,6 +68,8 @@ import NurseWardPage from '../features/nurse/WardPage'
 
 export const router = createBrowserRouter([
   { path: '/sign-in', element: <SignInPage /> },
+  // Public: partners open it from their link, with no staff sign-in.
+  { path: '/er', element: <PartnerArrivalPage /> },
   {
     element: <RequireStaff role="Doctor"><Shell /></RequireStaff>,
     children: [

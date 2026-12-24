@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { PageHead, Panel, Title } from '../../components/ui'
-import { HOSPITAL } from '../../lib/demo/data'
+import { HOSPITAL, ER_LINE, ER_LINK } from '../../lib/demo/data'
 
 // Demo values for what the design leaves blank. Not real numbers or addresses.
-const ER_LINE = '0809 000 0112'
-const ER_LINK = 'obioma.ilera.ng/er'
 const PARTNERS: Array<[string, string, string, string]> = [['frsc', 'FRSC, Enugu sector', 'Road crashes · 4 units', '11'], ['amb', 'State ambulance service', 'Ambulances · 2 crews', '7'], ['pol', 'Police, Central division', 'Assault and gunshot', '3'], ['fire', 'Fire service, Enugu', 'Burns and rescues', '1'], ['rc', 'Red Cross, Enugu branch', 'Asked to join on 18 Dec', '—']]
 const LAST: Array<[string, string]> = [['FRSC RS-14 · road crash, 2 people, 1 red', 'today 14:02'], ['State ambulance · fall, 1 amber', 'today 09:40'], ['Police, Central division · gunshot, 1 red', 'yesterday 23:15']]
 
