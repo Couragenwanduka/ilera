@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
-import { DEMO_DOCTOR, DEMO_NURSE, demoStaffFor, homeFor, staffSession, useStaff } from '../../lib/session'
+import { DEMO_STAFF, demoStaffFor, homeFor, staffSession, useStaff } from '../../lib/session'
 
 type Step = 'id' | 'qr' | 'pin'
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
@@ -77,7 +77,7 @@ const SignInPage = () => {
               <div className="flex flex-col gap-2 rounded-xl bg-mist/70 px-3.5 py-3 text-[13px] text-muted">
                 <p>Demo: pick who you are, then type any 6 digits.</p>
                 <div className="flex flex-wrap gap-2">
-                  {[DEMO_DOCTOR, DEMO_NURSE].map((s) => (
+                  {DEMO_STAFF.map((s) => (
                     <button key={s.id} type="button" className="rounded-lg bg-white px-3 py-1.5 font-semibold text-indigo" onClick={() => { setId(s.id); setPin(''); setStep('pin') }}>
                       {s.short} · <span className="font-mono">{s.id}</span>
                     </button>

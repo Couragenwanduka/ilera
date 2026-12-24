@@ -22,6 +22,14 @@ import TheatrePage from '../features/doctor/TheatrePage'
 import TodayPage from '../features/doctor/TodayPage'
 import VanLinkPage from '../features/doctor/VanLinkPage'
 import NotFound from '../features/NotFound'
+import PharmacyCallPage from '../features/pharmacy/CallPage'
+import PharmacyCollectPage from '../features/pharmacy/CollectPage'
+import PharmacyExpiryPage from '../features/pharmacy/ExpiryPage'
+import PharmacyMessagesPage from '../features/pharmacy/MessagesPage'
+import PharmacyQueuePage from '../features/pharmacy/QueuePage'
+import PharmacyRestockPage from '../features/pharmacy/RestockPage'
+import PharmacySafetyPage from '../features/pharmacy/SafetyPage'
+import PharmacyStockPage from '../features/pharmacy/StockPage'
 import NurseCallInPage from '../features/nurse/CallInPage'
 import NurseCallPage from '../features/nurse/CallPage'
 import NurseCheckinPage from '../features/nurse/CheckinPage'
@@ -85,6 +93,21 @@ export const router = createBrowserRouter([
       { path: 'ambulance/call', element: <NurseCallInPage /> },
       { path: 'ambulance/look-back', element: <NurseLookBackPage /> },
       { path: 'ambulance/:kind', element: <NurseEdgePage /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+  {
+    path: '/pharmacy',
+    element: <RequireStaff role="Pharmacist"><Shell /></RequireStaff>,
+    children: [
+      { index: true, element: <PharmacyQueuePage /> },
+      { path: 'safety', element: <PharmacySafetyPage /> },
+      { path: 'collect', element: <PharmacyCollectPage /> },
+      { path: 'stock', element: <PharmacyStockPage /> },
+      { path: 'restock', element: <PharmacyRestockPage /> },
+      { path: 'expiry', element: <PharmacyExpiryPage /> },
+      { path: 'messages', element: <PharmacyMessagesPage /> },
+      { path: 'messages/call', element: <PharmacyCallPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

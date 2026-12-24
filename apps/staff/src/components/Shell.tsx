@@ -32,12 +32,25 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/nurse/handover', label: 'Handover', icon: 'handover', badge: '5' },
     { to: '/nurse/messages', label: 'Messages', icon: 'messages', badge: '1' },
   ],
+  Pharmacist: [
+    { to: '/pharmacy', label: 'Prescriptions', icon: 'meds', badge: '4' },
+    { to: '/pharmacy/safety', label: 'Safety checks', icon: 'safety', badge: '1', hot: true },
+    { to: '/pharmacy/collect', label: 'Collection desk', icon: 'collect', badge: '5' },
+    { to: '/pharmacy/stock', label: 'Stock', icon: 'stock', badge: '3 low' },
+    { to: '/pharmacy/restock', label: 'Restock requests', icon: 'restock' },
+    { to: '/pharmacy/expiry', label: 'Expiring soon', icon: 'expiry', badge: '6' },
+    { to: '/pharmacy/messages', label: 'Messages', icon: 'messages', badge: '1' },
+  ],
 }
 // Each job has its own menu colour, so a shared screen shows whose session it is.
 const LOOK: Record<Role, { aside: string; adire: string; text: string; sub: string }> = {
   Doctor: { aside: 'bg-indigo-deep', adire: '#2B3690', text: 'text-[#D3DAFA]', sub: 'text-[#C9D2F5]' },
   Nurse: { aside: 'bg-[#0D3B37]', adire: '#14504A', text: 'text-[#CFE6E2]', sub: 'text-[#B5D3CE]' },
+  Pharmacist: { aside: 'bg-[#3B1834]', adire: '#4E2346', text: 'text-[#EBD9E5]', sub: 'text-[#D2B8CA]' },
 }
+const ACTIVE: Record<Role, string> = { Doctor: 'text-indigo-deep', Nurse: 'text-[#0D3B37]', Pharmacist: 'text-[#3B1834]' }
+const AVATAR_KIND = { Doctor: 'patient', Nurse: 'nurse', Pharmacist: 'pharmacy' } as const
+const HOMES = ['/', '/nurse', '/pharmacy']
 
 // A shared ward computer locks after 2 minutes with no use.
 const IDLE_MS = 2 * 60_000
@@ -64,12 +77,12 @@ const Shell = () => {
         <Adire color={look.adire} opacity={0.5} />
         <div className="relative flex items-center gap-2.5 px-2.5">
           <Logo />
-          <span className={`ml-auto rounded-md bg-white/12 px-2 py-0.5 text-xs font-semibold ${look.text}`}>{role}</span>
+          <span className={`ml-auto rounded-md bg-white/12 px-2 py-0.5 text-xs font-semibold ${look.text}`}>{role === 'Pharmacist' ? 'Pharmacy' : role}</span>
         </div>
         <nav aria-label="Main" className="relative flex gap-0.5 overflow-x-auto lg:flex-col">
           {NAV[role].map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/' || n.to === '/nurse'}
-              className={({ isActive }) => `flex h-11 flex-none items-center gap-3 rounded-xl px-3 text-[15px] whitespace-nowrap ${isActive ? `bg-white font-semibold ${role === 'Nurse' ? 'text-[#0D3B37]' : 'text-indigo-deep'}` : `${look.text} hover:bg-white/8`}`}>
+            <NavLink key={n.to} to={n.to} end={HOMES.includes(n.to)}
+              className={({ isActive }) => `flex h-11 flex-none items-center gap-3 rounded-xl px-3 text-[15px] whitespace-nowrap ${isActive ? `bg-white font-semibold ${ACTIVE[role]}` : `${look.text} hover:bg-white/8`}`}>
               {({ isActive }) => (
                 <>
                   <Icon name={n.icon} />{n.label}
@@ -81,12 +94,18 @@ const Shell = () => {
           ))}
         </nav>
         <div className="relative mt-auto flex flex-col gap-3">
+          {role === 'Pharmacist' && (
+            <div className="flex flex-col gap-1 rounded-2xl bg-white/8 p-3">
+              <span className={`flex justify-between text-[13px] ${look.text}`}><span>Ground floor window</span><span className="font-mono">open</span></span>
+              <span className={`text-xs ${look.sub}`}>Closes 18:00 · night cover: Ward 2 cupboard</span>
+            </div>
+          )}
           <button type="button" role="switch" aria-checked={night} onClick={toggleNight}
             className={`flex h-[42px] items-center gap-2.5 rounded-xl border px-3 text-sm ${night ? 'border-kola text-white' : `border-white/16 ${look.text}`}`}>
             <Icon name="moon" size={18} />Night Shift<span className="ml-auto text-xs">{night ? 'On' : 'Off'}</span>
           </button>
           <div className="flex items-center gap-2.5 px-2.5">
-            <Avatar ini={staff?.ini ?? 'AO'} kind={role === 'Nurse' ? 'nurse' : 'patient'} size={36} />
+            <Avatar ini={staff?.ini ?? 'AO'} kind={AVATAR_KIND[role]} size={36} />
             <span className="flex flex-1 flex-col"><span className="text-sm font-semibold">{staff?.name}</span><span className={`text-[13px] ${look.sub}`}>{staff?.unit} · on duty</span></span>
             <button type="button" onClick={() => { staffSession.signOut(); navigate('/sign-in') }} aria-label="Sign out" title="Sign out" className={`rounded-lg p-1.5 ${look.sub} hover:bg-white/10`}>
               <Icon name="lock" size={18} />

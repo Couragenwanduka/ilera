@@ -4,6 +4,10 @@ import { Link } from 'react-router'
 import Icon from '../../components/icons'
 import { Avatar, Panel, Switch, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
+import { useStaff } from '../../lib/session'
+
+// The call screen's pattern matches the menu colour of whoever is signed in.
+const ADIRE = { Doctor: '#2B3690', Nurse: '#14504A', Pharmacist: '#4E2346' } as const
 
 export type CallSetup = {
   who: string; short: string; ini: string; kind: 'doctor' | 'nurse' | 'pharmacy'; where: string; meIni: string
@@ -13,6 +17,7 @@ export type CallSetup = {
 
 // A private staff call about one patient. Demo only: no real call is made.
 const CallView = ({ c }: { c: CallSetup }) => {
+  const role = useStaff()?.role ?? 'Doctor'
   const [mic, setMic] = useState(true)
   const [cam, setCam] = useState(true)
   const [share, setShare] = useState(false)
@@ -46,9 +51,9 @@ const CallView = ({ c }: { c: CallSetup }) => {
   return (
     <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
       <section aria-label="Call" className="relative flex min-h-[520px] flex-col overflow-hidden rounded-3xl bg-accent-deep text-white">
-        <Adire color="#2B3690" opacity={0.5} />
+        <Adire color={ADIRE[role]} opacity={0.5} />
         <header className="relative flex flex-wrap items-start justify-between gap-2 p-5">
-          <div><p className="text-sm text-[#C9D2F5]">{c.where}</p><p className="font-display text-2xl font-bold">{c.who}</p><p className="text-[13px] text-[#C9D2F5]">Private · staff only · not recorded</p></div>
+          <div><p className="text-sm text-white/75">{c.where}</p><p className="font-display text-2xl font-bold">{c.who}</p><p className="text-[13px] text-white/75">Private · staff only · not recorded</p></div>
           <p className="rounded-full bg-white/12 px-3 py-1 text-sm"><span className="font-mono">{mmss}</span> · {voice ? 'Voice only · less data' : share ? 'Video · you are sharing' : 'Video'}</p>
         </header>
         {share ? (
@@ -61,10 +66,10 @@ const CallView = ({ c }: { c: CallSetup }) => {
         ) : (
           <div className="relative m-auto flex flex-col items-center gap-3">
             <span className="rounded-full ring-4 ring-kola/70"><Avatar ini={c.ini} kind={c.kind} size={104} /></span>
-            <p className="text-[#D3DAFA]">{c.short} is talking</p>
+            <p className="text-white/85">{c.short} is talking</p>
           </div>
         )}
-        {!voice && <p className="absolute top-24 right-5 flex h-24 w-36 items-center justify-center rounded-2xl border-2 border-white/20 bg-[#141B5E] text-[13px]">{camOn ? `You · ${c.meIni}` : 'You · camera off'}</p>}
+        {!voice && <p className="absolute top-24 right-5 flex h-24 w-36 items-center justify-center rounded-2xl border-2 border-white/20 bg-black/25 text-[13px]">{camOn ? `You · ${c.meIni}` : 'You · camera off'}</p>}
         <div className="relative m-5 flex flex-wrap items-center justify-center gap-3">
           <button type="button" aria-pressed={mic} aria-label={mic ? 'Microphone on' : 'Microphone off'} className={round(mic)} onClick={() => setMic(!mic)}><Icon name={mic ? 'mic' : 'micOff'} /></button>
           <button type="button" aria-pressed={camOn} aria-label={camOn ? 'Camera on' : 'Camera off'} className={round(camOn)} onClick={() => { setCam(!cam); setVoice(false) }}><Icon name={camOn ? 'cam' : 'camOff'} /></button>

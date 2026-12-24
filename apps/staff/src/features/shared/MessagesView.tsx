@@ -47,7 +47,7 @@ const MessagesView = ({ m }: { m: MessagesSetup }) => {
       {call && (
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl bg-accent-deep p-3 pl-4 text-white">
           <Avatar ini={call.ini} kind={call.kind} size={36} />
-          <span className="flex flex-1 flex-col"><span className="font-semibold">Calling {call.who}…</span><span className="text-[13px] text-[#C9D2F5]">{call.video ? 'Video call · uses more data' : 'Voice call · works on weak signal'}</span></span>
+          <span className="flex flex-1 flex-col"><span className="font-semibold">Calling {call.who}…</span><span className="text-[13px] text-white/75">{call.video ? 'Video call · uses more data' : 'Voice call · works on weak signal'}</span></span>
           <Link to={m.callTo} className="h-10 rounded-xl bg-white px-4 leading-10 font-semibold text-accent">Open call</Link>
           <button type="button" className="h-10 rounded-xl bg-alarm px-4 font-semibold" onClick={() => setCall(null)}>End call</button>
         </div>

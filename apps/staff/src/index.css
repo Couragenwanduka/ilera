@@ -15,6 +15,7 @@
 }
 
 [data-role='Nurse'] { --color-accent: #0f6b62; --color-accent-deep: #0d3b37; --color-accent-soft: #e6f4f1; }
+[data-role='Pharmacist'] { --color-accent: #6a2c5c; --color-accent-deep: #4a1d40; --color-accent-soft: #f1e4ee; }
 
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--color-desk); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
@@ -41,6 +42,8 @@ button:disabled { cursor: not-allowed; }
 .night main .text-indigo, .night main .text-accent { color: #aeb8f5; }
 [data-role='Nurse'].night main .text-accent { color: #7fd1c6; }
 [data-role='Nurse'].night main .bg-accent-soft { background: #163f3b; }
+[data-role='Pharmacist'].night main .text-accent { color: #e2b4d6; }
+[data-role='Pharmacist'].night main .bg-accent-soft { background: #3e2038; }
 .night main .bg-ink { background: #e8ebfa; color: #0e1130; }
 .night main .border-line, .night main .border-rule, .night main .border-mist { border-color: #2c3270; }
 .night main .bg-\[\#FCE9DC\] { background: #3b2618; color: #ffd9bf; }
