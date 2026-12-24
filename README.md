@@ -6,6 +6,7 @@ visits, and staff run the day. This repo holds every part of it.
 ```text
 apps/
   web/        patient app: Vite, React 19, TypeScript, Tailwind 4   (:5180)
+  staff/      staff app, doctor screens first, demo data only       (:5190)
   api/        Spring Boot 4 API, Java 17, PostgreSQL                (:8080)
 packages/
   ui/         Ìlera design system: tokens, logo, Adire pattern, buttons, states
@@ -24,6 +25,12 @@ pnpm dev          # patient app in demo mode, no backend needed
 ```
 
 Open http://localhost:5180 and use the demo patient.
+
+The staff app runs on its own, with made-up data:
+
+```bash
+pnpm dev:staff    # http://localhost:5190, any staff ID and any 6-digit PIN
+```
 
 To run against the API (PostgreSQL running, with a `hospital` database):
 
@@ -44,7 +51,7 @@ real mail.
 ```bash
 pnpm typecheck
 pnpm lint
-pnpm build        # web app
+pnpm build        # patient and staff apps
 pnpm build:api    # API jar
 ```
 

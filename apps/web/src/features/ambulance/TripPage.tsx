@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Screen from '../../components/Screen'
 import { FAMILY, HMO, STAY } from '../../lib/demo/world'
-import { naira } from '../../lib/money'
+import { naira } from '@ilera/ui'
 
 const KINDS = {
   home: { label: 'Going home', sub: 'After she leaves the ward', to: '4 Ogui Road · 8 km', price: 25000 },

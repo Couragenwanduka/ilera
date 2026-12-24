@@ -1,0 +1,82 @@
+import { Adire, Logo } from '@ilera/ui'
+import { useEffect } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router'
+import { toggleNight, useNight } from '../lib/night'
+import { staffSession, useStaff } from '../lib/session'
+import Icon, { type IconName } from './icons'
+import { Avatar } from './ui'
+
+const NAV: Array<{ to: string; label: string; icon: IconName; badge?: string; hot?: boolean }> = [
+  { to: '/', label: 'Today', icon: 'today' },
+  { to: '/emergency', label: 'Emergency', icon: 'emergency', badge: '1', hot: true },
+  { to: '/theatre', label: 'Theatre', icon: 'theatre' },
+  { to: '/schedule', label: 'Schedule', icon: 'schedule' },
+  { to: '/patients', label: 'Patients', icon: 'patients' },
+  { to: '/online', label: 'Online visits', icon: 'online', badge: '2' },
+  { to: '/results', label: 'Results to review', icon: 'results', badge: '3', hot: true },
+  { to: '/orders', label: 'Orders', icon: 'orders' },
+  { to: '/referrals', label: 'Referrals', icon: 'referrals' },
+  { to: '/messages', label: 'Messages', icon: 'messages', badge: '2' },
+]
+
+// A shared ward computer locks after 2 minutes with no use.
+const IDLE_MS = 2 * 60_000
+
+const Shell = () => {
+  const staff = useStaff()
+  const night = useNight()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    let timer = window.setTimeout(lock, IDLE_MS)
+    function lock() { navigate('/sign-in?locked=1') }
+    const reset = () => { window.clearTimeout(timer); timer = window.setTimeout(lock, IDLE_MS) }
+    const events = ['pointerdown', 'keydown', 'wheel'] as const
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }))
+    return () => { window.clearTimeout(timer); events.forEach((e) => window.removeEventListener(e, reset)) }
+  }, [navigate])
+
+  return (
+    <div className={`flex min-h-full flex-col lg:flex-row ${night ? 'night' : 'bg-desk'}`}>
+      <aside className="relative flex flex-none flex-col gap-5 overflow-hidden bg-indigo-deep px-3.5 py-5 text-white lg:sticky lg:top-0 lg:h-screen lg:w-[248px] lg:gap-6 lg:py-6">
+        <Adire color="#2B3690" opacity={0.5} />
+        <div className="relative flex items-center gap-2.5 px-2.5">
+          <Logo />
+          <span className="ml-auto rounded-md bg-white/12 px-2 py-0.5 text-xs font-semibold text-[#D3DAFA]">Doctor</span>
+        </div>
+        <nav aria-label="Main" className="relative flex gap-0.5 overflow-x-auto lg:flex-col">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === '/'}
+              className={({ isActive }) => `flex h-11 flex-none items-center gap-3 rounded-xl px-3 text-[15px] whitespace-nowrap ${isActive ? 'bg-white font-semibold text-indigo-deep' : 'text-[#D3DAFA] hover:bg-white/8'}`}>
+              {({ isActive }) => (
+                <>
+                  <Icon name={n.icon} />{n.label}
+                  {isActive ? <span aria-hidden="true" className="ml-auto h-2 w-2 rounded-full bg-kola" />
+                    : n.badge && <span className={`ml-auto rounded-full px-2 text-xs font-semibold ${n.hot ? 'bg-kola text-ink' : 'bg-white/14 text-white'}`}><span className="sr-only">, </span>{n.badge}</span>}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="relative mt-auto flex flex-col gap-3">
+          <button type="button" role="switch" aria-checked={night} onClick={toggleNight}
+            className={`flex h-[42px] items-center gap-2.5 rounded-xl border px-3 text-sm ${night ? 'border-kola text-white' : 'border-white/16 text-[#D3DAFA]'}`}>
+            <Icon name="moon" size={18} />Night Shift<span className="ml-auto text-xs">{night ? 'On' : 'Off'}</span>
+          </button>
+          <div className="flex items-center gap-2.5 px-2.5">
+            <Avatar ini={staff?.ini ?? 'AO'} size={36} />
+            <span className="flex flex-1 flex-col"><span className="text-sm font-semibold">{staff?.name}</span><span className="text-[13px] text-[#C9D2F5]">{staff?.unit} · on duty</span></span>
+            <button type="button" onClick={() => { staffSession.signOut(); navigate('/sign-in') }} aria-label="Sign out" title="Sign out" className="rounded-lg p-1.5 text-[#C9D2F5] hover:bg-white/10">
+              <Icon name="lock" size={18} />
+            </button>
+          </div>
+        </div>
+      </aside>
+      <main className="flex min-w-0 flex-1 flex-col gap-5 p-5 lg:p-8">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
+
+export default Shell

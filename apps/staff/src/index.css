@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "@ilera/ui/tokens.css";
+@source "../../../packages/ui/src";
+
+@theme {
+  --color-desk: #f3f4f9;     /* staff page background */
+  --color-rule: #eef1fa;     /* table lines */
+  --color-teal: #0f6b62;     /* nurse */
+  --color-teal-soft: #ddf1ee;
+  --color-plum: #6a2c5c;     /* pharmacy */
+  --color-plum-soft: #f1e4ee;
+}
+
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--color-desk); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+button { cursor: pointer; font: inherit; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--color-kola); outline-offset: 2px; }
+
+/* Panels and text that change in Night Shift. */
+@layer components {
+  .panel { background: #ffffff; border-radius: 1.25rem; }
+  .sub { color: var(--color-muted); }
+  .chip { background: var(--color-mist); color: var(--color-indigo); }
+}
+/* Night Shift: only the work area changes; the menu is already dark. */
+.night { background: #0e1130; }
+.night main { color: #e8ebfa; }
+.night main .panel, .night main .bg-white { background: #181c45; }
+.night main .sub, .night main .text-muted { color: #a9b1dd; }
+.night main .chip { background: #262b63; color: #d3dafa; }
+.night main .bg-desk, .night main .bg-paper { background: #11143a; }
+.night main .bg-mist, .night main .bg-mist\/50, .night main .bg-mist\/70, .night main .bg-\[\#E1E4EF\] { background: #262b63; }
+.night main .bg-desk\/50, .night main .bg-desk\/60, .night main .bg-desk\/70 { background: #11143a; }
+.night main .text-ink { color: #e8ebfa; }
+.night main .text-indigo { color: #aeb8f5; }
+.night main .bg-ink { background: #e8ebfa; color: #0e1130; }
+.night main .border-line, .night main .border-rule, .night main .border-mist { border-color: #2c3270; }
+.night main .bg-\[\#FCE9DC\] { background: #3b2618; color: #ffd9bf; }
+.night main .bg-\[\#FBE4E2\] { background: #3d1b1f; color: #ffc9c4; }
+.night main .bg-safe { background: #16352a; color: #bfe8cf; }
+.night main .bg-\[\#EEF0FB\], .night main .bg-\[\#E4E8F8\], .night main .bg-\[\#F4F0FD\] { background: #232a6b; }
+.night main [class*="text-[#8A3F0E]"], .night main [class*="text-[#6B300A]"] { color: #ffc89e; }
+.night main [class*="text-[#1E6B43]"], .night main [class*="text-[#1E4D33]"] { color: #a6e3bf; }
+.night main [class*="text-[#7A1A14]"], .night main .text-alarm { color: #ffb4ad; }
+.night main input, .night main textarea, .night main select { background: #11143a; color: #e8ebfa; }
+
+@keyframes page-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(179 38 30 / 0.5) } 50% { box-shadow: 0 0 0 10px rgb(179 38 30 / 0) } }
+.page-pulse { animation: page-pulse 1.4s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

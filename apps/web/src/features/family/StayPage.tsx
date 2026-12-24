@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Screen from '../../components/Screen'
 import { FAMILY, STAY } from '../../lib/demo/world'
-import { naira } from '../../lib/money'
+import { naira } from '@ilera/ui'
 
 const StayPage = () => {
   const m = FAMILY.find((f) => f.id === STAY.member)!

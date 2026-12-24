@@ -4,6 +4,7 @@
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev": "pnpm --filter @ilera/web dev",
+    "dev:staff": "pnpm --filter @ilera/staff dev",
     "dev:api": "pnpm --filter @ilera/api dev",
     "build": "pnpm -r --filter !@ilera/api build",
     "build:api": "pnpm --filter @ilera/api build",

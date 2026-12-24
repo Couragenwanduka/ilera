@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import Screen from '../../components/Screen'
 import Segmented from '../../components/Segmented'
 import { updateDemo, useDemo } from '../../lib/demo/store'
-import { naira } from '../../lib/money'
+import { naira } from '@ilera/ui'
 
 // Demo only: no money moves. Card payments would finish on Paystack's own
 // page, so this app never sees a card number.

@@ -4,7 +4,7 @@ import Screen from '../../components/Screen'
 import { Label } from '../../components/Section'
 import { useDemo } from '../../lib/demo/store'
 import { BILL_DUE, BILL_PAID, HMO } from '../../lib/demo/world'
-import { naira } from '../../lib/money'
+import { naira } from '@ilera/ui'
 
 const BillPage = () => {
   const navigate = useNavigate()

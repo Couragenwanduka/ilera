@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { Logo } from '@ilera/ui'
+import { Logo, naira } from '@ilera/ui'
 import Screen from '../../components/Screen'
 import { useSession } from '../auth/session'
 import { BILL_DUE, BILL_PAID, HMO, HOSPITAL, PATIENT_NO } from '../../lib/demo/world'
-import { naira } from '../../lib/money'
 
 const Line = ({ name, amount, strong = false }: { name: string; amount: string; strong?: boolean }) => (
   <div className={`flex justify-between gap-3 ${strong ? 'border-t border-mist pt-3 font-semibold' : ''}`}>
