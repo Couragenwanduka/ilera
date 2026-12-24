@@ -1,9 +1,11 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Choice, Note, PageHead, Panel, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
 
 // Recording a death. Calm, plain, and the doctor writes the cause: Ìlera never suggests one.
 const DeathPage = () => {
+  const confirm = useConfirm()
   const [time, setTime] = useState('04:12')
   const [checker, setChecker] = useState('')
   const [cause, setCause] = useState('')
@@ -38,7 +40,7 @@ const DeathPage = () => {
             <Title right={<span className="sub text-xs">In person or by call. Never by text.</span>}>3 · Tell the family</Title>
             <p className="text-[15px]">Musa Garba, son · next of kin · at the hospital, waiting in the family room</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={told ? btn.done : btn.secondary} onClick={() => { setTold(!told); reset() }}>{told ? `✓ Told in person, ${time > '04:40' ? time : '04:40'}` : 'I have told him'}</button>
+              <button type="button" className={told ? btn.done : btn.secondary} onClick={async () => { if (told || await confirm({ title: 'Record that you told the family?', body: 'The time is saved on the record.', yes: 'Record it' })) { setTold(!told); reset() } }}>{told ? `✓ Told in person, ${time > '04:40' ? time : '04:40'}` : 'I have told him'}</button>
               <button type="button" aria-pressed={burial} className={burial ? btn.done : btn.secondary} onClick={() => setBurial(!burial)}>{burial ? '✓ ' : ''}Family asked for burial today</button>
             </div>
           </Panel>
@@ -54,7 +56,7 @@ const DeathPage = () => {
           </ul>
           {coroner === 'yes' && <Note tone="kola">Release waits for the police report.</Note>}
           {burial && coroner === 'no' && <Note tone="safe">Release fast-tracked for burial today.</Note>}
-          <button type="button" disabled={!ready && !signed} className={signed ? btn.done : btn.primary} onClick={() => setSigned(!signed)}>
+          <button type="button" disabled={!ready && !signed} className={signed ? btn.done : btn.primary} onClick={async () => { if (signed || await confirm({ title: 'Sign the death record?', body: 'It goes to records and can\'t be changed after.', yes: 'Sign', tone: 'alarm' })) { setSigned(!signed) } }}>
             {signed ? '✓ Signed · sent to records' : !checker ? 'Pick who checked with you' : !cause.trim() ? 'Write the cause' : !told ? 'Tell the family first' : 'Sign the death record'}
           </button>
         </Panel>

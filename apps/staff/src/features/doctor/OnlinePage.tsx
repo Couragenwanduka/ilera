@@ -1,4 +1,4 @@
-import { Adire } from '@ilera/ui'
+import { Adire, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Icon from '../../components/icons'
@@ -14,6 +14,7 @@ const VISITS = [
 ]
 
 const OnlinePage = () => {
+  const confirm = useConfirm()
   const [inCall, setInCall] = useState(false)
   const [started, setStarted] = useState('')
   const [mic, setMic] = useState(true)
@@ -42,7 +43,7 @@ const OnlinePage = () => {
                 <span className="sub text-sm">{v.why} · {v.note}</span>
               </span>
               {v.ready
-                ? <button type="button" className={btn.primary} onClick={() => { setStarted(NOW); setEnded(false); setInCall(true) }}>Let Aisha in</button>
+                ? <button type="button" className={btn.primary} onClick={async () => { if (await confirm({ title: 'Let Aisha in?', body: 'The call starts now.', yes: 'Let her in' })) { setStarted(NOW); setEnded(false); setInCall(true) } }}>Let Aisha in</button>
                 : <Link to={`/patients/${v.id}`} className={btn.secondary}>See her record</Link>}
             </li>
           ))}
@@ -84,7 +85,7 @@ const OnlinePage = () => {
               <div className="relative m-5 flex items-center justify-center gap-3">
                 <button type="button" aria-pressed={mic} aria-label={mic ? 'Microphone on' : 'Microphone off'} className={round(mic)} onClick={() => setMic(!mic)}><Icon name={mic ? 'mic' : 'micOff'} /></button>
                 <button type="button" aria-pressed={cam} aria-label={cam ? 'Camera on' : 'Camera off'} className={round(cam)} onClick={() => setCam(!cam)}><Icon name={cam ? 'cam' : 'camOff'} /></button>
-                <button type="button" className="h-12 rounded-full bg-alarm px-6 font-semibold" onClick={() => setEnded(true)}>End visit</button>
+                <button type="button" className="h-12 rounded-full bg-alarm px-6 font-semibold" onClick={async () => { if (await confirm({ title: 'End the visit?', body: 'The call ends for you and Aisha.', yes: 'End visit', tone: 'alarm' })) { setEnded(true) } }}>End visit</button>
               </div>
             </>
           )}
@@ -104,8 +105,8 @@ const OnlinePage = () => {
               <textarea rows={4} className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </label>
             <div className="flex gap-2">
-              <button type="button" className={`${ecg ? btn.done : btn.secondary} flex-1`} onClick={() => setEcg(!ecg)}>{ecg ? '✓ ECG ordered' : 'Order ECG'}</button>
-              <button type="button" className={`${inPerson ? btn.done : btn.secondary} flex-1`} onClick={() => setInPerson(!inPerson)}>{inPerson ? '✓ She picks a time' : 'Book in person'}</button>
+              <button type="button" className={`${ecg ? btn.done : btn.secondary} flex-1`} onClick={async () => { if (ecg || await confirm({ title: 'Order an ECG?', body: 'Aisha gets a text with the lab\'s opening hours.', yes: 'Order ECG' })) { setEcg(!ecg) } }}>{ecg ? '✓ ECG ordered' : 'Order ECG'}</button>
+              <button type="button" className={`${inPerson ? btn.done : btn.secondary} flex-1`} onClick={async () => { if (inPerson || await confirm({ title: 'Book her in person?', body: 'Aisha gets a text to pick a time.', yes: 'Book' })) { setInPerson(!inPerson) } }}>{inPerson ? '✓ She picks a time' : 'Book in person'}</button>
             </div>
             {ecg && <Note>Aisha gets a text with the lab's opening hours. No need to book.</Note>}
           </Panel>

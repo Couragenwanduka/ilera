@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { AiTag, Note, Option, PageHead, Panel, Pill } from '../../components/ui'
@@ -24,6 +25,7 @@ const MSG: Record<string, string | null> = {
 
 // Patients coming today. Only "time away" is shown, never a map or where anyone is.
 const OnTheWayPage = () => {
+  const confirm = useConfirm()
   const [sel, setSel] = useState('uche')
   const [opt, setOpt] = useState<Record<string, string>>({})
   const [sent, setSent] = useState<Record<string, boolean>>({})
@@ -67,10 +69,10 @@ const OnTheWayPage = () => {
             <>
               <p className="sub text-xs font-semibold">They get this, by SMS and in the app</p>
               <p className="rounded-2xl bg-desk p-3.5 text-[15px]">{msg}</p>
-              <button type="button" className={sent[key] ? btn.done : btn.primary} onClick={() => setSent({ ...sent, [key]: !sent[key] })}>{sent[key] ? '✓ Sent 11:21' : 'Send'}</button>
+              <button type="button" className={sent[key] ? btn.done : btn.primary} onClick={async () => { if (sent[key] || await confirm({ title: 'Send this message?', body: 'The patient gets it by SMS.', yes: 'Send' })) { setSent({ ...sent, [key]: !sent[key] }) } }}>{sent[key] ? '✓ Sent 11:21' : 'Send'}</button>
             </>
           )}
-          {opt[r.id] === 'call' && <button type="button" className={sent[key] ? btn.done : btn.primary} onClick={() => setSent({ ...sent, [key]: !sent[key] })}>{sent[key] ? '✓ Called · he is on the way, 15 min' : 'Call Danjuma'}</button>}
+          {opt[r.id] === 'call' && <button type="button" className={sent[key] ? btn.done : btn.primary} onClick={async () => { if (sent[key] || await confirm({ title: 'Call him now?', yes: 'Call' })) { setSent({ ...sent, [key]: !sent[key] }) } }}>{sent[key] ? '✓ Called · he is on the way, 15 min' : 'Call Danjuma'}</button>}
         </Panel>
       </div>
     </>

@@ -3,13 +3,14 @@ import { Link, Navigate, useLocation } from 'react-router'
 import Screen from '../../components/Screen'
 import Segmented from '../../components/Segmented'
 import { updateDemo, useDemo } from '../../lib/demo/store'
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 
 // Demo only: no money moves. Card payments would finish on Paystack's own
 // page, so this app never sees a card number.
 const DEMO_ACCOUNT = '0000 000 000'
 
 const PayPage = () => {
+  const confirm = useConfirm()
   const { paid } = useDemo()
   const amount = (useLocation().state as { amount?: number } | null)?.amount ?? 14000
   const [how, setHow] = useState<'transfer' | 'card'>('transfer')
@@ -34,7 +35,7 @@ const PayPage = () => {
           <Link to="/bill/receipt/RC-20914" className="flex h-12 items-center justify-center rounded-2xl font-semibold text-indigo no-underline">See the receipt</Link>
         </div>
       ) : (
-        <button type="button" onClick={main}
+        <button type="button" onClick={async () => { if (step === 'wait' || await confirm({ title: how === 'transfer' ? 'Have you sent it?' : `Pay ${naira(amount)} on Paystack?`, body: how === 'transfer' ? 'Only say yes once the transfer has left your bank.' : undefined, yes: how === 'transfer' ? "Yes, I've sent it" : 'Pay' })) { main() } }}
           className={`h-14 w-full rounded-2xl text-[17px] font-semibold ${step === 'wait' ? 'border-[1.5px] border-line bg-white text-indigo' : 'bg-indigo text-white'}`}>
           {step === 'wait' ? 'Check again' : how === 'transfer' ? "I've sent it" : `Pay ${naira(amount)} on Paystack`}
         </button>

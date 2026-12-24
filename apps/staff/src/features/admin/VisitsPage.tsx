@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { Option, PageHead, Panel, Pill, Title } from '../../components/ui'
@@ -15,6 +16,7 @@ const FILTERS: Array<[string, string, (r: Row) => boolean]> = [['today', 'Today 
 const FIXES: Array<[string, string, string, string]> = [['later', 'Move Amaka to 11:15', 'Dr Eze is free then', '11:15'], ['other', 'Move Amaka to Dr Adamu, 11:00', 'Same department, free now', '11:00'], ['online', 'Offer Amaka an online visit at 14:00', 'She said she can do online', '14:00']]
 
 const VisitsPage = () => {
+  const confirm = useConfirm()
   const [f, setF] = useState('today')
   const [pick, setPick] = useState('later')
   const [done, setDone] = useState(false)
@@ -48,7 +50,7 @@ const VisitsPage = () => {
           <p className="text-[15px]">Grace Eze and Amaka Obi were both booked at 11:00. The second booking came from the front desk while the app was offline.</p>
           <p className="text-sm font-semibold">Pick a fix</p>
           <div role="radiogroup" aria-label="Pick a fix" className="flex flex-col gap-2">{FIXES.map(([k, t, s]) => <Option key={k} on={pick === k} onClick={() => { setPick(k); setDone(false) }} title={t} sub={s} />)}</div>
-          <button type="button" className={done ? btn.done : btn.primary} onClick={() => setDone(!done)}>{done ? `✓ Fixed · ${cur[1]}` : 'Apply and tell Amaka'}</button>
+          <button type="button" className={done ? btn.done : btn.primary} onClick={async () => { if (done || await confirm({ title: 'Apply this fix?', body: 'Amaka gets a message about the change.', yes: 'Apply' })) { setDone(!done) } }}>{done ? `✓ Fixed · ${cur[1]}` : 'Apply and tell Amaka'}</button>
           <p className="sub text-[13px]">Amaka gets a text with the new time. She can reply to change it.</p>
         </Panel>
       </div>

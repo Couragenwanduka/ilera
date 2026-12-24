@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { btn } from '../../components/styles'
@@ -19,6 +20,7 @@ const GOAL = 90
 
 // Looking back at one job, to learn where the minutes went.
 const LookBackPage = () => {
+  const confirm = useConfirm()
   const [did, setDid] = useState<Record<number, boolean>>({})
   const [claimed, setClaimed] = useState(false)
   const total = LEGS.reduce((n, l) => n + l.mins, 0)
@@ -66,7 +68,7 @@ const LookBackPage = () => {
               <div className="flex justify-between py-2"><dt>Trip fee</dt><dd>Paid by NEMSAS, not the family</dd></div>
               <div className="flex justify-between py-2"><dt>Location data</dt><dd>Deleted after 24 hours</dd></div>
             </dl>
-            <button type="button" className={claimed ? btn.done : btn.primary} onClick={() => setClaimed(!claimed)}>{claimed ? '✓ NEMSAS claim sent' : 'Send NEMSAS claim'}</button>
+            <button type="button" className={claimed ? btn.done : btn.primary} onClick={async () => { if (claimed || await confirm({ title: 'Send the NEMSAS claim?', body: 'It goes to NEMSAS to pay for this emergency.', yes: 'Send claim' })) { setClaimed(!claimed) } }}>{claimed ? '✓ NEMSAS claim sent' : 'Send NEMSAS claim'}</button>
           </Panel>
         </div>
       </div>

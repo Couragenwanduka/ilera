@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { btn, inputCls } from '../../components/styles'
 import { Avatar, Note, PageHead, Panel, Pill, Title } from '../../components/ui'
 
@@ -21,6 +21,7 @@ const PICKS: Pick[] = [
 
 // The window: scan the pickup code, check who it is, explain, hand over.
 const CollectPage = () => {
+  const confirm = useConfirm()
   const [sel, setSel] = useState('chiamaka')
   const [lang, setLang] = useState<'en' | 'local'>('en')
   const [done, setDone] = useState<Record<string, string>>({})
@@ -79,11 +80,11 @@ const CollectPage = () => {
           </ol>
           <p className="sub text-[13px]">{lang === 'en' ? `The same words are on ${p.name.split(' ')[0]}'s phone.` : `${p.lang} text to be written and checked by a native speaker.`}</p>
           {!isPaid ? (
-            <button type="button" className={btn.primary} onClick={() => setPaid({ ...paid, [p.id]: true })}>Take payment · {naira(6200)}</button>
+            <button type="button" className={btn.primary} onClick={async () => { if (await confirm({ title: `Take ${naira(6200)} now?`, body: 'Only take it once the money has reached you.', yes: 'Take payment' })) { setPaid({ ...paid, [p.id]: true }) } }}>Take payment · {naira(6200)}</button>
           ) : (
             <div className="flex flex-wrap gap-2">
               {p.id === 'danjuma' && !done[p.id] && <button type="button" className={nudged[p.id] ? btn.done : btn.secondary} onClick={() => setNudged({ ...nudged, [p.id]: !nudged[p.id] })}>{nudged[p.id] ? '✓ Reminder sent' : 'Text him a reminder'}</button>}
-              <button type="button" className={`${done[p.id] ? btn.done : btn.primary} flex-1`} onClick={() => { const n = { ...done }; if (n[p.id]) delete n[p.id]; else n[p.id] = at(); setDone(n) }}>{done[p.id] ? `✓ Collected · ${done[p.id]}` : 'Hand over and mark collected'}</button>
+              <button type="button" className={`${done[p.id] ? btn.done : btn.primary} flex-1`} onClick={async () => { if (done[p.id] || await confirm({ title: 'Hand over the medicines?', body: 'This records who collected them, and when.', yes: 'Hand over' })) { const n = { ...done }; if (n[p.id]) delete n[p.id]; else n[p.id] = at(); setDone(n) } }}>{done[p.id] ? `✓ Collected · ${done[p.id]}` : 'Hand over and mark collected'}</button>
             </div>
           )}
         </Panel>

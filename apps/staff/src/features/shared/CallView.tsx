@@ -1,4 +1,4 @@
-import { Adire } from '@ilera/ui'
+import { Adire, useConfirm } from '@ilera/ui'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import Icon from '../../components/icons'
@@ -17,6 +17,7 @@ export type CallSetup = {
 
 // A private staff call about one patient. Demo only: no real call is made.
 const CallView = ({ c }: { c: CallSetup }) => {
+  const confirm = useConfirm()
   const role = useStaff()?.role ?? 'Doctor'
   const [mic, setMic] = useState(true)
   const [cam, setCam] = useState(true)
@@ -75,7 +76,7 @@ const CallView = ({ c }: { c: CallSetup }) => {
           <button type="button" aria-pressed={camOn} aria-label={camOn ? 'Camera on' : 'Camera off'} className={round(camOn)} onClick={() => { setCam(!cam); setVoice(false) }}><Icon name={camOn ? 'cam' : 'camOff'} /></button>
           <button type="button" aria-pressed={share} aria-label={share ? 'Stop sharing' : 'Share a record on screen'} className={round(share)} onClick={() => setShare(!share)}><Icon name="share" /></button>
           <button type="button" aria-pressed={voice} className="h-12 rounded-full bg-white/15 px-4 text-sm font-semibold" onClick={() => setVoice(!voice)}>{voice ? 'Back to video' : 'Voice only'}</button>
-          <button type="button" className="h-12 rounded-full bg-alarm px-6 font-semibold" onClick={() => setEnded(true)}>End call</button>
+          <button type="button" className="h-12 rounded-full bg-alarm px-6 font-semibold" onClick={async () => { if (await confirm({ title: 'End the call?', yes: 'End call', tone: 'alarm' })) { setEnded(true) } }}>End call</button>
         </div>
       </section>
 
@@ -96,7 +97,7 @@ const CallView = ({ c }: { c: CallSetup }) => {
         <Panel label="Add someone">
           <Title>Add someone</Title>
           <div className="flex items-center gap-3"><Avatar ini={c.invite.ini} kind="doctor" size={34} /><span className="flex-1 text-sm font-semibold">{c.invite.name}</span>
-            <button type="button" className={invited ? btn.done + ' h-9! text-sm' : btn.small} onClick={() => setInvited(!invited)}>{invited ? '✓ Invited' : 'Invite'}</button></div>
+            <button type="button" className={invited ? btn.done + ' h-9! text-sm' : btn.small} onClick={async () => { if (invited || await confirm({ title: 'Invite them to the call?', yes: 'Invite' })) { setInvited(!invited) } }}>{invited ? '✓ Invited' : 'Invite'}</button></div>
         </Panel>
       </div>
     </div>

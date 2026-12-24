@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { btn } from '../../components/styles'
@@ -11,6 +12,7 @@ const REQS = [
 const GOING: Array<[string, string, string]> = [['Rukayat Sule', 'Ward 2, bed 3', 'Today, doctor said'], ['Emeka Nwosu', 'Ward 2, bed 1', 'Tomorrow, likely'], ['2 patients', 'Ward 1', 'Tomorrow, likely'], ['ICU bed 2', 'moving to Ward 2', 'Tonight']]
 
 const BedsPage = () => {
+  const confirm = useConfirm()
   const [tab, setTab] = useState(0)
   const [bed, setBed] = useState<Record<string, string>>({})
   const [done, setDone] = useState<Record<string, string>>({})
@@ -42,7 +44,7 @@ const BedsPage = () => {
           </dl>
           <p className="text-sm font-semibold">Free beds on {r.ward}</p>
           <div role="radiogroup" aria-label="Free beds" className="flex flex-wrap gap-2">{r.beds.map((b) => <button key={b} type="button" role="radio" aria-checked={picked === b} disabled={!!done[r.id]} onClick={() => setBed({ ...bed, [r.id]: b })} className={`h-10 rounded-xl px-3.5 font-mono text-sm ${picked === b ? 'bg-accent text-white' : 'border border-line bg-white'}`}>{b}</button>)}</div>
-          <button type="button" className={done[r.id] ? btn.done : btn.primary} onClick={() => { const d = { ...done }; if (d[r.id]) delete d[r.id]; else d[r.id] = `${picked} given`; setDone(d) }}>{done[r.id] ? `✓ ${done[r.id]}` : `Give ${picked}`}</button>
+          <button type="button" className={done[r.id] ? btn.done : btn.primary} onClick={async () => { if (done[r.id] || await confirm({ title: `Give ${picked}?`, body: 'The ward nurse gets the care plan.', yes: 'Give the bed' })) { const d = { ...done }; if (d[r.id]) delete d[r.id]; else d[r.id] = `${picked} given`; setDone(d) } }}>{done[r.id] ? `✓ ${done[r.id]}` : `Give ${picked}`}</button>
           {done[r.id] && <Note>{r.paid ? 'The ward nurse gets the care plan and a porter is called. The family sees the bed and the daily bill.' : 'The ward nurse gets the care plan. The bill opens now; the deposit is asked for when family is found.'}</Note>}
         </Panel>
         <Panel label="Likely going home" className="self-start">

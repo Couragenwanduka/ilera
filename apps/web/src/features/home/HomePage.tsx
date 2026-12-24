@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Adire, ErrorCard, Loading, naira } from '@ilera/ui'
+import { Adire, ErrorCard, Loading, naira, useConfirm } from '@ilera/ui'
 import Screen from '../../components/Screen'
 import { BILL_DUE, RESULTS } from '../../lib/demo/world'
 import { useDemo } from '../../lib/demo/store'
@@ -25,6 +25,7 @@ const Tile = ({ to, label, badge, icon }: { to: string; label: string; badge?: s
 )
 
 const HomePage = () => {
+  const confirm = useConfirm()
   const me = useSession()!.me
   const qc = useQueryClient()
   const demo = useDemo()
@@ -51,7 +52,7 @@ const HomePage = () => {
           <span className="text-[13px] text-muted">{greeting()}</span>
           <span className="font-display text-2xl font-bold tracking-tight">Hi, {me.firstName}</span>
         </span>
-        <button type="button" onClick={signOut} className="h-10 rounded-xl px-3 text-sm font-semibold text-indigo hover:bg-white">Sign out</button>
+        <button type="button" onClick={async () => { if (await confirm({ title: 'Sign out?', body: 'You\'ll need to sign in again.', yes: 'Sign out' })) { signOut() } }} className="h-10 rounded-xl px-3 text-sm font-semibold text-indigo hover:bg-white">Sign out</button>
       </header>
 
       {visits.isPending && <Loading label="Loading your visits" />}

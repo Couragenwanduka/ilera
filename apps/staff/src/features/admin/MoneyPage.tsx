@@ -1,4 +1,4 @@
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { PageHead, Panel, Title } from '../../components/ui'
 import { HMO } from '../../lib/demo/data'
@@ -12,6 +12,7 @@ const PAY: Array<[string, number, string]> = [['When booking, card or transfer',
 const m = (v: number) => (v >= 1 ? `₦${v.toFixed(1)}m` : `₦${Math.round(v * 1000)}k`)
 
 const MoneyPage = () => {
+  const confirm = useConfirm()
   const [month, setMonth] = useState(true)
   const [chased, setChased] = useState<Record<string, boolean>>({})
   const max = Math.max(...SOURCES.map((s) => (month ? s[2] : s[3])))
@@ -52,7 +53,7 @@ const MoneyPage = () => {
                 <li key={id} className="flex items-center gap-3 py-3">
                   <span className="flex flex-1 flex-col"><span className="font-semibold">{n}</span><span className={`text-[13px] ${done ? 'text-accent' : id === 'nhia' ? 'font-semibold text-[#8A3F0E]' : 'sub'}`}>{done ? (b === 'Remind' ? 'Reminder sent by SMS just now' : 'Asked again just now') : s}</span></span>
                   <span className="font-mono font-semibold">{amt}</span>
-                  <button type="button" disabled={b === 'View'} title={b === 'View' ? 'Opens the ward bills (not in this demo)' : undefined} className={`h-9 rounded-xl px-3 text-sm font-semibold ${done ? 'bg-accent-soft text-accent' : 'border border-line bg-white'}`} onClick={() => setChased({ ...chased, [id]: !done })}>{done ? '✓ Sent' : b}</button>
+                  <button type="button" disabled={b === 'View'} title={b === 'View' ? 'Opens the ward bills (not in this demo)' : undefined} className={`h-9 rounded-xl px-3 text-sm font-semibold ${done ? 'bg-accent-soft text-accent' : 'border border-line bg-white'}`} onClick={async () => { if (done || await confirm({ title: `${b}?`, body: `For ${n}, ${amt}.`, yes: b })) { setChased({ ...chased, [id]: !done }) } }}>{done ? '✓ Sent' : b}</button>
                 </li>
               ) })}
             </ul>

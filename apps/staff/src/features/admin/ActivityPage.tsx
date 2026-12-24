@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { PageHead, Panel, Pill, Title } from '../../components/ui'
@@ -19,6 +20,7 @@ const TABS: Array<[string, string]> = [['all', 'Everything'], ['records', 'Recor
 
 // Who did what, and when. Read only.
 const ActivityPage = () => {
+  const confirm = useConfirm()
   const [tab, setTab] = useState('all')
   const [ok, setOk] = useState(false)
   const [dl, setDl] = useState(false)
@@ -41,7 +43,7 @@ const ActivityPage = () => {
                 <tr key={r.at + r.what} className={`border-t border-rule align-top ${r.review && !ok ? 'bg-[#FCE9DC]/60' : ''}`}>
                   <td className="px-4 py-3 font-mono">{r.at}</td>
                   <th scope="row" className="px-4 py-3 text-left"><span className="block font-semibold">{r.who}</span><span className="sub text-xs font-normal">{r.role}</span></th>
-                  <td className="px-4 py-3">{r.what}{r.review && (<span className="mt-1 flex flex-wrap items-center gap-2">{ok ? <Pill tone="safe">Reviewed by Toyin</Pill> : <Pill tone="kola">To review</Pill>}<span className="sub text-xs">{r.review}</span>{!ok && <button type="button" className="text-xs font-semibold text-accent" onClick={() => setOk(true)}>Mark reviewed</button>}</span>)}</td>
+                  <td className="px-4 py-3">{r.what}{r.review && (<span className="mt-1 flex flex-wrap items-center gap-2">{ok ? <Pill tone="safe">Reviewed by Toyin</Pill> : <Pill tone="kola">To review</Pill>}<span className="sub text-xs">{r.review}</span>{!ok && <button type="button" className="text-xs font-semibold text-accent" onClick={async () => { if (await confirm({ title: 'Mark as reviewed?', body: 'Your name goes on the log.', yes: 'Mark reviewed' })) { setOk(true) } }}>Mark reviewed</button>}</span>)}</td>
                   <td className="px-4 py-3">{r.patient}</td>
                   <td className="sub px-4 py-3">{r.from}</td>
                 </tr>

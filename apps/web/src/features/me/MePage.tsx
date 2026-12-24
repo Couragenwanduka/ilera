@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -18,6 +19,7 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 )
 
 const MePage = () => {
+  const confirm = useConfirm()
   const me = useSession()!.me
   const qc = useQueryClient()
   const demo = useDemo()
@@ -84,12 +86,12 @@ const MePage = () => {
               {demo.freshAccount ? 'Show my visits and results' : 'Show a new account, with nothing yet'}
             </button>
             <button type="button" onClick={() => updateDemo({ offline: true })} className="h-11 rounded-xl bg-mist text-sm font-semibold text-indigo">Pretend the phone is offline</button>
-            <button type="button" onClick={resetDemo} className="h-11 rounded-xl bg-mist text-sm font-semibold text-indigo">Start the demo again</button>
+            <button type="button" onClick={async () => { if (await confirm({ title: 'Start the demo again?', body: 'Everything you did in the demo is cleared.', yes: 'Start again' })) { resetDemo() } }} className="h-11 rounded-xl bg-mist text-sm font-semibold text-indigo">Start the demo again</button>
           </section>
         </>
       )}
 
-      <button type="button" onClick={signOut} className="h-[52px] rounded-2xl border-[1.5px] border-line bg-white font-semibold text-alarm">Sign out</button>
+      <button type="button" onClick={async () => { if (await confirm({ title: 'Sign out?', body: 'You\'ll need to sign in again.', yes: 'Sign out' })) { signOut() } }} className="h-[52px] rounded-2xl border-[1.5px] border-line bg-white font-semibold text-alarm">Sign out</button>
     </Screen>
   )
 }

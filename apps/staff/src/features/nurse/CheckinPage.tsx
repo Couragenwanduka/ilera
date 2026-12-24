@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { btn, inputCls } from '../../components/styles'
@@ -16,6 +17,7 @@ type Level = 'routine' | 'soon' | 'first'
 const HINT: Record<Level, string> = { routine: 'Joins the end of the queue.', soon: 'Goes after the patient being seen now.', first: 'Goes to the top. Tell the doctor now.' }
 
 const CheckinPage = () => {
+  const confirm = useConfirm()
   const [rows, setRows] = useState(BOOKED)
   const [texted, setTexted] = useState(false)
   const [scanned, setScanned] = useState(false)
@@ -65,7 +67,7 @@ const CheckinPage = () => {
                     <td className="px-5 py-3 font-mono">{r.at}</td><td className="px-5 py-3 font-semibold">{r.name}</td><td className="sub px-5 py-3">{r.doctor}</td>
                     <td className="px-5 py-3">
                       <span className="flex flex-wrap items-center gap-2"><Pill tone={r.tone}>{r.status}</Pill>
-                        {r.late && <button type="button" className="text-xs font-semibold text-teal" onClick={() => setTexted(true)}>{texted ? '✓ Texted' : 'Text him'}</button>}
+                        {r.late && <button type="button" className="text-xs font-semibold text-teal" onClick={async () => { if (texted || await confirm({ title: 'Text him?', body: 'He gets an SMS that he is late for his visit.', yes: 'Send text' })) { setTexted(true) } }}>{texted ? '✓ Texted' : 'Text him'}</button>}
                       </span>
                     </td>
                   </tr>

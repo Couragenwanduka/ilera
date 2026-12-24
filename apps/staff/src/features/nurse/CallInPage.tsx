@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { btn } from '../../components/styles'
@@ -29,6 +30,7 @@ const CREW: Array<[string, string]> = [['14:25:30', 'Grace Obi took over CPR'], 
 
 // The emergency call, with the CPR coach. Replayed by moment in the demo.
 const CallInPage = () => {
+  const confirm = useConfirm()
   const [t, setT] = useState(0)
   const [lang, setLang] = useState<'Pidgin' | 'English'>('Pidgin')
   const [breathing, setBreathing] = useState(false)
@@ -123,7 +125,7 @@ const CallInPage = () => {
             <Title>Before you end the call, tell her</Title>
             <p className="rounded-2xl bg-teal-soft p-4 text-lg text-[#0D3B37]">"Bola, you kept him going for 9 minutes. The crew has him now."</p>
             <p className="sub text-sm">Call saved to the job: 6:40, in Pidgin and English. Bola rides in front with Chidi. Her brother Femi gets the family link.</p>
-            <button type="button" className={ended ? btn.done : btn.primary} onClick={() => setEnded(!ended)}>{ended ? '✓ Ended · Bola can call back any time' : 'End the call kindly'}</button>
+            <button type="button" className={ended ? btn.done : btn.primary} onClick={async () => { if (ended || await confirm({ title: 'End the call?', body: 'Bola can call back any time.', yes: 'End the call', tone: 'alarm' })) { setEnded(!ended) } }}>{ended ? '✓ Ended · Bola can call back any time' : 'End the call kindly'}</button>
             {ended && <Link to="/nurse/ambulance/look-back" className={btn.secondary}>Look back on this job</Link>}
           </Panel>
         </div>

@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Note, PageHead, Panel, Pill, Title } from '../../components/ui'
@@ -24,6 +25,7 @@ const Trend = ({ t }: { t: NonNullable<Result['trend']> }) => {
 }
 
 const ResultsPage = () => {
+  const confirm = useConfirm()
   const [params] = useSearchParams()
   const [open, setOpen] = useState(params.get('open') ?? RESULTS[0].id)
   const [signed, setSigned] = useState<Record<string, boolean>>({})
@@ -74,10 +76,10 @@ const ResultsPage = () => {
             {p.reads !== 'English' && <p className="sub text-[13px]">Also sent in {p.reads}, as {p.sex === 'F' ? 'she' : 'he'} chose. Checked by a person before sending.</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={`${signed[r.id] ? btn.done : btn.primary} flex-[1.5]`} onClick={() => setSigned({ ...signed, [r.id]: !signed[r.id] })}>
+            <button type="button" className={`${signed[r.id] ? btn.done : btn.primary} flex-[1.5]`} onClick={async () => { if (signed[r.id] || await confirm({ title: `Sign off and send to ${p.first}?`, body: 'Your name goes on it, with the time.', yes: 'Sign and send' })) { setSigned({ ...signed, [r.id]: !signed[r.id] }) } }}>
               {signed[r.id] ? `✓ Signed · sent to ${p.first}` : 'Sign off and send'}
             </button>
-            <button type="button" className={`${follow[r.id] ? btn.done : btn.secondary} flex-1`} onClick={() => setFollow({ ...follow, [r.id]: !follow[r.id] })}>
+            <button type="button" className={`${follow[r.id] ? btn.done : btn.secondary} flex-1`} onClick={async () => { if (follow[r.id] || await confirm({ title: 'Offer a follow-up?', body: `${p.first} gets a text to book a visit.`, yes: 'Offer it' })) { setFollow({ ...follow, [r.id]: !follow[r.id] }) } }}>
               {follow[r.id] ? '✓ Follow-up offered' : 'Book a follow-up'}
             </button>
           </div>

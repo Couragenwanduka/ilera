@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn, inputCls } from '../../components/styles'
 import { Avatar, Check, PageHead, Panel, Title } from '../../components/ui'
@@ -15,6 +16,7 @@ const ROWS = [
 ]
 
 const HandoverPage = () => {
+  const confirm = useConfirm()
   const [tasks, setTasks] = useState(TASKS)
   const [done, setDone] = useState<Record<string, boolean>>({ a: true, b: true })
   const [draft, setDraft] = useState('')
@@ -59,7 +61,7 @@ const HandoverPage = () => {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btn.secondary} onClick={() => setEditing(!editing)}>{editing ? 'Done editing' : 'Edit notes'}</button>
-            <button type="button" className={`${handed ? btn.done : btn.primary} flex-1`} onClick={() => setHanded(!handed)}>{handed ? '✓ Kemi has it · she reads it before 19:00' : 'Hand over to Kemi'}</button>
+            <button type="button" className={`${handed ? btn.done : btn.primary} flex-1`} onClick={async () => { if (handed || await confirm({ title: 'Hand over to Kemi?', body: 'She gets your notes and the tasks still to do.', yes: 'Hand over' })) { setHanded(!handed) } }}>{handed ? '✓ Kemi has it · she reads it before 19:00' : 'Hand over to Kemi'}</button>
           </div>
           {tasks.length - n > 0 && !handed && <p className="sub text-[13px]">{tasks.length - n} tasks not done go to Kemi with the handover.</p>}
         </Panel>

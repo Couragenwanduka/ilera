@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar, Panel, Pill, Title } from '../../components/ui'
@@ -20,6 +21,7 @@ const WARD = [
 ]
 
 const TodayPage = () => {
+  const confirm = useConfirm()
   const night = useNight()
   const [reminded, setReminded] = useState(false)
   const p = patient('chiamaka')!
@@ -101,7 +103,7 @@ const TodayPage = () => {
           </Panel>
           <Panel label="Nudge" className="bg-[#FCE9DC]">
             <p className="text-[15px] text-[#6B300A]">Ibrahim missed 2 of his last 3 visits.</p>
-            <button type="button" onClick={() => setReminded(!reminded)} className={reminded ? btn.done : btn.secondary}>
+            <button type="button" onClick={async () => { if (reminded || await confirm({ title: 'Send a reminder?', body: 'The patient gets an SMS in Hausa.', yes: 'Send' })) { setReminded(!reminded) } }} className={reminded ? btn.done : btn.secondary}>
               {reminded ? '✓ Reminder sent by SMS, in Hausa' : 'Remind'}
             </button>
           </Panel>

@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { btn } from '../../components/styles'
@@ -9,6 +10,7 @@ const STORY: Array<[string, string]> = [['11:24', 'Clash found: penicillin aller
 
 // Every prescription is checked before anyone prepares it. Patients only see it after it passes.
 const SafetyPage = () => {
+  const confirm = useConfirm()
   const [sent, setSent] = useState(false)
   return (
     <>
@@ -39,7 +41,7 @@ const SafetyPage = () => {
           </ul>
           <div className="flex flex-wrap gap-2">
             <Link to="/pharmacy/messages" className={btn.secondary}>See the conversation</Link>
-            <button type="button" className={`${sent ? btn.done : btn.primary} flex-1`} onClick={() => setSent(!sent)}>{sent ? '✓ In Preparing · 11:31' : 'Send to preparing'}</button>
+            <button type="button" className={`${sent ? btn.done : btn.primary} flex-1`} onClick={async () => { if (sent || await confirm({ title: 'Send this to preparing?', body: 'The pharmacy starts making it up now.', yes: 'Send it' })) { setSent(!sent) } }}>{sent ? '✓ In Preparing · 11:31' : 'Send to preparing'}</button>
           </div>
         </Panel>
         <Panel label="How it went" className="self-start">

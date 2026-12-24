@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Screen from '../../components/Screen'
 import { FAMILY, STAY } from '../../lib/demo/world'
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 
 const StayPage = () => {
+  const confirm = useConfirm()
   const m = FAMILY.find((f) => f.id === STAY.member)!
   const [day, setDay] = useState(STAY.days.length - 1)
   const [top, setTop] = useState(1)
@@ -76,7 +77,7 @@ const StayPage = () => {
       </fieldset>
       {toppedUp
         ? <p role="status" className="m-0 rounded-2xl bg-safe px-4 py-3 text-sm font-semibold text-safe-ink">Demo: {naira(STAY.topUps[top])} top up would open the payment screen.</p>
-        : <button type="button" onClick={() => setToppedUp(true)} className="h-[52px] rounded-2xl bg-indigo font-semibold text-white">Top up {naira(STAY.topUps[top])}</button>}
+        : <button type="button" onClick={async () => { if (await confirm({ title: `Top up ${naira(STAY.topUps[top])}?`, body: 'It is paid to the hospital now.', yes: 'Top up' })) { setToppedUp(true) } }} className="h-[52px] rounded-2xl bg-indigo font-semibold text-white">Top up {naira(STAY.topUps[top])}</button>}
       <p className="m-0 rounded-2xl bg-safe px-4 py-3 text-sm font-semibold text-safe-ink">
         She will never be kept from going home because of the bill. If money is tight, ask for a payment plan at the desk.
       </p>

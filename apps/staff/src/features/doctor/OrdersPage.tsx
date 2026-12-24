@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Avatar, PageHead, Panel, Pill, Title } from '../../components/ui'
@@ -5,6 +6,7 @@ import { btn } from '../../components/styles'
 import { ORDERS, PATIENTS, TESTS, type Order } from '../../lib/demo/data'
 
 const OrdersPage = () => {
+  const confirm = useConfirm()
   const [params] = useSearchParams()
   const [who, setWho] = useState(params.get('for') ?? 'chiamaka')
   const [picked, setPicked] = useState<string[]>([])
@@ -37,7 +39,7 @@ const OrdersPage = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <p className="sub flex-1 text-sm" role="status">{picked.length ? `${picked.length} chosen: ${picked.join(', ')}` : 'Nothing chosen yet'}</p>
-          <button type="button" className={btn.primary} disabled={!picked.length} onClick={send}>Send to the lab</button>
+          <button type="button" className={btn.primary} disabled={!picked.length} onClick={async () => { if (await confirm({ title: 'Send these tests to the lab?', body: 'The lab sees them now.', yes: 'Send' })) { send() } }}>Send to the lab</button>
         </div>
       </Panel>
       <div className="panel overflow-x-auto">

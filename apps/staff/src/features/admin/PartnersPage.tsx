@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { PageHead, Panel, Title } from '../../components/ui'
@@ -8,6 +9,7 @@ const PARTNERS: Array<[string, string, string, string]> = [['frsc', 'FRSC, Enugu
 const LAST: Array<[string, string]> = [['FRSC RS-14 · road crash, 2 people, 1 red', 'today 14:02'], ['State ambulance · fall, 1 amber', 'today 09:40'], ['Police, Central division · gunshot, 1 red', 'yesterday 23:15']]
 
 const PartnersPage = () => {
+  const confirm = useConfirm()
   const [approved, setApproved] = useState(false)
   const [code, setCode] = useState<Record<string, boolean>>({})
   const [copied, setCopied] = useState(false)
@@ -26,8 +28,8 @@ const PartnersPage = () => {
                     <th scope="row" className="px-4 py-3 text-left"><span className="block font-semibold">{n}</span><span className="sub text-xs font-normal">{rc && approved ? 'Joined today · code sent' : kind}</span></th>
                     <td className="px-4 py-3 font-mono">{rc && approved ? '0' : c}</td>
                     <td className="px-4 py-3">{rc && !approved
-                      ? <button type="button" className="h-9 rounded-xl bg-accent px-3 text-sm font-semibold text-white" onClick={() => setApproved(true)}>Let them in</button>
-                      : <button type="button" disabled={rc} className={`h-9 rounded-xl px-3 text-sm font-semibold ${on ? 'bg-accent-soft text-accent' : 'border border-line bg-white'}`} onClick={() => setCode({ ...code, [k]: true })}>{rc ? '✓ Active' : on ? '✓ New code sent' : 'New code'}</button>}</td>
+                      ? <button type="button" className="h-9 rounded-xl bg-accent px-3 text-sm font-semibold text-white" onClick={async () => { if (await confirm({ title: 'Let them in?', body: 'They get access to Ìlera.', yes: 'Let them in' })) { setApproved(true) } }}>Let them in</button>
+                      : <button type="button" disabled={rc} className={`h-9 rounded-xl px-3 text-sm font-semibold ${on ? 'bg-accent-soft text-accent' : 'border border-line bg-white'}`} onClick={async () => { if (await confirm({ title: 'Send a new code?', body: 'The old code stops working.', yes: 'Send code' })) { setCode({ ...code, [k]: true }) } }}>{rc ? '✓ Active' : on ? '✓ New code sent' : 'New code'}</button>}</td>
                   </tr>
                 ) })}
               </tbody>

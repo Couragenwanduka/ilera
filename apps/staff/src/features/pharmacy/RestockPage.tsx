@@ -1,4 +1,4 @@
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { Note, PageHead, Panel, Title } from '../../components/ui'
@@ -16,6 +16,7 @@ const PAST = [
 ]
 
 const RestockPage = () => {
+  const confirm = useConfirm()
   const [q, setQ] = useState<Record<string, number>>(Object.fromEntries(ITEMS.map((i) => [i.id, i.start])))
   const [sent, setSent] = useState(false)
   const set = (id: string, v: number) => { if (!sent) setQ({ ...q, [id]: Math.max(0, v) }) }
@@ -43,7 +44,7 @@ const RestockPage = () => {
           </ul>
           <p className="flex justify-between border-t border-rule pt-3 text-lg font-semibold"><span>Total</span><span className="font-mono">{naira(total)}</span></p>
           <p className="sub text-[13px]">About 6 weeks of use. Toyin (admin) approves it, then the store delivers in about 2 days.</p>
-          <button type="button" disabled={!n && !sent} className={sent ? btn.done : btn.primary} onClick={() => setSent(!sent)}>{sent ? '✓ Sent to Toyin · waiting' : 'Ask admin to approve'}</button>
+          <button type="button" disabled={!n && !sent} className={sent ? btn.done : btn.primary} onClick={async () => { if (sent || await confirm({ title: 'Send this order to admin?', body: 'Toyin approves it before anything is bought.', yes: 'Send it' })) { setSent(!sent) } }}>{sent ? '✓ Sent to Toyin · waiting' : 'Ask admin to approve'}</button>
           {sent && <Note>You can still change it until Toyin opens it. You get a message when it is approved.</Note>}
         </Panel>
         <div className="flex flex-col gap-3">

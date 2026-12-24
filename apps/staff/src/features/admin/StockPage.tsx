@@ -1,4 +1,4 @@
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { PageHead, Panel, Title } from '../../components/ui'
@@ -14,6 +14,7 @@ const BUDGET = 2_000_000
 
 // The admin's side of a restock request: change, approve or send back.
 const StockPage = () => {
+  const confirm = useConfirm()
   const [tab, setTab] = useState(0)
   const [q, setQ] = useState<Record<string, number>>({})
   const [done, setDone] = useState<Record<string, 'ok' | 'back'>>({})
@@ -59,8 +60,8 @@ const StockPage = () => {
           <p className="flex justify-between border-t border-rule pt-3 text-lg font-semibold"><span>Total</span><span className="font-mono">{naira(tot(r))}</span></p>
           {!state ? (
             <div className="flex gap-2">
-              <button type="button" className={btn.secondary} onClick={() => setDone({ ...done, [r.id]: 'back' })}>Send back</button>
-              <button type="button" className={`${btn.primary} flex-1`} onClick={() => setDone({ ...done, [r.id]: 'ok' })}>{changed ? 'Approve with changes' : `Approve ${naira(tot(r))}`}</button>
+              <button type="button" className={btn.secondary} onClick={async () => { if (await confirm({ title: 'Send this request back?', body: 'Pharmacy gets it back to change.', yes: 'Send back' })) { setDone({ ...done, [r.id]: 'back' }) } }}>Send back</button>
+              <button type="button" className={`${btn.primary} flex-1`} onClick={async () => { if (await confirm({ title: 'Approve this order?', body: 'Pharmacy can buy it once you approve.', yes: 'Approve' })) { setDone({ ...done, [r.id]: 'ok' }) } }}>{changed ? 'Approve with changes' : `Approve ${naira(tot(r))}`}</button>
             </div>
           ) : (
             <p role="status" className={`flex items-center gap-3 rounded-xl p-3 text-sm ${state === 'ok' ? 'bg-accent-soft' : 'bg-[#FFF3E8] text-[#5C2507]'}`}>

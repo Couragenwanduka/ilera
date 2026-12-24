@@ -1,15 +1,17 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { DIRECTORY, PATIENT_THREADS, TEAM_THREADS } from '../../lib/demo/data'
 import MessagesView from '../shared/MessagesView'
 
 const ChangePrescription = () => {
+  const confirm = useConfirm()
   const [changed, setChanged] = useState(false)
   return (
     <div className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-indigo/30 p-3.5">
       <p className="text-sm font-semibold">Change the prescription too?</p>
       <p className="text-sm"><span className="line-through opacity-60">Amoxicillin 500 mg</span> → <span className="font-semibold">Azithromycin 500 mg</span>, once a day, 3 days</p>
-      <button type="button" className={`${changed ? btn.done : btn.primary} h-10! text-sm`} onClick={() => setChanged(!changed)}>{changed ? '✓ Changed · Sani can prepare it now' : 'Change prescription'}</button>
+      <button type="button" className={`${changed ? btn.done : btn.primary} h-10! text-sm`} onClick={async () => { if (changed || await confirm({ title: 'Change the prescription?', body: 'Sani can prepare the new one straight away.', yes: 'Change it' })) { setChanged(!changed) } }}>{changed ? '✓ Changed · Sani can prepare it now' : 'Change prescription'}</button>
     </div>
   )
 }

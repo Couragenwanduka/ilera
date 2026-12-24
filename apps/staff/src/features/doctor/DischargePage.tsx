@@ -1,4 +1,4 @@
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { AiTag, Check, Note, Option, PageHead, Panel, Title } from '../../components/ui'
 import { btn } from '../../components/styles'
@@ -17,6 +17,7 @@ const PLANS = [
 ]
 
 const DischargePage = () => {
+  const confirm = useConfirm()
   const [signed, setSigned] = useState(false)
   const [c, setC] = useState<Record<string, boolean>>({ meds: true })
   const [plan, setPlan] = useState('plan')
@@ -33,7 +34,7 @@ const DischargePage = () => {
             <Title right={<AiTag>AI DRAFT</AiTag>}>Going-home summary</Title>
             <p className="sub text-[13px]">Sent in English and Yoruba</p>
             <p className="rounded-2xl bg-desk p-4 text-[15px]">Came in with a fast, uneven heartbeat. Treated with medicine through a drip, now steady. Home on bisoprolol every morning. Rest for a week, no heavy lifting. Come back at once if the heartbeat races again or you feel faint.</p>
-            <button type="button" className={`${signed ? btn.done : btn.primary} self-start`} onClick={() => setSigned(!signed)}>{signed ? '✓ Signed by Dr Okafor' : 'Read and sign'}</button>
+            <button type="button" className={`${signed ? btn.done : btn.primary} self-start`} onClick={async () => { if (signed || await confirm({ title: 'Sign the discharge summary?', body: 'Your name goes on it, with the time.', yes: 'Sign' })) { setSigned(!signed) } }}>{signed ? '✓ Signed by Dr Okafor' : 'Read and sign'}</button>
           </Panel>
           <Panel label="Before she goes">
             <div className="flex flex-col gap-3">{CHECKS.map((x) => <Check key={x.key} on={!!c[x.key]} onChange={(v) => setC({ ...c, [x.key]: v })} label={x.label} sub={x.sub} />)}</div>
@@ -53,7 +54,7 @@ const DischargePage = () => {
             </div>
             <Note tone="safe">She goes home either way. The bill never holds a patient.</Note>
           </Panel>
-          <button type="button" disabled={!ready && !gone} className={gone ? btn.done : btn.primary} onClick={() => setGone(!gone)}>
+          <button type="button" disabled={!ready && !gone} className={gone ? btn.done : btn.primary} onClick={async () => { if (gone || await confirm({ title: 'Discharge Rukayat?', body: 'Her bed goes to cleaning and her family gets the summary.', yes: 'Discharge' })) { setGone(!gone) } }}>
             {gone ? '✓ Discharged at 16:40' : ready ? 'Discharge Rukayat' : `${4 - n} left before she can go`}
           </button>
           {gone && <p className="sub text-[13px]" role="status">Bed 3 goes to cleaning, then back to the bed manager. Her family gets the summary and the follow-up time.</p>}

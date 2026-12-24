@@ -1,4 +1,4 @@
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { AiTag, Note, PageHead, Panel, Title } from '../../components/ui'
 
@@ -8,6 +8,7 @@ const VANS: Array<[string, string, string, 'ok' | 'fuel' | 'off']> = [['AMB-1', 
 const FEES: Array<[string, number]> = [['Emergency, first 10 km', 15000], ['Each km after', 800], ['Planned trip, from', 18000], ['Claimed from NEMSAS this month', 210000]]
 
 const FleetPage = () => {
+  const confirm = useConfirm()
   const [fri, setFri] = useState(false)
   const [park, setPark] = useState(false)
   const [fixed, setFixed] = useState(false)
@@ -37,7 +38,7 @@ const FleetPage = () => {
           <div className="flex flex-col gap-2 rounded-2xl bg-[#F4F0FD] p-4">
             <p className="flex items-center gap-2 font-semibold"><AiTag>AI IDEA</AiTag>Park AMB-3 at Abakpa junction</p>
             <p className="text-sm">On Friday evenings, 16:00 to 19:00, most calls come from Abakpa and the hospital road is slow. Waiting at the junction would save about 6 min on those calls.</p>
-            <button type="button" aria-pressed={park} className={`h-9 self-start rounded-xl px-3 text-sm font-semibold ${park ? 'bg-teal-soft text-[#0D3B37]' : 'bg-accent text-white'}`} onClick={() => { setPark(!park); setFri(true) }}>{park ? '✓ Trying it Fridays · *estimate, we check in 4 weeks' : 'Try it on Fridays'}</button>
+            <button type="button" aria-pressed={park} className={`h-9 self-start rounded-xl px-3 text-sm font-semibold ${park ? 'bg-teal-soft text-[#0D3B37]' : 'bg-accent text-white'}`} onClick={async () => { if (park || await confirm({ title: 'Try it on Fridays?', body: 'Vans wait in the new places on Friday evenings.', yes: 'Try it' })) { setPark(!park); setFri(true) } }}>{park ? '✓ Trying it Fridays · *estimate, we check in 4 weeks' : 'Try it on Fridays'}</button>
           </div>
         </Panel>
         <div className="flex flex-col gap-5">
@@ -47,7 +48,7 @@ const FleetPage = () => {
                 <li key={id} className="flex flex-wrap items-center gap-2 py-3">
                   <span className="flex flex-1 flex-col"><span className="font-mono font-semibold">{id}</span><span className="text-sm">{st}</span><span className="sub text-xs">{crew}</span></span>
                   <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${c === 'off' ? 'bg-mist text-muted' : bad ? 'bg-[#FFF3E8] text-[#8A3A0C]' : 'bg-safe text-[#1E6B42]'}`}>{c === 'off' ? 'Off the road' : bad ? '! Fuel under half' : '✓ Checked 07:00'}</span>
-                  {bad && <button type="button" className="h-8 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold" onClick={() => setFixed(true)}>Mark refilled</button>}
+                  {bad && <button type="button" className="h-8 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold" onClick={async () => { if (await confirm({ title: 'Mark as refilled?', yes: 'Mark refilled' })) { setFixed(true) } }}>Mark refilled</button>}
                 </li>
               ) })}
             </ul>

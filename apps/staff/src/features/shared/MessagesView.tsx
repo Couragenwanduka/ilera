@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import Icon from '../../components/icons'
@@ -25,6 +26,7 @@ const now = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', h
 
 // Messages for any staff member: threads, a conversation, and who is free to call.
 const MessagesView = ({ m }: { m: MessagesSetup }) => {
+  const confirm = useConfirm()
   const [list, setList] = useState<'team' | 'patients'>('team')
   const [open, setOpen] = useState(m.team[0].id)
   const [threads, setThreads] = useState<Record<string, Msg[]>>(m.seed)
@@ -49,7 +51,7 @@ const MessagesView = ({ m }: { m: MessagesSetup }) => {
           <Avatar ini={call.ini} kind={call.kind} size={36} />
           <span className="flex flex-1 flex-col"><span className="font-semibold">Calling {call.who}…</span><span className="text-[13px] text-white/75">{call.video ? 'Video call · uses more data' : 'Voice call · works on weak signal'}</span></span>
           <Link to={m.callTo} className="h-10 rounded-xl bg-white px-4 leading-10 font-semibold text-accent">Open call</Link>
-          <button type="button" className="h-10 rounded-xl bg-alarm px-4 font-semibold" onClick={() => setCall(null)}>End call</button>
+          <button type="button" className="h-10 rounded-xl bg-alarm px-4 font-semibold" onClick={async () => { if (await confirm({ title: 'End the call?', yes: 'End call', tone: 'alarm' })) { setCall(null) } }}>End call</button>
         </div>
       )}
       <div className="grid gap-5 lg:grid-cols-[290px_1fr] 2xl:grid-cols-[300px_1fr_280px]">

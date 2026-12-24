@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { Check, Note, PageHead, Panel } from '../../components/ui'
@@ -12,6 +13,7 @@ const CHECKS = [
 ]
 
 const TheatrePrepPage = () => {
+  const confirm = useConfirm()
   const [ok, setOk] = useState<Record<string, boolean>>({ consent: true, food: true, blood: true, band: true, site: true })
   const [called, setCalled] = useState(false)
   const [sent, setSent] = useState(false)
@@ -42,7 +44,7 @@ const TheatrePrepPage = () => {
             <div className="rounded-xl bg-desk p-3"><dt className="sub text-xs font-semibold">Money</dt><dd>HMO approved · deposit paid</dd></div>
           </dl>
           <p className="sub text-[13px]">Money is shown so nobody is surprised. It never stops an emergency.</p>
-          <button type="button" disabled={!all && !sent} className={sent ? btn.done : btn.primary} onClick={() => setSent(!sent)}>{sent ? '✓ Porter called · leaves 15:40' : all ? 'Send to theatre' : `${6 - n} ${6 - n === 1 ? 'check' : 'checks'} left`}</button>
+          <button type="button" disabled={!all && !sent} className={sent ? btn.done : btn.primary} onClick={async () => { if (sent || await confirm({ title: 'Send her to theatre?', body: 'A porter is called to take her.', yes: 'Send to theatre' })) { setSent(!sent) } }}>{sent ? '✓ Porter called · leaves 15:40' : all ? 'Send to theatre' : `${6 - n} ${6 - n === 1 ? 'check' : 'checks'} left`}</button>
           <Note>Theatre will not take her until all 6 checks are done.</Note>
         </Panel>
       </div>

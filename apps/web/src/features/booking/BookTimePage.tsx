@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { Adire, Button } from '@ilera/ui'
+import { Adire, Button, useConfirm } from '@ilera/ui'
 import Screen from '../../components/Screen'
 import { ErrorCard, Loading } from '@ilera/ui'
 import { dayParts, hhmm, nextWeekdays, slotsBetween } from '../../lib/time'
@@ -8,6 +8,7 @@ import { useSession } from '../auth/session'
 import { useBook, useBookedSlots, useDepartments, useDoctors } from './queries'
 
 const BookTimePage = () => {
+  const confirm = useConfirm()
   const { departmentId } = useParams()
   const navigate = useNavigate()
   const me = useSession()!.me
@@ -59,7 +60,7 @@ const BookTimePage = () => {
       title={department?.name ?? 'Pick a time'}
       back="/book"
       footer={doctor && (
-        <Button className="w-full" onClick={submit} busy={book.isPending} disabled={!canBook}>
+        <Button className="w-full" onClick={async () => { if (await confirm({ title: 'Book this visit?', body: 'You get an SMS to confirm. You can cancel any time.', yes: 'Book' })) { submit() } }} busy={book.isPending} disabled={!canBook}>
           {timeOk ? `Book ${dayParts(day).long} at ${time}` : 'Pick a time'}
         </Button>
       )}

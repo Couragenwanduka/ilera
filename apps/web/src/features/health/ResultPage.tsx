@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { ErrorCard } from '@ilera/ui'
+import { ErrorCard, useConfirm } from '@ilera/ui'
 import Screen from '../../components/Screen'
 import { RESULTS } from '../../lib/demo/world'
 import { VERDICT } from './verdict'
 
 const ResultPage = () => {
+  const confirm = useConfirm()
   const { id } = useParams()
   const r = RESULTS.find((x) => x.id === id)
   const [saved, setSaved] = useState(false)
@@ -46,7 +47,7 @@ const ResultPage = () => {
       {asked && <p role="status" className="m-0 rounded-2xl bg-safe px-4 py-3 text-sm font-semibold text-safe-ink">Sent. {r.doctor} usually replies within a day.</p>}
       <div className="mt-auto grid grid-cols-2 gap-2">
         <button type="button" onClick={() => setSaved(true)} className="h-[52px] rounded-2xl border-[1.5px] border-line bg-white font-semibold text-ink">{saved ? '✓ Saved' : 'Save'}</button>
-        <button type="button" onClick={() => setAsked(true)} disabled={asked} className="h-[52px] rounded-2xl bg-indigo font-semibold text-white disabled:opacity-60">Ask {r.doctor}</button>
+        <button type="button" onClick={async () => { if (await confirm({ title: `Ask ${r.doctor}?`, body: 'Your question goes to the doctor.', yes: 'Ask' })) { setAsked(true) } }} disabled={asked} className="h-[52px] rounded-2xl bg-indigo font-semibold text-white disabled:opacity-60">Ask {r.doctor}</button>
       </div>
     </Screen>
   )

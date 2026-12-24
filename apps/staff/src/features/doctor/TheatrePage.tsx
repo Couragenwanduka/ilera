@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { AiTag, PageHead, Panel, Title } from '../../components/ui'
@@ -26,6 +27,7 @@ const END = 18
 const NOW_H = 14 + 20 / 60
 
 const TheatrePage = () => {
+  const confirm = useConfirm()
   const [sel, setSel] = useState('halima')
   const [moved, setMoved] = useState(false)
   const cases = CASES.map((c) => (c.id === 'emerg' && moved ? { ...c, room: 1 as const, s: 14.5, e: 16 } : c))
@@ -76,7 +78,7 @@ const TheatrePage = () => {
           <Panel label="Theatre 1 may run late">
             <Title right={<AiTag>AI GUESS</AiTag>}>Theatre 1 may run late</Title>
             <p className="text-[15px]">Gallbladder cases with Dr Ibe usually run 40 min over. This one may end near 15:10, so the 15:00 emergency would start late.</p>
-            <button type="button" className={moved ? btn.done : btn.secondary} onClick={() => setMoved(!moved)}>{moved ? '✓ Moved to Theatre 2, 14:30 · Undo' : 'Move the emergency to Theatre 2, 14:30'}</button>
+            <button type="button" className={moved ? btn.done : btn.secondary} onClick={async () => { if (moved || await confirm({ title: 'Move the emergency to Theatre 2?', body: 'Theatre 2\'s team is told.', yes: 'Move it' })) { setMoved(!moved) } }}>{moved ? '✓ Moved to Theatre 2, 14:30 · Undo' : 'Move the emergency to Theatre 2, 14:30'}</button>
           </Panel>
           <Panel label="After surgery today">
             <Title right={<span className="sub text-xs">families get a message at each step</span>}>After surgery today</Title>

@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn, inputCls } from '../../components/styles'
 import { Avatar, Note, PageHead, Panel, Pill } from '../../components/ui'
@@ -22,6 +23,7 @@ const FIELDS: V[] = [
 
 // Vitals before the doctor. Values are checked when the nurse leaves the field, not on every key.
 const VitalsPage = () => {
+  const confirm = useConfirm()
   const [vals, setVals] = useState<Record<string, string>>(Object.fromEntries(FIELDS.map((f) => [f.key, f.value])))
   const [shown, setShown] = useState<Record<string, boolean>>(Object.fromEntries(FIELDS.map((f) => [f.key, !!f.value])))
   const [note, setNote] = useState('Cough for 2 weeks, worse at night. Breathing a bit fast at rest.')
@@ -72,7 +74,7 @@ const VitalsPage = () => {
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={`${btn.secondary} flex-1`} onClick={() => setSaved(true)}>{saved ? '✓ Saved' : 'Save, finish later'}</button>
-            <button type="button" className={`${sent ? btn.done : btn.primary} flex-[1.5]`} onClick={() => setSent(!sent)}>{sent ? '✓ Sent · Dr Okafor can see it' : 'Send to Dr Okafor'}</button>
+            <button type="button" className={`${sent ? btn.done : btn.primary} flex-[1.5]`} onClick={async () => { if (sent || await confirm({ title: 'Send these readings to Dr Okafor?', body: 'She sees them straight away.', yes: 'Send' })) { setSent(!sent) } }}>{sent ? '✓ Sent · Dr Okafor can see it' : 'Send to Dr Okafor'}</button>
           </div>
         </Panel>
       </div>

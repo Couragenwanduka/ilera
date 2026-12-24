@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { Note, PageHead, Panel, Pill, Title } from '../../components/ui'
@@ -19,6 +20,7 @@ const LEGEND: Array<[Bed['state'], string]> = [['stable', 'Stable'], ['watch', '
 const PULSE = [88, 92, 98, 104]
 
 const WardPage = () => {
+  const confirm = useConfirm()
   const [beds, setBeds] = useState(START)
   const [sel, setSel] = useState(4)
   const [obs, setObs] = useState('')
@@ -69,7 +71,7 @@ const WardPage = () => {
               <label className="flex flex-col gap-1 text-sm font-semibold">Take obs now: pulse
                 <input inputMode="numeric" className="w-28 rounded-xl border-[1.5px] border-line bg-white px-3 py-2.5 font-mono" value={obs} onChange={(e) => setObs(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="per min" />
               </label>
-              <button type="button" className={`${told ? btn.done : btn.primary} flex-1`} onClick={() => setTold(!told)}>{told ? '✓ Dr Okafor told · she replies in 10 min' : 'Tell the doctor'}</button>
+              <button type="button" className={`${told ? btn.done : btn.primary} flex-1`} onClick={async () => { if (told || await confirm({ title: 'Tell the doctor?', body: 'Dr Okafor gets a message about this patient.', yes: 'Tell her' })) { setTold(!told) } }}>{told ? '✓ Dr Okafor told · she replies in 10 min' : 'Tell the doctor'}</button>
             </form>
             {Number(obs) > 100 && !told && <p role="status" className="text-sm font-semibold text-[#8A3F0E]">Over 100. Tell Dr Okafor now.</p>}
           </Panel>
@@ -86,7 +88,7 @@ const WardPage = () => {
             ) : bed.state === 'cleaning' ? (
               <>
                 <p>Needs cleaning since Rukayat's last patient left.</p>
-                <button type="button" className={btn.primary} onClick={() => cleanBed(bed.n)}>Mark clean</button>
+                <button type="button" className={btn.primary} onClick={async () => { if (await confirm({ title: 'Mark this bed clean?', body: 'It goes back to the bed manager as free.', yes: 'Mark clean' })) { cleanBed(bed.n) } }}>Mark clean</button>
               </>
             ) : <p className="sub">Free and clean. The bed manager can give it.</p>}
           </Panel>

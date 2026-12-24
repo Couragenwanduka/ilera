@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { btn, inputCls } from '../../components/styles'
@@ -11,6 +12,7 @@ const pill = (on: boolean) => `h-10 rounded-full px-3.5 text-sm ${on ? 'bg-accen
 
 // Adding a doctor: four short steps, and a preview of how patients will see him.
 const AddDoctorPage = () => {
+  const confirm = useConfirm()
   const [step, setStep] = useState(1)
   const [name, setName] = useState('Dr Kunle Afolabi')
   const [spec, setSpec] = useState('Cardiology')
@@ -78,7 +80,7 @@ const AddDoctorPage = () => {
           </>)}
           <div className="mt-2 flex gap-2">
             <button type="button" className={`${btn.secondary} flex-1 ${step === 1 ? 'invisible' : ''}`} onClick={() => go(step - 1)}>Back</button>
-            <button type="button" className={`${step === 4 && sent ? btn.done : btn.primary} flex-[1.6]`} onClick={() => (step < 4 ? go(step + 1) : setSent(!sent))}>{step < 4 ? 'Next' : sent ? '✓ Invite sent' : 'Send invite'}</button>
+            <button type="button" className={`${step === 4 && sent ? btn.done : btn.primary} flex-[1.6]`} onClick={async () => { if (step < 4 || sent || await confirm({ title: 'Send the invite?', body: 'The doctor gets an SMS to set up their account.', yes: 'Send invite' })) { if (step < 4) go(step + 1); else setSent(!sent) } }}>{step < 4 ? 'Next' : sent ? '✓ Invite sent' : 'Send invite'}</button>
           </div>
         </Panel>
         <div className="flex flex-col gap-4 self-start">

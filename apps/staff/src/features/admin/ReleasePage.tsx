@@ -1,4 +1,4 @@
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { btn } from '../../components/styles'
@@ -8,6 +8,7 @@ const WHEN: Array<[string, string, string]> = [['after', 'After the burial', 'Pa
 
 // Releasing a body to the family. Calm, in order, and never held for a bill.
 const ReleasePage = () => {
+  const confirm = useConfirm()
   const [id, setId] = useState(false)
   const [form, setForm] = useState(false)
   const [when, setWhen] = useState('after')
@@ -38,7 +39,7 @@ const ReleasePage = () => {
             ))}
           </ol>
           <Note>Musa can collect his father's things from Ward 1: a bag, a watch and ₦4,000, counted by two staff.</Note>
-          <button type="button" disabled={!ready && !done} className={`h-14 rounded-2xl text-base font-semibold ${done ? 'bg-accent-soft text-accent' : ready ? 'bg-accent text-white' : 'bg-mist text-muted'}`} onClick={() => setDone(!done)}>{done ? '✓ Released to Musa Garba, 10:40' : ready ? 'Release to the family' : `${left} ${left === 1 ? 'step' : 'steps'} left`}</button>
+          <button type="button" disabled={!ready && !done} className={`h-14 rounded-2xl text-base font-semibold ${done ? 'bg-accent-soft text-accent' : ready ? 'bg-accent text-white' : 'bg-mist text-muted'}`} onClick={async () => { if (done || await confirm({ title: 'Release to the family?', body: 'This records who took the body, and when.', yes: 'Release' })) { setDone(!done) } }}>{done ? '✓ Released to Musa Garba, 10:40' : ready ? 'Release to the family' : `${left} ${left === 1 ? 'step' : 'steps'} left`}</button>
         </Panel>
         <div className="flex flex-col gap-5">
           <Panel label="The bill">

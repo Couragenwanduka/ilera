@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { btn } from '../../components/styles'
@@ -24,6 +25,7 @@ const READY = [['Chiamaka Eze', 'RX-3381'], ['Rukayat Sule', 'RX-3395'], ['Tunde
 type Tab = 'new' | 'preparing' | 'ready'
 
 const QueuePage = () => {
+  const confirm = useConfirm()
   const [tab, setTab] = useState<Tab>('new')
   const [sel, setSel] = useState('chiamaka')
   const [done, setDone] = useState<Record<string, boolean[]>>({ chiamaka: [true, true, false, false] })
@@ -83,7 +85,7 @@ const QueuePage = () => {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <p className="sub text-sm" role="status">{ready[r.id] ? `${r.name.split(' ')[0]} gets a text: ready to collect.` : all ? 'All done.' : 'Finish the steps first.'}</p>
-              <button type="button" disabled={!all} className={`ml-auto ${ready[r.id] ? btn.done : btn.primary}`} onClick={() => setReady({ ...ready, [r.id]: !ready[r.id] })}>{ready[r.id] ? '✓ Ready to collect' : 'Mark ready'}</button>
+              <button type="button" disabled={!all} className={`ml-auto ${ready[r.id] ? btn.done : btn.primary}`} onClick={async () => { if (ready[r.id] || await confirm({ title: 'Mark this ready to collect?', body: 'The patient gets a text to come to the window.', yes: 'Mark ready' })) { setReady({ ...ready, [r.id]: !ready[r.id] }) } }}>{ready[r.id] ? '✓ Ready to collect' : 'Mark ready'}</button>
             </div>
           </Panel>
         )}

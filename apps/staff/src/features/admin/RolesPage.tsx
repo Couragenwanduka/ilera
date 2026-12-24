@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { PageHead, Panel, Title } from '../../components/ui'
@@ -14,6 +15,7 @@ const RULES: Array<[string, string, string, Cell[]]> = [
 ]
 
 const RolesPage = () => {
+  const confirm = useConfirm()
   const [v, setV] = useState<Record<string, boolean>>({})
   const [last, setLast] = useState<[string, string, boolean] | null>(null)
   return (
@@ -37,7 +39,7 @@ const RolesPage = () => {
                       return (
                         <td key={i} className="px-2 py-2 text-center">
                           <button type="button" role="switch" aria-checked={on} aria-disabled={locked || !!word} aria-label={`${ROLES[i]}: ${label}, ${on ? 'yes' : 'no'}${locked ? ', locked' : ''}`}
-                            onClick={() => { if (locked || word) return; setV({ ...v, [key]: !on }); setLast([ROLES[i], label, !on]) }}
+                            onClick={async () => { if (locked || word || await confirm({ title: on ? 'Take this away?' : 'Give this access?', body: `${ROLES[i]}: ${label}`, yes: on ? 'Take it away' : 'Give it' })) { if (locked || word) return; setV({ ...v, [key]: !on }); setLast([ROLES[i], label, !on]) } }}
                             className={`h-8 min-w-16 rounded-full px-2.5 text-xs font-semibold ${locked ? `cursor-not-allowed ${on ? 'text-accent' : 'text-muted'}` : word ? 'cursor-default bg-accent-soft text-accent' : on ? 'bg-accent text-white' : 'border border-line bg-white text-muted'}`}>{text}</button>
                         </td>
                       )

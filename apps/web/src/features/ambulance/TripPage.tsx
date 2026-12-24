@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Screen from '../../components/Screen'
 import { FAMILY, HMO, STAY } from '../../lib/demo/world'
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 
 const KINDS = {
   home: { label: 'Going home', sub: 'After she leaves the ward', to: '4 Ogui Road · 8 km', price: 25000 },
@@ -13,6 +13,7 @@ const TIMES = ['Today 16:00', 'Today 17:30', 'Tomorrow 09:00']
 
 // A planned (not emergency) trip, paid before the day.
 const TripPage = () => {
+  const confirm = useConfirm()
   const m = FAMILY.find((f) => f.id === STAY.member)!
   const [kind, setKind] = useState<Kind>('home')
   const [time, setTime] = useState(TIMES[2])
@@ -23,7 +24,7 @@ const TripPage = () => {
     <Screen title="Book a trip" back={`/family/${m.id}/stay`}
       footer={(
         <div className="grid gap-1 text-center">
-          <button type="button" onClick={() => setBooked(!booked)}
+          <button type="button" onClick={async () => { if (booked || await confirm({ title: `Pay ${naira(k.price)} and book?`, body: 'The receipt is sent to your phone.', yes: 'Pay and book' })) { setBooked(!booked) } }}
             className={`h-14 rounded-2xl text-base font-semibold ${booked ? 'border-[1.5px] border-indigo bg-white text-indigo' : 'bg-indigo text-white'}`}>
             {booked ? `✓ Booked · ${time} · receipt sent` : `Pay ${naira(k.price)} and book`}
           </button>

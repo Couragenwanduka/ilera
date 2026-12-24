@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Choice, PageHead, Panel, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
@@ -21,6 +22,7 @@ const STYLE: Record<Kind, string> = {
 }
 
 const SchedulePage = () => {
+  const confirm = useConfirm()
   const [view, setView] = useState<'week' | 'day'>('week')
   const [blocks, setBlocks] = useState(BLOCKS)
   const [offered, setOffered] = useState(false)
@@ -64,7 +66,7 @@ const SchedulePage = () => {
             <label className="flex flex-col gap-1 text-sm font-semibold">Why
               <select className={inputCls} value={off.why} onChange={(e) => setOff({ ...off, why: e.target.value })}>{['Personal', 'Study leave', 'Theatre', 'Meeting'].map((w) => <option key={w}>{w}</option>)}</select>
             </label>
-            <button type="button" className={btn.primary} onClick={blockTime}>Block it</button>
+            <button type="button" className={btn.primary} onClick={async () => { if (await confirm({ title: 'Block this time off?', body: 'Patients can no longer book it.', yes: 'Block it' })) { blockTime() } }}>Block it</button>
           </div>
           <p className="sub text-[13px]">Patients already booked in that time get a message to pick a new time. Nobody is cancelled without being told.</p>
         </Panel>
@@ -111,7 +113,7 @@ const SchedulePage = () => {
           <Panel label="Free slot" className="bg-[#FCE9DC]">
             <p className="font-semibold text-[#6B300A]">{days[3].short} 13:00 is free</p>
             <p className="text-sm text-[#6B300A]">2 patients are waiting for a follow-up slot.</p>
-            <button type="button" className={offered ? btn.done : btn.secondary} onClick={offerSlot} disabled={offered}>{offered ? '✓ Offered by SMS. First to say yes gets it.' : 'Offer the slot'}</button>
+            <button type="button" className={offered ? btn.done : btn.secondary} onClick={async () => { if (await confirm({ title: 'Offer the slot by SMS?', body: 'The first patient to say yes gets it.', yes: 'Offer it' })) { offerSlot() } }} disabled={offered}>{offered ? '✓ Offered by SMS. First to say yes gets it.' : 'Offer the slot'}</button>
           </Panel>
         </div>
       </div>

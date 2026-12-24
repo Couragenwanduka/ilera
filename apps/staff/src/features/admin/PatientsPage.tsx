@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Note, PageHead, Panel, Pill } from '../../components/ui'
 
@@ -14,6 +15,7 @@ const LANGS: Array<[string, number, string]> = [['English', 48, 'bg-accent'], ['
 const STATS: Array<[string, string]> = [['8,412', 'patient accounts'], ['63', 'joined this week'], ['1,930', 'family members linked'], ['4', 'accounts to check']]
 
 const PatientsPage = () => {
+  const confirm = useConfirm()
   const [q, setQ] = useState('')
   const [checked, setChecked] = useState(false)
   const rows = ROWS.filter((r) => !q || `${r[0]} ${r[1]}`.toLowerCase().includes(q.toLowerCase()))
@@ -38,7 +40,7 @@ const PatientsPage = () => {
                 <tr key={id} className="border-t border-rule">
                   <th scope="row" className="px-4 py-3 text-left"><span className="block font-semibold">{n}</span><span className="sub font-mono text-xs font-normal">{id}</span></th>
                   <td className="px-4 py-3 font-mono">{ph}</td><td className="px-4 py-3">{rd}</td><td className="px-4 py-3">{fam}</td><td className="px-4 py-3">{last}</td>
-                  <td className="px-4 py-3">{acc === 'Check' ? (checked ? <Pill tone="safe">Checked · one phone kept</Pill> : <button type="button" className="rounded-full bg-[#FCE9DC] px-2.5 py-0.5 text-xs font-semibold text-[#8A3F0E]" onClick={() => setChecked(true)}>Two phones, check</button>) : <Pill tone={acc === 'New' ? 'indigo' : 'safe'}>{acc}</Pill>}</td>
+                  <td className="px-4 py-3">{acc === 'Check' ? (checked ? <Pill tone="safe">Checked · one phone kept</Pill> : <button type="button" className="rounded-full bg-[#FCE9DC] px-2.5 py-0.5 text-xs font-semibold text-[#8A3F0E]" onClick={async () => { if (await confirm({ title: 'Check this account?', body: 'Only one phone is kept on the account.', yes: 'Check' })) { setChecked(true) } }}>Two phones, check</button>) : <Pill tone={acc === 'New' ? 'indigo' : 'safe'}>{acc}</Pill>}</td>
                 </tr>
               ))}
               {!rows.length && <tr><td colSpan={6} className="sub px-4 py-6 text-center">No account matches "{q}".</td></tr>}

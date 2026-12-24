@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Avatar, Note, PageHead, Panel, Switch, Title } from '../../components/ui'
@@ -10,6 +11,7 @@ type Med = { name: string; dose: string; how: string; days: string; was?: string
 const FOLLOW = ['In 2 weeks', 'In 4 weeks', 'In 3 months', 'No follow-up']
 
 const NotePage = () => {
+  const confirm = useConfirm()
   const { id } = useParams()
   const p = patient(id)
   const isChiamaka = id === 'chiamaka'
@@ -72,7 +74,7 @@ const NotePage = () => {
                 <span className="flex flex-col"><input aria-label="Dose" className={`${inputCls} font-mono`} value={m.dose} onChange={(e) => setMed(i, { dose: e.target.value })} placeholder="Dose" />{m.was && <span className="sub mt-0.5 text-xs">was {m.was}</span>}</span>
                 <input aria-label="How often" className={inputCls} value={m.how} onChange={(e) => setMed(i, { how: e.target.value })} placeholder="How often" />
                 <input aria-label="How long" className={inputCls} value={m.days} onChange={(e) => setMed(i, { days: e.target.value })} placeholder="How long" />
-                <button type="button" className="sub col-span-2 justify-self-end text-sm font-semibold 2xl:col-span-4" onClick={() => setMeds((ms) => ms.filter((_, j) => j !== i))} aria-label={`Remove ${m.name || 'medicine'}`}>Remove</button>
+                <button type="button" className="sub col-span-2 justify-self-end text-sm font-semibold 2xl:col-span-4" onClick={async () => { if (await confirm({ title: 'Remove this medicine?', body: 'It comes off this prescription.', yes: 'Remove', tone: 'alarm' })) setMeds((ms) => ms.filter((_, j) => j !== i)) }} aria-label={`Remove ${m.name || 'medicine'}`}>Remove</button>
               </div>
             ))}
             <button type="button" className={btn.small + ' self-start'} onClick={() => setMeds([...meds, { name: '', dose: '', how: 'Once a day', days: '30 days' }])}>+ Add medicine</button>
@@ -99,7 +101,7 @@ const NotePage = () => {
           </Panel>
           <div className="flex gap-2">
             <button type="button" className={`${btn.secondary} flex-1`} onClick={() => setSaved(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit' }).format(new Date()))}>Save draft</button>
-            <button type="button" className={`${btn.primary} flex-[1.4]`} disabled={!ready} onClick={() => setFinished(true)}>Finish visit</button>
+            <button type="button" className={`${btn.primary} flex-[1.4]`} disabled={!ready} onClick={async () => { if (await confirm({ title: 'Finish the visit?', body: 'The patient gets your note in plain words.', yes: 'Finish visit' })) { setFinished(true) } }}>Finish visit</button>
           </div>
           {!ready && <p className="sub text-[13px]">To finish, add notes, a diagnosis and the plain-words note.</p>}
         </div>

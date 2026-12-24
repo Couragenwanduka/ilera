@@ -1,4 +1,4 @@
-import { Adire, Logo } from '@ilera/ui'
+import { Adire, Logo, useConfirm } from '@ilera/ui'
 import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { HOSPITAL } from '../lib/demo/data'
@@ -73,6 +73,7 @@ const HOMES = ['/', '/nurse', '/pharmacy', '/admin']
 const IDLE_MS = 2 * 60_000
 
 const Shell = () => {
+  const confirm = useConfirm()
   const staff = useStaff()
   const night = useNight()
   const navigate = useNavigate()
@@ -130,7 +131,7 @@ const Shell = () => {
           <div className="flex items-center gap-2.5 px-2.5">
             <Avatar ini={staff?.ini ?? 'AO'} kind={AVATAR_KIND[role]} size={36} />
             <span className="flex flex-1 flex-col"><span className="text-sm font-semibold">{staff?.name}</span><span className={`text-[13px] ${look.sub}`}>{staff?.unit} · on duty</span></span>
-            <button type="button" onClick={() => { staffSession.signOut(); navigate('/sign-in') }} aria-label="Sign out" title="Sign out" className={`rounded-lg p-1.5 ${look.sub} hover:bg-white/10`}>
+            <button type="button" onClick={async () => { if (await confirm({ title: 'Sign out?', body: 'You need your staff ID and PIN to sign in again.', yes: 'Sign out' })) { staffSession.signOut(); navigate('/sign-in') } }} aria-label="Sign out" title="Sign out" className={`rounded-lg p-1.5 ${look.sub} hover:bg-white/10`}>
               <Icon name="lock" size={18} />
             </button>
           </div>

@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import type { Person, Thread } from '../../lib/demo/data'
@@ -17,12 +18,13 @@ const DIRECTORY: Person[] = [
 ]
 
 const EcgTask = () => {
+  const confirm = useConfirm()
   const [done, setDone] = useState(false)
   return (
     <div className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-accent/30 p-3.5">
       <p className="sub text-xs font-semibold">Task from Dr Okafor</p>
       <p className="text-sm font-semibold">ECG for Kelechi Okonkwo · now</p>
-      <button type="button" className={`${done ? btn.done : btn.primary} h-10! text-sm`} onClick={() => setDone(!done)}>{done ? '✓ Done · ECG sent to Dr Okafor' : 'Mark done and send ECG'}</button>
+      <button type="button" className={`${done ? btn.done : btn.primary} h-10! text-sm`} onClick={async () => { if (done || await confirm({ title: 'Mark done and send the ECG?', body: 'Dr Okafor gets the ECG now.', yes: 'Send ECG' })) { setDone(!done) } }}>{done ? '✓ Done · ECG sent to Dr Okafor' : 'Mark done and send ECG'}</button>
     </div>
   )
 }

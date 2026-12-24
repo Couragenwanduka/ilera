@@ -1,4 +1,4 @@
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Check, Choice, Note, Option, PageHead, Panel, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
@@ -16,6 +16,7 @@ const HMO_NIGHTS = 3
 const EXTRAS = 9_000 // tests and medicines, a day
 
 const AdmitPage = () => {
+  const confirm = useConfirm()
   const [why, setWhy] = useState('Chest pain with ECG changes. Watch the heart, repeat blood tests in 6 hours.')
   const [ward, setWard] = useState('w2')
   const [stay, setStay] = useState('1')
@@ -72,7 +73,7 @@ const AdmitPage = () => {
             <div className="flex justify-between py-2 font-semibold"><dt>Deposit to pay</dt><dd className="font-mono">{naira(deposit)}</dd></div>
           </dl>
           <Note tone="safe">From emergency, care starts now. The deposit is asked for once the family is with her.</Note>
-          <button type="button" className={sent ? btn.done : btn.primary} onClick={() => setSent(!sent)}>{sent ? '✓ Bed asked for' : 'Admit Ngozi'}</button>
+          <button type="button" className={sent ? btn.done : btn.primary} onClick={async () => { if (sent || await confirm({ title: 'Admit Ngozi?', body: 'The bed manager is asked for a bed on this ward.', yes: 'Admit' })) { setSent(!sent) } }}>{sent ? '✓ Bed asked for' : 'Admit Ngozi'}</button>
           {sent && <p className="sub text-[13px]" role="status">Sent to the bed manager. Nurse Funke gets your care plan when the bed is given.</p>}
         </Panel>
       </div>

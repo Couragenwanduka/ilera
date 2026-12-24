@@ -1,4 +1,4 @@
-import { naira } from '@ilera/ui'
+import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Avatar, Note, Option, PageHead, Panel, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
@@ -17,6 +17,7 @@ const TOTAL = QUOTE.reduce((a, [, n]) => a + n, 0)
 const APPROVED = 1_500_000
 
 const BookSurgeryPage = () => {
+  const confirm = useConfirm()
   const [surgery, setSurgery] = useState('Heart stent (PCI), 90 minutes')
   const [urg, setUrg] = useState<Urg>('week')
   const [slot, setSlot] = useState(0)
@@ -64,7 +65,7 @@ const BookSurgeryPage = () => {
             {approved ? '✓ HMO approved' : hmo === 'asked' ? 'Mark as approved (demo)' : 'Ask the HMO to approve'}
           </button>
           <Note tone={today ? 'safe' : 'muted'}>{today ? 'Today means life at risk: the surgery goes ahead and the money is sorted after.' : 'The family pays the deposit on the phone. The theatre slot is held 24 hours for it.'}</Note>
-          <button type="button" className={booked ? btn.done + ' h-auto! min-h-12 py-2' : btn.primary} onClick={() => setBooked(!booked)}>{booked ? `✓ Booked: ${slots[slot]}` : `Book ${slots[slot].split(' · ')[0]}`}</button>
+          <button type="button" className={booked ? btn.done + ' h-auto! min-h-12 py-2' : btn.primary} onClick={async () => { if (booked || await confirm({ title: 'Book this theatre time?', body: 'Theatre and the patient are told.', yes: 'Book' })) { setBooked(!booked) } }}>{booked ? `✓ Booked: ${slots[slot]}` : `Book ${slots[slot].split(' · ')[0]}`}</button>
         </Panel>
       </div>
     </>

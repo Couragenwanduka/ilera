@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import type { Person, Thread } from '../../lib/demo/data'
@@ -19,13 +20,14 @@ const DIRECTORY: Person[] = [
 ]
 
 const Changed = () => {
+  const confirm = useConfirm()
   const [go, setGo] = useState(false)
   return (
     <div className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-accent/30 p-3.5">
       <p className="sub text-xs font-semibold">Prescription changed by Dr Okafor</p>
       <p className="text-sm"><span className="line-through">Amoxicillin 500 mg</span> → <span className="font-semibold">Azithromycin 500 mg</span>, once a day, 3 days</p>
       <p className="text-sm font-semibold text-[#1E6B43]">✓ Checked again at 11:30, no clashes</p>
-      <button type="button" className={`${go ? btn.done : btn.primary} h-10! text-sm`} onClick={() => setGo(!go)}>{go ? '✓ In Preparing' : 'Prepare it now'}</button>
+      <button type="button" className={`${go ? btn.done : btn.primary} h-10! text-sm`} onClick={async () => { if (go || await confirm({ title: 'Prepare it now?', body: 'It moves to Preparing straight away.', yes: 'Prepare it' })) { setGo(!go) } }}>{go ? '✓ In Preparing' : 'Prepare it now'}</button>
     </div>
   )
 }

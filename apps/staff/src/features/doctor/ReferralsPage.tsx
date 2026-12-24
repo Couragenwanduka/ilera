@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Avatar, Check, Note, PageHead, Panel, Pill, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
@@ -11,6 +12,7 @@ const COLUMNS: Array<{ key: Referral['stage']; label: string; hint: string }> = 
 ]
 
 const ReferralsPage = () => {
+  const confirm = useConfirm()
   const [items, setItems] = useState(REFERRALS)
   const [reminded, setReminded] = useState(false)
   const [form, setForm] = useState<null | { who: string; clinic: string; why: string; urgent: boolean }>(null)
@@ -43,7 +45,7 @@ const ReferralsPage = () => {
             </label>
           </div>
           <Check on={form.urgent} onChange={(urgent) => setForm({ ...form, urgent })} label="Urgent" sub="They are asked to answer today" />
-          <div className="flex gap-2"><button type="button" className={btn.primary} onClick={add}>Send referral</button><button type="button" className={btn.secondary} onClick={() => setForm(null)}>Cancel</button></div>
+          <div className="flex gap-2"><button type="button" className={btn.primary} onClick={async () => { if (await confirm({ title: 'Send this referral?', body: 'The clinic gets it now.', yes: 'Send referral' })) { add() } }}>Send referral</button><button type="button" className={btn.secondary} onClick={() => setForm(null)}>Cancel</button></div>
           <p className="sub text-[13px]">The clinic sees the record. The patient gets a text when they say yes.</p>
         </Panel>
       )}
@@ -52,7 +54,7 @@ const ReferralsPage = () => {
         <div className="panel flex items-baseline gap-2 px-4 py-3"><span className="font-display text-2xl font-bold">4 days</span><span className="sub text-sm">usual time from sent to booked</span></div>
         <div className="panel flex flex-1 flex-wrap items-center gap-3 bg-[#FCE9DC] px-4 py-3">
           <p className="flex-1 text-[15px] text-[#6B300A]">Halima's referral has waited 2 days.</p>
-          <button type="button" className={reminded ? btn.done : btn.small} onClick={() => setReminded(!reminded)}>{reminded ? '✓ Kidney clinic reminded' : 'Remind the kidney clinic'}</button>
+          <button type="button" className={reminded ? btn.done : btn.small} onClick={async () => { if (reminded || await confirm({ title: 'Remind the kidney clinic?', body: 'They get a message about this referral.', yes: 'Remind' })) { setReminded(!reminded) } }}>{reminded ? '✓ Kidney clinic reminded' : 'Remind the kidney clinic'}</button>
         </div>
       </div>
 

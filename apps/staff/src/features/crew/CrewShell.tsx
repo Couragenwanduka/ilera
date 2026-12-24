@@ -1,4 +1,4 @@
-import { Logo } from '@ilera/ui'
+import { Logo, useConfirm } from '@ilera/ui'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import Icon from '../../components/icons'
 import { staffSession, useStaff } from '../../lib/session'
@@ -6,6 +6,7 @@ import { staffSession, useStaff } from '../../lib/session'
 // The crew use a phone in the van: one dark column, big targets, no side menu.
 // No idle lock here: the phone sits untouched for minutes while the van drives.
 const CrewShell = () => {
+  const confirm = useConfirm()
   const staff = useStaff()
   const navigate = useNavigate()
   return (
@@ -15,7 +16,7 @@ const CrewShell = () => {
           <Logo />
           <span className="rounded-md bg-white/10 px-2 py-0.5 text-xs font-semibold text-[#C8D2E2]">Crew</span>
           <span className="ml-auto text-[13px] text-[#C8D2E2]">{staff?.name}</span>
-          <button type="button" aria-label="Sign out" title="Sign out" className="rounded-lg p-1.5 text-[#C8D2E2] hover:bg-white/10" onClick={() => { staffSession.signOut(); navigate('/sign-in') }}><Icon name="lock" size={18} /></button>
+          <button type="button" aria-label="Sign out" title="Sign out" className="rounded-lg p-1.5 text-[#C8D2E2] hover:bg-white/10" onClick={async () => { if (await confirm({ title: 'Sign out?', body: 'You need your staff ID and PIN to sign in again.', yes: 'Sign out' })) { staffSession.signOut(); navigate('/sign-in') } }}><Icon name="lock" size={18} /></button>
         </header>
         <main className="flex flex-1 flex-col gap-4 p-4"><Outlet /></main>
         <nav aria-label="Crew" className="sticky bottom-0 grid grid-cols-2 gap-1 border-t border-[#2C3A52] bg-[#0E1624] p-2">

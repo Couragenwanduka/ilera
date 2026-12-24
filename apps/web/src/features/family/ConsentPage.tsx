@@ -1,3 +1,4 @@
+import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import Screen from '../../components/Screen'
 import Segmented from '../../components/Segmented'
@@ -12,6 +13,7 @@ const PARTS = [
 
 // Signed by the patient herself, on this phone, with the nurse beside her.
 const ConsentPage = () => {
+  const confirm = useConfirm()
   const m = FAMILY.find((f) => f.id === 'mama')!
   const [lang, setLang] = useState<'ig' | 'en'>('en')
   const [listening, setListening] = useState(false)
@@ -22,7 +24,7 @@ const ConsentPage = () => {
   return (
     <Screen title="Consent" back={`/family/${m.id}/stay`}
       footer={(
-        <button type="button" onClick={() => ok && setSigned(true)} disabled={!ok || signed}
+        <button type="button" onClick={async () => { if (!ok || await confirm({ title: 'Sign the consent?', body: 'A copy is sent to her phone.', yes: 'Sign' })) { setSigned(true) } }} disabled={!ok || signed}
           className={`h-14 w-full rounded-2xl text-base font-semibold ${signed ? 'border-[1.5px] border-indigo bg-mist text-indigo' : ok ? 'bg-indigo text-white' : 'bg-mist text-muted'}`}>
           {signed ? '✓ Signed · a copy is sent to her phone' : ok ? 'I agree, sign' : 'Tick both to sign'}
         </button>
