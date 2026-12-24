@@ -21,6 +21,21 @@ import SchedulePage from '../features/doctor/SchedulePage'
 import TheatrePage from '../features/doctor/TheatrePage'
 import TodayPage from '../features/doctor/TodayPage'
 import VanLinkPage from '../features/doctor/VanLinkPage'
+import AdminOverviewPage from '../features/admin/OverviewPage'
+import AdminMoneyPage from '../features/admin/MoneyPage'
+import AdminStaffPage from '../features/admin/StaffPage'
+import AdminAddDoctorPage from '../features/admin/AddDoctorPage'
+import AdminPatientsPage from '../features/admin/PatientsPage'
+import AdminDepartmentsPage from '../features/admin/DepartmentsPage'
+import AdminBedsPage from '../features/admin/BedsPage'
+import AdminReleasePage from '../features/admin/ReleasePage'
+import AdminVisitsPage from '../features/admin/VisitsPage'
+import AdminStockPage from '../features/admin/StockPage'
+import AdminAlertsPage from '../features/admin/AlertsPage'
+import AdminPartnersPage from '../features/admin/PartnersPage'
+import AdminFleetPage from '../features/admin/FleetPage'
+import AdminRolesPage from '../features/admin/RolesPage'
+import AdminActivityPage from '../features/admin/ActivityPage'
 import NotFound from '../features/NotFound'
 import PharmacyCallPage from '../features/pharmacy/CallPage'
 import PharmacyCollectPage from '../features/pharmacy/CollectPage'
@@ -108,6 +123,28 @@ export const router = createBrowserRouter([
       { path: 'expiry', element: <PharmacyExpiryPage /> },
       { path: 'messages', element: <PharmacyMessagesPage /> },
       { path: 'messages/call', element: <PharmacyCallPage /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+  {
+    path: '/admin',
+    element: <RequireStaff role="Admin"><Shell /></RequireStaff>,
+    children: [
+      { index: true, element: <AdminOverviewPage /> },
+      { path: 'money', element: <AdminMoneyPage /> },
+      { path: 'staff', element: <AdminStaffPage /> },
+      { path: 'staff/add', element: <AdminAddDoctorPage /> },
+      { path: 'patients', element: <AdminPatientsPage /> },
+      { path: 'departments', element: <AdminDepartmentsPage /> },
+      { path: 'beds', element: <AdminBedsPage /> },
+      { path: 'beds/release', element: <AdminReleasePage /> },
+      { path: 'visits', element: <AdminVisitsPage /> },
+      { path: 'stock', element: <AdminStockPage /> },
+      { path: 'alerts', element: <AdminAlertsPage /> },
+      { path: 'partners', element: <AdminPartnersPage /> },
+      { path: 'fleet', element: <AdminFleetPage /> },
+      { path: 'roles', element: <AdminRolesPage /> },
+      { path: 'activity', element: <AdminActivityPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -1,6 +1,7 @@
 import { Adire, Logo } from '@ilera/ui'
 import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
+import { HOSPITAL } from '../lib/demo/data'
 import { toggleNight, useNight } from '../lib/night'
 import { type Role, staffSession, useStaff } from '../lib/session'
 import Icon, { type IconName } from './icons'
@@ -41,16 +42,32 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/pharmacy/expiry', label: 'Expiring soon', icon: 'expiry', badge: '6' },
     { to: '/pharmacy/messages', label: 'Messages', icon: 'messages', badge: '1' },
   ],
+  Admin: [
+    { to: '/admin', label: 'Overview', icon: 'overview' },
+    { to: '/admin/money', label: 'Money', icon: 'money' },
+    { to: '/admin/staff', label: 'Staff', icon: 'staff', badge: '2 new' },
+    { to: '/admin/patients', label: 'Patients', icon: 'patients' },
+    { to: '/admin/departments', label: 'Departments', icon: 'depts' },
+    { to: '/admin/beds', label: 'Beds', icon: 'ward', badge: '2', hot: true },
+    { to: '/admin/visits', label: 'All visits', icon: 'schedule', badge: '2', hot: true },
+    { to: '/admin/stock', label: 'Stock and orders', icon: 'stock', badge: '2', hot: true },
+    { to: '/admin/alerts', label: 'Alerts', icon: 'alerts' },
+    { to: '/admin/partners', label: 'Partners', icon: 'partners', badge: '1', hot: true },
+    { to: '/admin/fleet', label: 'Ambulances', icon: 'ambulance', badge: '1', hot: true },
+    { to: '/admin/roles', label: 'Roles and access', icon: 'roles' },
+    { to: '/admin/activity', label: 'Activity log', icon: 'activity' },
+  ],
 }
 // Each job has its own menu colour, so a shared screen shows whose session it is.
 const LOOK: Record<Role, { aside: string; adire: string; text: string; sub: string }> = {
   Doctor: { aside: 'bg-indigo-deep', adire: '#2B3690', text: 'text-[#D3DAFA]', sub: 'text-[#C9D2F5]' },
   Nurse: { aside: 'bg-[#0D3B37]', adire: '#14504A', text: 'text-[#CFE6E2]', sub: 'text-[#B5D3CE]' },
   Pharmacist: { aside: 'bg-[#3B1834]', adire: '#4E2346', text: 'text-[#EBD9E5]', sub: 'text-[#D2B8CA]' },
+  Admin: { aside: 'bg-[#15172A]', adire: '#23263E', text: 'text-[#D3DAFA]', sub: 'text-[#A3A8BD]' },
 }
-const ACTIVE: Record<Role, string> = { Doctor: 'text-indigo-deep', Nurse: 'text-[#0D3B37]', Pharmacist: 'text-[#3B1834]' }
-const AVATAR_KIND = { Doctor: 'patient', Nurse: 'nurse', Pharmacist: 'pharmacy' } as const
-const HOMES = ['/', '/nurse', '/pharmacy']
+const ACTIVE: Record<Role, string> = { Doctor: 'text-indigo-deep', Nurse: 'text-[#0D3B37]', Pharmacist: 'text-[#3B1834]', Admin: 'text-[#15172A]' }
+const AVATAR_KIND = { Doctor: 'patient', Nurse: 'nurse', Pharmacist: 'pharmacy', Admin: 'doctor' } as const
+const HOMES = ['/', '/nurse', '/pharmacy', '/admin']
 
 // A shared ward computer locks after 2 minutes with no use.
 const IDLE_MS = 2 * 60_000
@@ -79,7 +96,7 @@ const Shell = () => {
           <Logo />
           <span className={`ml-auto rounded-md bg-white/12 px-2 py-0.5 text-xs font-semibold ${look.text}`}>{role === 'Pharmacist' ? 'Pharmacy' : role}</span>
         </div>
-        <nav aria-label="Main" className="relative flex gap-0.5 overflow-x-auto lg:flex-col">
+        <nav aria-label="Main" className="relative flex gap-0.5 overflow-x-auto lg:min-h-0 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto">
           {NAV[role].map((n) => (
             <NavLink key={n.to} to={n.to} end={HOMES.includes(n.to)}
               className={({ isActive }) => `flex h-11 flex-none items-center gap-3 rounded-xl px-3 text-[15px] whitespace-nowrap ${isActive ? `bg-white font-semibold ${ACTIVE[role]}` : `${look.text} hover:bg-white/8`}`}>
@@ -94,6 +111,12 @@ const Shell = () => {
           ))}
         </nav>
         <div className="relative mt-auto flex flex-col gap-3">
+          {role === 'Admin' && (
+            <div className="flex flex-col gap-1 rounded-2xl bg-white/8 p-3">
+              <span className={`text-[13px] ${look.text}`}>{HOSPITAL} · Enugu</span>
+              <span className={`text-xs ${look.sub}`}>5 departments · 61 staff</span>
+            </div>
+          )}
           {role === 'Pharmacist' && (
             <div className="flex flex-col gap-1 rounded-2xl bg-white/8 p-3">
               <span className={`flex justify-between text-[13px] ${look.text}`}><span>Ground floor window</span><span className="font-mono">open</span></span>
