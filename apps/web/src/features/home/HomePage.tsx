@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ErrorCard, Loading, naira } from '@ilera/ui'
+import { Adire, ErrorCard, Loading, naira } from '@ilera/ui'
 import Screen from '../../components/Screen'
 import { BILL_DUE, RESULTS } from '../../lib/demo/world'
 import { useDemo } from '../../lib/demo/store'
@@ -62,10 +62,11 @@ const HomePage = () => {
       {visits.isSuccess && (next ? (
         <Link to={`/visits/${next.id}`} className="no-underline"><VisitCard visit={next} /></Link>
       ) : (
-        <section className="rounded-3xl bg-white p-5">
-          <p className="m-0 font-display text-xl font-bold">No visits booked</p>
-          <p className="mt-1 mb-0 text-sm text-muted">When you book, your next visit shows here.</p>
-        </section>
+        <Link to="/book" className="relative overflow-hidden rounded-3xl bg-indigo p-5 text-white no-underline">
+          <Adire color="#3846A8" opacity={0.6} />
+          <span className="relative block font-display text-xl font-bold">No visits booked</span>
+          <span className="relative mt-1 block text-sm text-soft">When you book, your next visit shows here.</span>
+        </Link>
       ))}
 
       <div className="grid grid-cols-2 gap-3">

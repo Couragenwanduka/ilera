@@ -1,3 +1,4 @@
+import { Adire } from '@ilera/ui'
 import { useState } from 'react'
 import Screen from '../../components/Screen'
 
@@ -22,9 +23,10 @@ const LossPage = () => {
           <button type="button" className="h-12 rounded-2xl font-semibold text-indigo">Talk to Mrs Adeyemi, patient support</button>
         </div>
       )}>
-      <section className="flex flex-col gap-2 rounded-3xl bg-indigo-deep p-6 text-white">
-        <span className="font-display text-[28px] leading-tight font-bold">We are so sorry, Musa.</span>
-        <span className="text-[15px] leading-relaxed text-soft">Your father, Alhaji Bello Garba, died at 04:12 this morning. Dr Okafor and Nurse Bisi were with him.</span>
+      <section className="relative flex flex-col gap-2 overflow-hidden rounded-3xl bg-indigo-deep p-6 text-white">
+        <Adire color="#3846A8" opacity={0.55} />
+        <span className="relative font-display text-[28px] leading-tight font-bold">We are so sorry, Musa.</span>
+        <span className="relative text-[15px] leading-relaxed text-soft">Your father, Alhaji Bello Garba, died at 04:12 this morning. Dr Okafor and Nurse Bisi were with him.</span>
       </section>
       <h2 className="m-0 px-1 text-[13px] font-semibold text-muted">What happens next</h2>
       <ol className="m-0 flex list-none flex-col gap-2 p-0">

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { Button } from '@ilera/ui'
+import { Adire, Button } from '@ilera/ui'
 import Screen from '../../components/Screen'
 import { ErrorCard, Loading } from '@ilera/ui'
 import { dayParts, hhmm, nextWeekdays, slotsBetween } from '../../lib/time'
@@ -73,6 +73,15 @@ const BookTimePage = () => {
 
       {doctor && (
         <>
+          <section aria-live="polite" className="relative overflow-hidden rounded-3xl bg-indigo p-5 text-white">
+            <Adire color="#3846A8" opacity={0.6} />
+            <p className="relative m-0 flex items-center gap-2.5 text-sm font-semibold">
+              <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-xs font-bold">{doctor.firstName[0]}{doctor.lastName[0]}</span>
+              Dr {doctor.lastName} · {department?.name}
+            </p>
+            <p className="relative mt-3 mb-0 font-display text-[40px] leading-none font-bold">{timeOk ? time : '--:--'}</p>
+            <p className="relative m-0 mt-1 text-soft">{dayParts(day).long}</p>
+          </section>
           <section aria-label="Doctor" className="flex flex-col gap-2">
             <div role="radiogroup" aria-label="Choose a doctor" className="flex gap-2 overflow-x-auto">
               {inDept.map((d) => {
