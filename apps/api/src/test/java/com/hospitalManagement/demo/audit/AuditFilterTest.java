@@ -29,6 +29,7 @@ class AuditFilterTest {
 		assertThat(AuditService.actionFor("GET", "/api/patients/x")).isEqualTo("VIEW");
 		assertThat(AuditService.actionFor("PATCH", "/api/appointments/x/cancel")).isEqualTo("UPDATE");
 		assertThat(AuditService.actionFor("POST", "/api/auth/login")).isEqualTo("SIGN_IN");
+		assertThat(AuditService.actionFor("POST", "/api/auth/staff-login")).isEqualTo("SIGN_IN");
 	}
 
 }

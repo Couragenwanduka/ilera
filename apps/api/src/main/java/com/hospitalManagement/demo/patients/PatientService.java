@@ -116,13 +116,12 @@ public class PatientService {
         String ivBase64 = Base64.getEncoder().encodeToString(ivBytes);
         patient.setIv(ivBase64);
 
-        patient.setEmail(encryptService.encrypt(patient.getEmail(), ivBytes));
-        patient.setPhoneNumber(encryptService.encrypt(patient.getPhoneNumber(), ivBytes));
-        patient.setAddress(encryptService.encrypt(patient.getAddress(), ivBytes));
-        patient.setEmergencyContactName(encryptService.encrypt(patient.getEmergencyContactName(), ivBytes));
-        patient.setEmergencyContactPhone(encryptService.encrypt(patient.getEmergencyContactPhone(), ivBytes));
-        patient.setEmergencyContactRelationship(
-                encryptService.encrypt(patient.getEmergencyContactRelationship(), ivBytes));
+        patient.setEmail(encryptOrNull(patient.getEmail(), ivBytes));
+        patient.setPhoneNumber(encryptOrNull(patient.getPhoneNumber(), ivBytes));
+        patient.setAddress(encryptOrNull(patient.getAddress(), ivBytes));
+        patient.setEmergencyContactName(encryptOrNull(patient.getEmergencyContactName(), ivBytes));
+        patient.setEmergencyContactPhone(encryptOrNull(patient.getEmergencyContactPhone(), ivBytes));
+        patient.setEmergencyContactRelationship(encryptOrNull(patient.getEmergencyContactRelationship(), ivBytes));
 
     } catch (Exception e) {
         throw new RuntimeException("Error encrypting patient data", e);
@@ -133,17 +132,44 @@ public class PatientService {
     try {
         byte[] ivBytes = Base64.getDecoder().decode(patient.getIv());
 
-        patient.setEmail(encryptService.decrypt(patient.getEmail(), ivBytes));
-        patient.setPhoneNumber(encryptService.decrypt(patient.getPhoneNumber(), ivBytes));
-        patient.setAddress(encryptService.decrypt(patient.getAddress(), ivBytes));
-        patient.setEmergencyContactName(encryptService.decrypt(patient.getEmergencyContactName(), ivBytes));
-        patient.setEmergencyContactPhone(encryptService.decrypt(patient.getEmergencyContactPhone(), ivBytes));
-        patient.setEmergencyContactRelationship(
-                encryptService.decrypt(patient.getEmergencyContactRelationship(), ivBytes));
+        patient.setEmail(decryptOrNull(patient.getEmail(), ivBytes));
+        patient.setPhoneNumber(decryptOrNull(patient.getPhoneNumber(), ivBytes));
+        patient.setAddress(decryptOrNull(patient.getAddress(), ivBytes));
+        patient.setEmergencyContactName(decryptOrNull(patient.getEmergencyContactName(), ivBytes));
+        patient.setEmergencyContactPhone(decryptOrNull(patient.getEmergencyContactPhone(), ivBytes));
+        patient.setEmergencyContactRelationship(decryptOrNull(patient.getEmergencyContactRelationship(), ivBytes));
 
     } catch (Exception e) {
         throw new RuntimeException("Error decrypting patient data", e);
     }
 }
 
+
+    private String encryptOrNull(String value, byte[] iv) throws Exception {
+        return value == null ? null : encryptService.encrypt(value, iv);
+    }
+
+    private String decryptOrNull(String value, byte[] iv) throws Exception {
+        return value == null ? null : encryptService.decrypt(value, iv);
+    }
+
+    /** Read a patient with their contact details decrypted. */
+    public Patient decrypted(Patient patient) {
+        decryptSensitiveFields(patient);
+        return patient;
+    }
+
+    /**
+     * A walk-in seen before they have an account: a name and, if they have one, a phone number.
+     * They can claim the record later by signing up with the same phone.
+     */
+    public Patient createWalkIn(String firstName, String lastName, String phoneNumber) {
+        Patient patient = new Patient();
+        patient.setFirstName(firstName);
+        patient.setLastName(lastName);
+        patient.setPhoneNumber(phoneNumber);
+        patient.setGender(Patient.Gender.UNKNOWN);
+        encryptSensitiveFields(patient);
+        return repository.saveAndFlush(patient);
+    }
 }

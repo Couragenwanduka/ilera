@@ -19,6 +19,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     List<Appointment> findByDoctorIdAndAppointmentDateBetweenAndStatusNot(UUID doctorId, LocalDate from, LocalDate to, AppointmentStatus status);
 
+    /** Everyone booked on one day, for the front desk and the doctor's day. */
+    List<Appointment> findByAppointmentDateAndStatusNotOrderByAppointmentTime(LocalDate date, AppointmentStatus status);
+
     Page<Appointment> findByPatientIdAndStatus(UUID id , AppointmentStatus status, Pageable pageable);
 
     Page<Appointment> findByDoctorIdAndStatus(UUID id , AppointmentStatus status, Pageable pageable);

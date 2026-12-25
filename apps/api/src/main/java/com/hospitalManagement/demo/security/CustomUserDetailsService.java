@@ -1,6 +1,8 @@
 package com.hospitalManagement.demo.security;
 
 import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
+import java.util.UUID;
 
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -71,6 +73,42 @@ public class CustomUserDetailsService implements UserDetailsService {
 		}
 		// No email in the message: it would end up in logs.
 		throw new UsernameNotFoundException("No account for that email");
+	}
+
+	/** Who signed in with a staff PIN. Their email is decrypted because the token is issued for it. */
+	public SignedInUser loadById(Role role, UUID id) {
+		try {
+			return switch (role) {
+				case DOCTOR -> {
+					var d = doctorRepository.findById(id).orElseThrow();
+					yield new SignedInUser(plain(d.getEmail(), d.getIv()), d.getPassword(), d.getId(), d.getFirstName(),
+							d.getLastName(), Role.DOCTOR);
+				}
+				case ADMIN -> {
+					var a = adminRepository.findById(id).orElseThrow();
+					yield new SignedInUser(plain(a.getEmail(), a.getIv()), a.getPassword(), a.getId(), a.getFirstName(),
+							a.getLastName(), Role.ADMIN);
+				}
+				case NURSE, PHARMACIST, CREW -> {
+					var s = staffRepository.findById(id).filter(x -> x.isActive()).orElseThrow();
+					yield new SignedInUser(plain(s.getEmail(), s.getIv()), s.getPassword(), s.getId(), s.getFirstName(),
+							s.getLastName(), s.getRole());
+				}
+				case PATIENT -> throw new IllegalArgumentException("Patients do not sign in with a staff PIN");
+			};
+		}
+		catch (java.util.NoSuchElementException e) {
+			throw new UsernameNotFoundException("No account for that staff number");
+		}
+	}
+
+	private String plain(String encrypted, String iv) {
+		try {
+			return encryptService.decrypt(encrypted, Base64.getDecoder().decode(iv));
+		}
+		catch (Exception e) {
+			throw new IllegalStateException("Could not read the account email", e);
+		}
 	}
 
 }

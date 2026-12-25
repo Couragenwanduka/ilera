@@ -5,7 +5,8 @@ const KEY = 'ilera.staff'
 export type Role = 'Doctor' | 'Nurse' | 'Pharmacist' | 'Admin' | 'Crew'
 /** Roles that work at a desk computer, with the side menu. The crew use a phone in the van. */
 export type DeskRole = Exclude<Role, 'Crew'>
-export type Staff = { name: string; short: string; ini: string; role: Role; unit: string; id: string }
+/** id is the staff number. token is set only in live mode, from the API's staff sign-in. */
+export type Staff = { name: string; short: string; ini: string; role: Role; unit: string; id: string; token?: string }
 export const DEMO_DOCTOR: Staff = { name: 'Dr Adaeze Okafor', short: 'Dr Okafor', ini: 'AO', role: 'Doctor', unit: 'Cardiology', id: 'ENU-0412' }
 export const DEMO_NURSE: Staff = { name: 'Nurse Funke Ade', short: 'Nurse Funke', ini: 'FA', role: 'Nurse', unit: 'Heart clinic', id: 'ENU-0233' }
 export const DEMO_PHARMACIST: Staff = { name: 'Sani Garba', short: 'Sani', ini: 'SG', role: 'Pharmacist', unit: 'Pharmacist', id: 'ENU-0318' }

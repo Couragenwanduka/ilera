@@ -2,6 +2,9 @@ import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn, inputCls } from '../../components/styles'
 import { Avatar, Note, PageHead, Panel, Pill } from '../../components/ui'
+import { isLive } from '../../lib/config'
+import VitalsLive from './live/VitalsLive'
+import { FIELDS } from './vitalFields'
 
 const QUEUE = [
   { at: '10:41', name: 'Bola Adeyemi', sub: 'For Dr Okafor at 11:00 · 4 min', state: 'With you' },
@@ -10,19 +13,8 @@ const QUEUE = [
   { at: '10:32', name: 'Ibrahim Musa', sub: 'For Dr Okafor at 11:30 · 8 min', state: 'Waiting' },
   { at: '10:38', name: 'Grace Eze', sub: 'For Dr Nwachukwu at 11:45 · 2 min', state: 'Waiting' },
 ]
-type V = { key: string; label: string; unit: string; value: string; check: (v: string) => [string, boolean] | null }
-const num = (v: string) => Number(v.replace(',', '.'))
-const FIELDS: V[] = [
-  { key: 'bp', label: 'Blood pressure', unit: 'mmHg', value: '122/78', check: (v) => { const [a] = v.split('/').map(Number); return a ? (a >= 140 ? ['↑ High', false] : a < 90 ? ['↓ Low', false] : ['✓ Normal', true]) : null } },
-  { key: 'pulse', label: 'Pulse', unit: 'per min', value: '84', check: (v) => (v ? (num(v) > 100 ? ['↑ Fast', false] : num(v) < 50 ? ['↓ Slow', false] : ['✓ Normal', true]) : null) },
-  { key: 'temp', label: 'Temperature', unit: '°C', value: '37.1', check: (v) => (v ? (num(v) >= 37.8 ? ['↑ Fever', false] : ['✓ Normal', true]) : null) },
-  { key: 'ox', label: 'Oxygen', unit: '%', value: '97', check: (v) => (v ? (num(v) < 94 ? ['↓ Low', false] : ['✓ Normal', true]) : null) },
-  { key: 'breath', label: 'Breathing', unit: 'per min', value: '22', check: (v) => (v ? (num(v) > 20 ? ['↑ A bit fast', false] : ['✓ Normal', true]) : null) },
-  { key: 'weight', label: 'Weight', unit: 'kg', value: '', check: (v) => (v ? ['✓ Saved', true] : null) },
-]
-
 // Vitals before the doctor. Values are checked when the nurse leaves the field, not on every key.
-const VitalsPage = () => {
+const VitalsDemo = () => {
   const confirm = useConfirm()
   const [vals, setVals] = useState<Record<string, string>>(Object.fromEntries(FIELDS.map((f) => [f.key, f.value])))
   const [shown, setShown] = useState<Record<string, boolean>>(Object.fromEntries(FIELDS.map((f) => [f.key, !!f.value])))
@@ -81,5 +73,7 @@ const VitalsPage = () => {
     </>
   )
 }
+
+const VitalsPage = () => (isLive ? <VitalsLive /> : <VitalsDemo />)
 
 export default VitalsPage

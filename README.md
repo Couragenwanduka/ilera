@@ -52,6 +52,21 @@ pnpm dev:api                                 # API with the dev profile
 pnpm dev
 ```
 
+The staff app has a live mode too. Sign-in, the check-in desk, vitals and the
+doctor's Today screen then use the API; every other staff screen still shows
+demo data:
+
+```bash
+cp apps/staff/.env.example apps/staff/.env   # set VITE_API_MODE=live
+pnpm dev:api
+pnpm dev:staff
+```
+
+In live mode the staff ID and PIN are checked by the API, and five wrong PINs
+lock that ID for 15 minutes. The dev seed gives every demo staff ID (ENU-0412
+Dr Okafor, ENU-0233 Nurse Funke and the rest) the same PIN; it is in
+`DevSeed.java`. It also books today's clinic for Dr Okafor and Dr Ude.
+
 The dev profile adds made-up departments, doctors and a test patient if they
 are missing (`apps/api/src/main/java/.../config/DevSeed.java` has the
 sign-in). Email is off unless `MAIL_ENABLED=true`, so local runs never send
@@ -98,5 +113,12 @@ pnpm build:api    # API jar
   numbers and licence numbers. It needs a smaller public shape.
 - Emails go to the stored (encrypted) address, so they would not arrive
   even with `MAIL_ENABLED=true`. The services need to decrypt first.
+- Staff PIN lockout is per staff ID. Guessing across many IDs from one
+  computer is not slowed down yet; that needs a rate limit by address.
+- In live mode the staff app's side menu counts (Emergency 2, Messages 1 …)
+  are still demo numbers.
+- Behind nginx the audit log records nginx's address, not the computer's.
+  Setting `server.forward-headers-strategy=native` fixes that once the proxy
+  is trusted.
 - The API's Spring Java Format check fails on some files, so the API scripts
   skip it for now. Run `./mvnw spring-javaformat:apply` in `apps/api` to fix.

@@ -37,6 +37,9 @@ public class AuditFilter extends OncePerRequestFilter {
 	private static final Pattern PATIENT_PATH = Pattern
 		.compile("^/api/(?:patients|appointments/patient)/" + UUID_RE + "(?:/.*)?$");
 
+	/** Request attribute a controller sets when the path does not name the patient (e.g. /api/visits/{id}). */
+	public static final String PATIENT_ATTRIBUTE = "ilera.auditPatient";
+
 	private final AuditService auditService;
 
 	public AuditFilter(AuditService auditService) {
@@ -70,11 +73,20 @@ public class AuditFilter extends OncePerRequestFilter {
 		try {
 			auditService.record(new AuditService.Entry(actorId, actorRole,
 					AuditService.actionFor(request.getMethod(), path), request.getMethod(), truncate(path),
-					patientIdIn(path), status, request.getRemoteAddr()));
+					request.getAttribute(PATIENT_ATTRIBUTE) instanceof UUID marked ? marked : patientIdIn(path), status,
+					request.getRemoteAddr()));
 		}
 		catch (RuntimeException e) {
 			// A missing audit row is a problem someone must see, but it must not hide the response.
 			log.error("Could not write audit event for {} {}", request.getMethod(), truncate(path), e);
+		}
+	}
+
+	/** Tells the audit log which patient this request was about. Call it from the controller. */
+	public static void markPatient(UUID patientId) {
+		if (org.springframework.web.context.request.RequestContextHolder
+			.getRequestAttributes() instanceof org.springframework.web.context.request.ServletRequestAttributes a) {
+			a.getRequest().setAttribute(PATIENT_ATTRIBUTE, patientId);
 		}
 	}
 

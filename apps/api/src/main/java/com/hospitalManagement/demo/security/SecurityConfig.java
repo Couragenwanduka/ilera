@@ -27,7 +27,7 @@ public class SecurityConfig {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				// Public
-				.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/staff-login").permitAll()
 				.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**").permitAll()
 				.requestMatchers("/api/auth/me").authenticated()
 
@@ -54,6 +54,9 @@ public class SecurityConfig {
 				.hasAnyRole("DOCTOR", "ADMIN")
 				.requestMatchers(HttpMethod.PATCH, "/api/appointments/*/cancel").hasAnyRole("PATIENT", "DOCTOR", "ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/appointments/**").hasAnyRole("PATIENT", "DOCTOR", "ADMIN")
+
+				// The clinic floor: check-in, the queue, vitals and the doctor's day.
+				.requestMatchers("/api/visits/**").hasAnyRole("NURSE", "DOCTOR", "ADMIN")
 
 				.anyRequest().authenticated())
 			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

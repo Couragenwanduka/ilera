@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
+import { api, staffFrom } from '../../lib/api'
+import { isLive } from '../../lib/config'
 import { DEMO_STAFF, demoStaffFor, homeFor, staffSession, useStaff } from '../../lib/session'
 
 type Step = 'id' | 'qr' | 'pin'
@@ -10,6 +12,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
 
 // Staff sign in on a shared ward computer: staff ID then a 6-digit PIN, a badge tap, or a QR from your phone.
 // Demo: any staff ID and any 6 digits sign in as Dr Okafor.
+// Live: the staff ID and PIN are checked by the API; five wrong PINs lock the ID for 15 minutes.
 const SignInPage = () => {
   const [params] = useSearchParams()
   const locked = params.get('locked') === '1'
@@ -20,24 +23,48 @@ const SignInPage = () => {
   const [step, setStep] = useState<Step>(locked || as ? 'pin' : 'id')
   const [id, setId] = useState(as)
   const [pin, setPin] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  const who = locked && staff ? staff : demoStaffFor(id)
-  const finish = useCallback(() => { staffSession.signIn(who); navigate(homeFor(who.role), { replace: true }) }, [navigate, who])
+  // In live mode we only know who you are once the PIN is checked.
+  const who = locked && staff ? staff : isLive ? null : demoStaffFor(id)
+  const staffNumber = locked && staff ? staff.id : id.trim().toUpperCase()
+  const finish = useCallback(async () => {
+    if (!isLive) {
+      const demo = who ?? demoStaffFor(id)
+      staffSession.signIn(demo)
+      navigate(homeFor(demo.role), { replace: true })
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const signedIn = staffFrom(await api.staffLogin(staffNumber, pin))
+      staffSession.signIn(signedIn)
+      navigate(homeFor(signedIn.role), { replace: true })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'We could not sign you in.')
+      setPin('')
+    } finally {
+      setBusy(false)
+    }
+  }, [navigate, who, id, staffNumber, pin])
   const press = (k: string) => {
     if (!k) return
+    setError(null)
     setPin((p) => (k === 'del' ? p.slice(0, -1) : (p + k).slice(0, 6)))
   }
 
   // Six digits sign you in. The number keys on a keyboard work too.
   useEffect(() => {
-    if (pin.length !== 6) return
-    const t = window.setTimeout(finish, 250)
+    if (pin.length !== 6 || busy) return
+    const t = window.setTimeout(() => { void finish() }, 250)
     return () => window.clearTimeout(t)
-  }, [pin, finish])
+  }, [pin, finish, busy])
   useEffect(() => {
     if (step !== 'pin') return
     const onKey = (e: KeyboardEvent) => {
-      if (/^[0-9]$/.test(e.key)) setPin((p) => (p + e.key).slice(0, 6))
+      if (/^[0-9]$/.test(e.key)) { setError(null); setPin((p) => (p + e.key).slice(0, 6)) }
       if (e.key === 'Backspace') setPin((p) => p.slice(0, -1))
     }
     window.addEventListener('keydown', onKey)
@@ -69,8 +96,9 @@ const SignInPage = () => {
                 </label>
                 <button className={btn.primary} disabled={!id.trim()}>Continue</button>
               </form>
+              {!isLive && <>
               <p className="text-center text-sm text-muted">or</p>
-              <button type="button" className={`${btn.secondary} h-auto flex-col py-3`} onClick={finish}>
+              <button type="button" className={`${btn.secondary} h-auto flex-col py-3`} onClick={() => { void finish() }}>
                 Tap your badge<span className="text-[13px] font-normal text-muted">On the reader by the screen</span>
               </button>
               <button type="button" className={`${btn.secondary} h-auto flex-col py-3`} onClick={() => setStep('qr')}>
@@ -86,6 +114,7 @@ const SignInPage = () => {
                   ))}
                 </div>
               </div>
+              </>}
             </>
           )}
 
@@ -93,7 +122,7 @@ const SignInPage = () => {
             <>
               <h1 className="font-display text-[28px] font-bold">Scan with your phone</h1>
               <p className="text-muted">Open Ìlera on your phone and scan this.</p>
-              <button type="button" onClick={finish} aria-label="Demo: pretend the phone scanned the code" className="mx-auto grid h-48 w-48 grid-cols-8 gap-0.5 rounded-2xl border-[1.5px] border-line bg-white p-3">
+              <button type="button" onClick={() => { void finish() }} aria-label="Demo: pretend the phone scanned the code" className="mx-auto grid h-48 w-48 grid-cols-8 gap-0.5 rounded-2xl border-[1.5px] border-line bg-white p-3">
                 {Array.from({ length: 64 }, (_, i) => <span key={i} className={(i * 7 + (i >> 3) * 3) % 5 < 2 ? 'bg-ink' : ''} />)}
               </button>
               <p className="text-center text-sm text-muted">The code changes every 30 seconds</p>
@@ -105,11 +134,15 @@ const SignInPage = () => {
             <>
               {locked && <p className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]">Locked after 2 minutes with no use. Your work is kept.</p>}
               <div className="flex items-center gap-3">
-                <Avatar ini={who.ini} kind={who.role === 'Nurse' ? 'nurse' : 'patient'} size={44} />
-                <span className="flex flex-1 flex-col"><span className="font-semibold">{who.name}</span><span className="text-[13px] text-muted">{who.unit} · {who.id}</span></span>
+                {who ? <>
+                  <Avatar ini={who.ini} kind={who.role === 'Nurse' ? 'nurse' : 'patient'} size={44} />
+                  <span className="flex flex-1 flex-col"><span className="font-semibold">{who.name}</span><span className="text-[13px] text-muted">{who.unit} · {who.id}</span></span>
+                </> : <span className="flex flex-1 flex-col"><span className="text-[13px] text-muted">Staff ID</span><span className="font-mono font-semibold">{staffNumber}</span></span>}
                 <button type="button" className="text-sm font-semibold text-indigo" onClick={() => { staffSession.signOut(); setPin(''); setStep('id') }}>Not me</button>
               </div>
               <p className="text-[15px] font-semibold">Your 6-digit PIN</p>
+              {error && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{error}</p>}
+              {busy && <p role="status" className="text-center text-sm text-muted">Checking…</p>}
               <div className="flex justify-center gap-3" role="status" aria-label={`${pin.length} of 6 digits entered`}>
                 {Array.from({ length: 6 }, (_, i) => <span key={i} className={`h-3.5 w-3.5 rounded-full ${i < pin.length ? 'bg-indigo' : 'border-2 border-[#B9BED6]'}`} />)}
               </div>

@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hospitalManagement.demo.doctors.DoctorRepository;
 import com.hospitalManagement.demo.security.JwtUtil;
+import com.hospitalManagement.demo.staff.StaffRepository;
 import com.hospitalManagement.demo.security.SignedInUser;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,11 +30,20 @@ public class AuthController {
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
     private final CurrentUserService currentUserService;
+    private final StaffPinService staffPinService;
+    private final DoctorRepository doctorRepository;
+    private final StaffRepository staffRepository;
 
     public AuthController(AuthenticationManager authenticationManager,
                           JwtUtil jwtUtil,
                           UserDetailsService userDetailsService,
-                          CurrentUserService currentUserService) {
+                          CurrentUserService currentUserService,
+                          StaffPinService staffPinService,
+                          DoctorRepository doctorRepository,
+                          StaffRepository staffRepository) {
+        this.staffPinService = staffPinService;
+        this.doctorRepository = doctorRepository;
+        this.staffRepository = staffRepository;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
@@ -67,6 +78,22 @@ public class AuthController {
         } catch (AuthenticationException e) {
             return ResponseEntity.status(401).body("Invalid email or password");
         }
+    }
+
+    /** Staff sign-in on a ward computer: staff number and 6-digit PIN. */
+    @PostMapping("/staff-login")
+    public StaffLogin.Response staffLogin(@RequestBody StaffLogin.Request request, HttpServletRequest http) {
+        SignedInUser user = staffPinService.signIn(request.staffNumber(), request.pin());
+        http.setAttribute(SignedInUser.REQUEST_ATTRIBUTE, user);
+        String role = user.getRole().authority();
+        String unit = switch (user.getRole()) {
+            case DOCTOR -> doctorRepository.findById(user.getId()).map(d -> d.getSpecialization()).orElse("Doctor");
+            case NURSE, PHARMACIST, CREW -> staffRepository.findById(user.getId()).map(s -> s.getUnit()).orElse("");
+            default -> "Admin";
+        };
+        var staff = new StaffLogin.StaffMember(user.getId(), user.toCurrentUser().firstName(),
+                user.toCurrentUser().lastName(), role, StaffPinService.normalise(request.staffNumber()), unit);
+        return new StaffLogin.Response(jwtUtil.generateToken(user.getUsername(), role), role, staff);
     }
 
     /** Who the token belongs to. Login returns only a token and a role; the apps need the id and name. */

@@ -4,6 +4,8 @@ import { Link } from 'react-router'
 import { btn, inputCls } from '../../components/styles'
 import { Choice, PageHead, Panel, Pill, Title } from '../../components/ui'
 import type { Tone } from '../../lib/demo/data'
+import { isLive } from '../../lib/config'
+import CheckinLive from './live/CheckinLive'
 
 type Row = { at: string; name: string; doctor: string; status: string; tone: Tone; late?: boolean }
 const BOOKED: Row[] = [
@@ -16,7 +18,7 @@ const BOOKED: Row[] = [
 type Level = 'routine' | 'soon' | 'first'
 const HINT: Record<Level, string> = { routine: 'Joins the end of the queue.', soon: 'Goes after the patient being seen now.', first: 'Goes to the top. Tell the doctor now.' }
 
-const CheckinPage = () => {
+const CheckinDemo = () => {
   const confirm = useConfirm()
   const [rows, setRows] = useState(BOOKED)
   const [texted, setTexted] = useState(false)
@@ -94,5 +96,7 @@ const CheckinPage = () => {
     </>
   )
 }
+
+const CheckinPage = () => (isLive ? <CheckinLive /> : <CheckinDemo />)
 
 export default CheckinPage

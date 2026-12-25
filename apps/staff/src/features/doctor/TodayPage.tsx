@@ -7,6 +7,8 @@ import { patient, VITALS } from '../../lib/demo/data'
 import { useNight } from '../../lib/night'
 import { dayLabel, NOW } from '../../lib/time'
 import DayStrip from './DayStrip'
+import { isLive } from '../../lib/config'
+import TodayLive from './live/TodayLive'
 
 const UP_NEXT = [
   { at: '11:00', id: 'bola', tag: <Pill tone="alarm">! Penicillin</Pill> },
@@ -20,7 +22,7 @@ const WARD = [
   { to: '/record-death', title: 'Alhaji Bello Garba, 78', sub: 'Ward 1, bed 6 · died at 04:12, the night nurse called you', action: 'Record the death' },
 ]
 
-const TodayPage = () => {
+const TodayDemo = () => {
   const confirm = useConfirm()
   const night = useNight()
   const [reminded, setReminded] = useState(false)
@@ -112,5 +114,7 @@ const TodayPage = () => {
     </>
   )
 }
+
+const TodayPage = () => (isLive ? <TodayLive /> : <TodayDemo />)
 
 export default TodayPage

@@ -18,7 +18,17 @@ import com.hospitalManagement.demo.patients.Patient;
 import com.hospitalManagement.demo.patients.PatientDTO;
 import com.hospitalManagement.demo.patients.PatientService;
 import com.hospitalManagement.demo.patients.PatientRepository;
+import com.hospitalManagement.demo.admin.AdminDTO;
+import com.hospitalManagement.demo.admin.AdminRepository;
+import com.hospitalManagement.demo.admin.AdminService;
+import com.hospitalManagement.demo.appointment.Appointment;
+import com.hospitalManagement.demo.appointment.AppointmentRepository;
+import com.hospitalManagement.demo.appointment.AppointmentStatus;
+import com.hospitalManagement.demo.auth.StaffPinRepository;
+import com.hospitalManagement.demo.auth.StaffPinService;
 import com.hospitalManagement.demo.security.Role;
+import com.hospitalManagement.demo.visits.PatientAllergy;
+import com.hospitalManagement.demo.visits.PatientAllergyRepository;
 import com.hospitalManagement.demo.staff.StaffRepository;
 import com.hospitalManagement.demo.staff.StaffService;
 import com.hospitalManagement.demo.utils.EncryptService;
@@ -35,6 +45,9 @@ public class DevSeed implements CommandLineRunner {
 	static final String PASSWORD = "demo-1234";
 
 	static final String PATIENT_EMAIL = "chiamaka@demo.ilera.ng";
+
+	/** Every staff number below signs in on the staff app with this PIN. */
+	static final String STAFF_PIN = "246810";
 
 	private final DepartmentService departmentService;
 
@@ -54,10 +67,34 @@ public class DevSeed implements CommandLineRunner {
 
 	private final StaffRepository staffRepository;
 
+	private final AdminService adminService;
+
+	private final AdminRepository adminRepository;
+
+	private final StaffPinService staffPinService;
+
+	private final StaffPinRepository staffPinRepository;
+
+	private final AppointmentRepository appointmentRepository;
+
+	private final PatientAllergyRepository allergyRepository;
+
+	private final java.time.Clock clock;
+
 	public DevSeed(DepartmentService departmentService, DepartmentRepository departmentRepository,
 			DoctorService doctorService, DoctorRepository doctorRepository, PatientService patientService,
 			PatientRepository patientRepository, EncryptService encryptService, StaffService staffService,
-			StaffRepository staffRepository) {
+			StaffRepository staffRepository, AdminService adminService, AdminRepository adminRepository,
+			StaffPinService staffPinService, StaffPinRepository staffPinRepository,
+			AppointmentRepository appointmentRepository, PatientAllergyRepository allergyRepository,
+			java.time.Clock clock) {
+		this.adminService = adminService;
+		this.adminRepository = adminRepository;
+		this.staffPinService = staffPinService;
+		this.staffPinRepository = staffPinRepository;
+		this.appointmentRepository = appointmentRepository;
+		this.allergyRepository = allergyRepository;
+		this.clock = clock;
 		this.staffService = staffService;
 		this.staffRepository = staffRepository;
 		this.departmentService = departmentService;
@@ -161,7 +198,113 @@ public class DevSeed implements CommandLineRunner {
 			p.setEmergencyContactRelationship("Brother");
 			patientService.createPatient(p);
 		}
+		seedFloor();
+		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
+	}
+
+	/** Staff numbers the staff app's demo uses: Dr Okafor is ENU-0412, Nurse Funke ENU-0233. */
+	private static final java.util.Map<String, String> DOCTOR_NUMBERS = java.util.Map.of("adaeze.okafor", "ENU-0412",
+			"nnamdi.ude", "ENU-0415", "emeka.nwosu", "ENU-0401", "bola.adeyemi", "ENU-0402", "funmi.bello", "ENU-0420",
+			"ngozi.obi", "ENU-0430", "ibrahim.musa", "ENU-0440", "halima.yusuf", "ENU-0450");
+
+	private record SeedPatient(String first, String last, String email, LocalDate born, Patient.Gender gender) {
+	}
+
+	private static final List<SeedPatient> FLOOR_PATIENTS = List.of(
+			new SeedPatient("Bola", "Adeyemi", "bola.patient@demo.ilera.ng", LocalDate.of(1997, 3, 2), Patient.Gender.MALE),
+			new SeedPatient("Ibrahim", "Musa", "ibrahim.patient@demo.ilera.ng", LocalDate.of(1968, 8, 19),
+					Patient.Gender.MALE),
+			new SeedPatient("Femi", "Ojo", "femi.patient@demo.ilera.ng", LocalDate.of(1985, 11, 7), Patient.Gender.MALE),
+			new SeedPatient("Danjuma", "Audu", "danjuma.patient@demo.ilera.ng", LocalDate.of(1979, 1, 23),
+					Patient.Gender.MALE));
+
+	/** PINs for every staff member, an admin, a few patients and today's bookings. Safe to run again. */
+	private void seedFloor() throws Exception {
+		String adminEmail = "toyin.bello@demo.ilera.ng";
+		if (!adminRepository.existsByEmailHash(encryptService.hash(adminEmail))) {
+			AdminDTO a = new AdminDTO();
+			a.setFirstName("Toyin");
+			a.setLastName("Bello");
+			a.setEmail(adminEmail);
+			a.setPhoneNumber("08000003000");
+			a.setPassword(PASSWORD);
+			adminService.createAdmin(a);
+		}
+		pin("ENU-0101", Role.ADMIN, adminRepository.findByEmailHash(encryptService.hash(adminEmail)).orElseThrow().getId());
+		for (var e : DOCTOR_NUMBERS.entrySet()) {
+			doctorRepository.findByEmailHash(encryptService.hash(e.getKey() + "@demo.ilera.ng"))
+				.ifPresent(d -> pin(e.getValue(), Role.DOCTOR, d.getId()));
+		}
+		for (StaffService.NewStaff st : STAFF) {
+			staffRepository.findByEmailHashAndActiveTrue(encryptService.hash(st.email()))
+				.ifPresent(x -> pin(st.staffNumber(), st.role(), x.getId()));
+		}
+
+		for (SeedPatient sp : FLOOR_PATIENTS) {
+			if (!patientRepository.existsByEmailHash(patientService.hashEmail(sp.email()))) {
+				PatientDTO p = new PatientDTO();
+				p.setFirstName(sp.first());
+				p.setLastName(sp.last());
+				p.setEmail(sp.email());
+				p.setPassword(PASSWORD);
+				p.setPhoneNumber("08000004" + String.format("%03d", FLOOR_PATIENTS.indexOf(sp)));
+				p.setAddress("Demo Street, Enugu");
+				p.setDateOfBirth(sp.born());
+				p.setGender(sp.gender());
+				p.setEmergencyContactName("Next Of Kin");
+				p.setEmergencyContactPhone("08000004999");
+				p.setEmergencyContactRelationship("Family");
+				patientService.createPatient(p);
+			}
+		}
+		Patient bola = patientByEmail("bola.patient@demo.ilera.ng");
+		if (allergyRepository.findByPatientIdOrderByRecordedAt(bola.getId()).isEmpty()) {
+			PatientAllergy a = new PatientAllergy();
+			a.setPatientId(bola.getId());
+			a.setSubstance("Penicillin");
+			a.setReaction("Rash and swelling");
+			a.setRecordedBy(bola.getId());
+			a.setRecordedAt(java.time.OffsetDateTime.now(clock));
+			allergyRepository.save(a);
+		}
+
+		// Today's clinic, in Lagos time. Added once per day.
+		LocalDate today = LocalDate.now(clock);
+		var okafor = doctorRepository.findByEmailHash(encryptService.hash("adaeze.okafor@demo.ilera.ng")).orElseThrow();
+		var ude = doctorRepository.findByEmailHash(encryptService.hash("nnamdi.ude@demo.ilera.ng")).orElseThrow();
+		boolean seeded = appointmentRepository
+			.findByAppointmentDateAndStatusNotOrderByAppointmentTime(today, AppointmentStatus.CANCELLED)
+			.stream()
+			.anyMatch(a -> a.getDoctor().getId().equals(okafor.getId()));
+		if (!seeded) {
+			book(patientByEmail(PATIENT_EMAIL), okafor, today, "10:30", "Blood pressure follow-up");
+			book(bola, okafor, today, "11:00", "Cough for 2 weeks");
+			book(patientByEmail("femi.patient@demo.ilera.ng"), ude, today, "11:15", "Heart check");
+			book(patientByEmail("ibrahim.patient@demo.ilera.ng"), okafor, today, "11:30", "Diabetes and heart review");
+			book(patientByEmail("danjuma.patient@demo.ilera.ng"), ude, today, "11:45", "Chest pain review");
+		}
+	}
+
+	private void pin(String staffNumber, Role role, java.util.UUID accountId) {
+		if (!staffPinRepository.existsById(staffNumber)) {
+			staffPinService.setPin(staffNumber, role, accountId, STAFF_PIN);
+		}
+	}
+
+	private Patient patientByEmail(String email) {
+		return patientRepository.findByEmailHash(patientService.hashEmail(email)).orElseThrow();
+	}
+
+	private void book(Patient p, com.hospitalManagement.demo.doctors.Doctor d, LocalDate day, String time, String reason) {
+		Appointment a = new Appointment();
+		a.setPatient(p);
+		a.setDoctor(d);
+		a.setAppointmentDate(day);
+		a.setAppointmentTime(LocalTime.parse(time));
+		a.setReason(reason);
+		a.setStatus(AppointmentStatus.CONFIRMED);
+		appointmentRepository.save(a);
 	}
 
 }

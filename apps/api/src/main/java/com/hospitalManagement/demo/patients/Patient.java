@@ -27,7 +27,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public class Patient {
     public enum Gender {
-        MALE, FEMALE, OTHER
+        MALE, FEMALE, OTHER, UNKNOWN
     }
     
     @Id
@@ -41,49 +41,55 @@ public class Patient {
     @Column(nullable = false)
     private String lastName;
     
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String email;
 
     @JsonIgnore
-    @Column(nullable = false)
+    @Column()
     private String password;
 
-    @Column(nullable = false)
+    @Column
     private String phoneNumber;
 
-    @Column(nullable = false)
+    @Column()
     private String address;
 
-    @Column(nullable = false)
+    @Column()
     private LocalDate dateOfBirth;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Gender gender;
 
-    @Column(nullable = false)
+    @Column()
     private String emergencyContactName;
 
-    @Column(nullable = false)
+    @Column()
     private String emergencyContactPhone;
 
-    @Column(nullable = false)
+    @Column()
     private String emergencyContactRelationship;
 
    @Column(name = "created_at", nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDate createdAt ;
 
+    /** PT-00001 and so on. The database gives it out; it never changes. */
+    @org.hibernate.annotations.Generated(event = org.hibernate.generator.EventType.INSERT)
+    @Column(insertable = false, updatable = false)
+    private String hospitalNumber;
+
     @JsonIgnore
     @Column(nullable = false)
     private String iv;
 
     @JsonIgnore
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String emailHash;
 
-    public int getAge() {
-        return LocalDate.now().getYear() - dateOfBirth.getYear();
+    /** Age in whole years, or null when the birthday is not known (some walk-ins). */
+    public Integer getAge() {
+        return dateOfBirth == null ? null : java.time.Period.between(dateOfBirth, LocalDate.now()).getYears();
     }
 
 }
