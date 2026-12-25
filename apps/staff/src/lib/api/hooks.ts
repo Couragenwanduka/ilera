@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './http'
-import type { PayMethod, CheckKey, NewAdmission, NewSurgery, Urgency, NewOrder, NewPrescription, NewReading, WalkIn } from './types'
+import type { Handover, JobPriority, NewCall, NewVitals, VanState, PayMethod, CheckKey, NewAdmission, NewSurgery, Urgency, NewOrder, NewPrescription, NewReading, WalkIn } from './types'
 
 // Everything on the clinic floor shares one key, so any change refreshes every list.
 const FLOOR = ['floor'] as const
@@ -98,3 +98,26 @@ export const useMoney = (period: 'today' | 'month') => useQuery({ queryKey: [...
 export const usePrices = () => useQuery({ queryKey: [...BILLING, 'prices'], queryFn: api.prices, staleTime: 10 * 60_000 })
 export const usePayAtDesk = () =>
   useInvalidating(BILLING, ({ patientId, chargeIds, method }: { patientId: string; chargeIds: string[]; method: PayMethod }) => api.payAtDesk(patientId, chargeIds, method))
+
+// ---- Ambulances (polled: the control room and the van phone must stay current) ------------
+const AMB = ['ambulance'] as const
+
+export const useAmbulanceBoard = () => useQuery({ queryKey: [...AMB, 'board'], queryFn: api.ambulanceBoard, refetchInterval: 10_000 })
+export const useAmbulanceJob = (id: string | null) =>
+  useQuery({ queryKey: [...AMB, 'job', id], queryFn: () => api.ambulanceJob(id!), enabled: !!id, refetchInterval: 10_000 })
+export const useCrewMe = () => useQuery({ queryKey: [...AMB, 'crew'], queryFn: api.crewMe, refetchInterval: 10_000 })
+export const useNewCall = () => useInvalidating(AMB, (c: NewCall) => api.newCall(c))
+export const useTriageJob = () => useInvalidating(AMB, ({ id, priority }: { id: string; priority: JobPriority }) => api.triageJob(id, priority))
+export const useDispatchJob = () => useInvalidating(AMB, ({ id, ambulanceId }: { id: string; ambulanceId: string }) => api.dispatchJob(id, ambulanceId))
+export const useJobDestination = () => useInvalidating(AMB, ({ id, destination }: { id: string; destination: string }) => api.jobDestination(id, destination))
+export const useJobNote = () => useInvalidating(AMB, ({ id, text }: { id: string; text: string }) => api.jobNote(id, text))
+export const useStopJob = () =>
+  useInvalidating(AMB, ({ id, text, passOn }: { id: string; text: string; passOn: boolean }) => (passOn ? api.passOnJob(id, text) : api.cancelJob(id, text)))
+export const useAcceptHandover = () => useInvalidating(AMB, api.acceptHandover)
+export const useSetVanState = () => useInvalidating(AMB, ({ id, state, note }: { id: string; state: VanState; note?: string }) => api.setVanState(id, state, note))
+export const useCrewOnScene = () => useInvalidating(AMB, api.crewOnScene)
+export const useCrewLeaving = () => useInvalidating(AMB, api.crewLeaving)
+export const useCrewAction = () => useInvalidating(AMB, api.crewAction)
+export const useCrewVitals = () => useInvalidating(AMB, (v: NewVitals) => api.crewVitals(v))
+export const useCrewHandover = () => useInvalidating(AMB, (h: Handover) => api.crewHandover(h))
+export const useCrewVanReady = () => useInvalidating(AMB, api.crewVanReady)

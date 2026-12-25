@@ -55,11 +55,13 @@ pnpm dev
 The staff app has a live mode too. These screens then use the API; every other
 staff screen still shows demo data:
 
-- sign-in, the check-in desk, vitals, and the nurse's Ward and beds
+- sign-in, the check-in desk, vitals, the nurse's Ward and beds, and the
+  ambulance control room
+- the crew's van phone
 - the doctor's Today (prescribing, admitting, patients on the ward), Orders,
   Results, Admit, Discharge, Theatre and Book a surgery
 - the pharmacy's Prescriptions, Collection desk (with the patient's bill) and Stock
-- the admin's Beds (the bed manager gives beds) and Money
+- the admin's Beds (the bed manager gives beds), Money and Ambulances
 
 
 ```bash
@@ -81,6 +83,16 @@ home) → free (a nurse marks it clean). The database allows one open stay per
 patient and one patient per bed, and never two surgeries in a theatre at once.
 A surgery starts only when all six safety checks are ticked; emergencies skip
 the money, never the checks. Theatres run 08:00 to 18:00, Lagos time.
+
+Ambulances: the control-room nurse takes a call (or sees a request from the
+patient app), sets red, amber or green, and sends a free van. The crew phone
+moves the job on (with the patient, on the way in), logs what they do and the
+readings, and writes the handover from that log; a nurse or doctor at the door
+accepts it, and the van goes to be cleaned until the crew marks it ready. A van
+is on one job at a time, and a patient who asks twice gets the same job. No
+step asks for money or for "are you sure". ENU-0527 Chidi rides AMB-2 and
+ENU-0526 Ike rides AMB-1. In live mode the patient app's Ambulance screen asks
+for one and follows it.
 
 Billing: a line goes on the patient's bill when a visit is checked in, a test or
 medicine is ordered, or a surgery is booked; ward nights are added at
@@ -166,6 +178,11 @@ pnpm build:api    # API jar
   The Paystack flow is tested against a stand-in for Paystack, not the real
   service; try it with a test key before going live. The check-in desk does
   not take payment yet (the API allows it).
+- Ambulances: there is no map, travel time or route advice; the location is
+  the caller's words and, from the app, an optional phone pin. Planned trips,
+  ambulance fees, crew rotas, the call transcript and CPR coach, partners
+  (FRSC, police) and the family's "follow the ambulance" page are still demo
+  screens. The admin cannot yet move crew between vans (the dev seed sets it).
 - The discharge checklist ("medicines, follow-up,
   getting home") is a reminder on screen and is not saved. Ward observations,
   the nurse's theatre prep and the admin's body release are still demo screens.

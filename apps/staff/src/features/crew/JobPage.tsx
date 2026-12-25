@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import ClockRing from '../shared/ClockRing'
 import CrewMap from './CrewMap'
+import { isLive } from '../../lib/config'
+import CrewLive from './live/CrewLive'
 
 const STAGES = ['On the way', 'On scene', 'To the heart lab', 'Handover']
 const MIN = [29, 36, 48, 68]
@@ -15,7 +17,7 @@ const MIST: Array<[string, string, string]> = [
 const card = 'rounded-2xl bg-[#18233A] p-4'
 
 // Tunde's job on the AMB-2 phone, by stage. The demo lets you step through it.
-const JobPage = () => {
+const JobDemo = () => {
   const [t, setT] = useState(0)
   const [done, setDone] = useState<Record<string, string>>({ cpr: '14:25:30', shock: '14:26:10' })
   const [handed, setHanded] = useState(false)
@@ -67,5 +69,7 @@ const JobPage = () => {
     </>
   )
 }
+
+const JobPage = () => (isLive ? <CrewLive /> : <JobDemo />)
 
 export default JobPage

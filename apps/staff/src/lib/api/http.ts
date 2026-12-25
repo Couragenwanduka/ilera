@@ -1,5 +1,5 @@
 import { staffSession } from '../session'
-import { ApiError, type Bill, type Money, type PayMethod, type Prices, type Receipt, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
+import { ApiError, type AmbulanceBoard, type AmbulanceJob, type CrewView, type Handover, type JobPriority, type NewCall, type NewVitals, type Van, type VanState, type Bill, type Money, type PayMethod, type Prices, type Receipt, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
 
 // Talks to the Spring Boot API through the dev proxy (or nginx in Docker) at /api.
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -83,4 +83,22 @@ export const api = {
   payAtDesk: (patientId: string, chargeIds: string[], method: PayMethod) => post<Receipt>(`/billing/patients/${patientId}/desk-payments`, { chargeIds, method }),
   money: (period: 'today' | 'month') => request<Money>(`/billing/money?period=${period}`),
   prices: () => request<Prices>('/billing/prices'),
+  ambulanceBoard: () => request<AmbulanceBoard>('/ambulance/board'),
+  ambulanceJob: (id: string) => request<AmbulanceJob>(`/ambulance/jobs/${id}`),
+  newCall: (c: NewCall) => post<AmbulanceJob>('/ambulance/jobs', c),
+  triageJob: (id: string, priority: JobPriority) => post<AmbulanceJob>(`/ambulance/jobs/${id}/triage`, { priority }),
+  dispatchJob: (id: string, ambulanceId: string) => post<AmbulanceJob>(`/ambulance/jobs/${id}/dispatch`, { ambulanceId }),
+  jobDestination: (id: string, destination: string) => post<AmbulanceJob>(`/ambulance/jobs/${id}/destination`, { destination }),
+  jobNote: (id: string, text: string) => post<AmbulanceJob>(`/ambulance/jobs/${id}/notes`, { text }),
+  cancelJob: (id: string, text: string) => post<AmbulanceJob>(`/ambulance/jobs/${id}/cancel`, { text }),
+  passOnJob: (id: string, text: string) => post<AmbulanceJob>(`/ambulance/jobs/${id}/pass-on`, { text }),
+  acceptHandover: (id: string) => post<AmbulanceJob>(`/ambulance/jobs/${id}/accept`),
+  setVanState: (id: string, state: VanState, note?: string) => post<Van>(`/ambulance/vans/${id}/state`, { state, note }),
+  crewMe: () => request<CrewView>('/crew/me'),
+  crewOnScene: () => post<AmbulanceJob>('/crew/job/on-scene'),
+  crewLeaving: () => post<AmbulanceJob>('/crew/job/leaving'),
+  crewAction: (text: string) => post<AmbulanceJob>('/crew/job/actions', { text }),
+  crewVitals: (v: NewVitals) => post<AmbulanceJob>('/crew/job/vitals', v),
+  crewHandover: (h: Handover) => post<AmbulanceJob>('/crew/job/handover', h),
+  crewVanReady: () => post<Van>('/crew/van/ready'),
 }

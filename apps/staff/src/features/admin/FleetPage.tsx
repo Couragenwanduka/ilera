@@ -1,13 +1,15 @@
 import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { AiTag, Note, PageHead, Panel, Title } from '../../components/ui'
+import { isLive } from '../../lib/config'
+import FleetLive from './live/FleetLive'
 
 // Calls by area. A drawn sketch of Enugu, not a real map.
 const AREAS: Array<[string, number, number, number, number]> = [['Park', 120, 90, 21, 4], ['Ogui Rd', 270, 150, 17, 9], ['Zik Ave', 180, 220, 9, 3], ['Abakpa Rd', 420, 80, 12, 6], ['Expressway', 470, 230, 4, 1]]
 const VANS: Array<[string, string, string, 'ok' | 'fuel' | 'off']> = [['AMB-1', 'Out on a job · back about 14:40', 'Ike N. and Sade B.', 'ok'], ['AMB-2', 'Out · Tunde Adeyemi, red', 'Chidi Eze and Grace Obi', 'ok'], ['AMB-3', 'Cleaning · ready 14:22', 'Musa K. and Ifeoma A.', 'fuel'], ['AMB-4', 'In for service until 12 Jan', 'No crew', 'off']]
 const FEES: Array<[string, number]> = [['Emergency, first 10 km', 15000], ['Each km after', 800], ['Planned trip, from', 18000], ['Claimed from NEMSAS this month', 210000]]
 
-const FleetPage = () => {
+const FleetDemo = () => {
   const confirm = useConfirm()
   const [fri, setFri] = useState(false)
   const [park, setPark] = useState(false)
@@ -67,5 +69,7 @@ const FleetPage = () => {
     </>
   )
 }
+
+const FleetPage = () => (isLive ? <FleetLive /> : <FleetDemo />)
 
 export default FleetPage

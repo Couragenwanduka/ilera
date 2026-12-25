@@ -99,3 +99,16 @@ export const CHARGE_KIND: Record<import('./types').ChargeKind, string> = {
 export const PAY_METHOD: Record<import('./types').PayMethod, string> = {
   CASH: 'Cash', CARD_AT_DESK: 'Card at the desk', TRANSFER_AT_DESK: 'Transfer at the desk', PAYSTACK: 'Paystack (online)',
 }
+
+export const JOB_STATUS: Record<import('./types').JobStatus, string> = {
+  NEW: 'Waiting for a van', DISPATCHED: 'Van on the way', ON_SCENE: 'Crew with the patient', TRANSPORTING: 'Coming in',
+  AT_HOSPITAL: 'At the door', CLOSED: 'Handed over', CANCELLED: 'Cancelled', PASSED_ON: 'Passed on',
+}
+
+export const VAN_STATE: Record<import('./types').VanState, string> = {
+  AVAILABLE: 'Free', ON_JOB: 'On a job', CLEANING: 'Being cleaned', OFF_ROAD: 'Off the road',
+}
+
+/** Whole minutes from one instant to another (or to now). */
+export const minutesBetween = (from: string, to?: string | null) =>
+  Math.max(0, Math.floor(((to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime()) / 60_000))

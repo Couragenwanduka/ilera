@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import ClockRing from '../shared/ClockRing'
 import Moments from './Moments'
+import { isLive } from '../../lib/config'
+import DispatchLive from './live/DispatchLive'
 
 const MOMENTS: Array<[string, string]> = [['14:10', 'The call'], ['14:16', 'He collapses'], ['14:25', 'Crew there'], ['14:35', 'New hospital'], ['14:58', 'At the door']]
 const MIN = [20, 26, 35, 45, 68]
@@ -66,7 +68,7 @@ const Map = ({ t, sel, onPick }: { t: number; sel: JobKey; onPick: (k: JobKey) =
   )
 }
 
-const DispatchPage = () => {
+const DispatchDemo = () => {
   const [t, setT] = useState(0)
   const [sel, setSel] = useState<JobKey>('tunde')
   const j = JOBS[sel]
@@ -119,5 +121,7 @@ const DispatchPage = () => {
     </div>
   )
 }
+
+const DispatchPage = () => (isLive ? <DispatchLive /> : <DispatchDemo />)
 
 export default DispatchPage

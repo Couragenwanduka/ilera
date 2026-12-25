@@ -197,6 +197,8 @@ public class DevSeed implements CommandLineRunner {
 					"08000003005", PASSWORD),
 			new StaffService.NewStaff("ENU-0527", "Chidi", "Eze", Role.CREW, "Ambulance crew · AMB-2",
 					"chidi.eze@demo.ilera.ng", "08000003003", PASSWORD),
+			new StaffService.NewStaff("ENU-0526", "Ike", "Nwafor", Role.CREW, "Ambulance crew · AMB-1",
+					"ike.nwafor@demo.ilera.ng", "08000003006", PASSWORD),
 			new StaffService.NewStaff("ENU-0610", "Grace", "Obi", Role.LAB, "Lab", "grace.obi@demo.ilera.ng",
 					"08000003004", PASSWORD));
 
@@ -263,6 +265,7 @@ public class DevSeed implements CommandLineRunner {
 		seedPharmacy();
 		seedWardsAndTheatre();
 		seedBilling();
+		seedAmbulance();
 		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
@@ -643,6 +646,48 @@ public class DevSeed implements CommandLineRunner {
 			billing.payAtDesk(chiamaka.getId(), new com.hospitalManagement.demo.billing.BillingViews.DeskPayment(visits,
 					com.hospitalManagement.demo.billing.Payment.Method.CARD_AT_DESK), staffNumberAccount("ENU-0101"));
 		}
+	}
+
+	/**
+	 * Crew on two vans, one van out on a red job, an app request waiting for a nurse, one van
+	 * being cleaned and one off the road. Safe to run again.
+	 */
+	private void seedAmbulance() throws Exception {
+		Integer existing = jdbc.queryForObject("SELECT count(*) FROM ambulance_job", Integer.class);
+		if (existing != null && existing > 0) {
+			return;
+		}
+		java.util.function.Function<String, java.util.UUID> van = (sign) -> jdbc
+			.queryForObject("SELECT id FROM ambulance WHERE call_sign = ?", java.util.UUID.class, sign);
+		jdbc.update("INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?"
+				+ " ON CONFLICT DO NOTHING", van.apply("AMB-2"), "ENU-0527");
+		jdbc.update("INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?"
+				+ " ON CONFLICT DO NOTHING", van.apply("AMB-1"), "ENU-0526");
+		var now = java.time.OffsetDateTime.now(clock);
+		var funke = staffNumberAccount("ENU-0233");
+
+		java.util.UUID red = jdbc.queryForObject("""
+				INSERT INTO ambulance_job (source, priority, status, complaint, patient_description, caller_name, caller_phone,
+				    location_text, ambulance_id, taken_by, created_at, dispatched_at)
+				VALUES ('CALL', 'RED', 'DISPATCHED', 'Chest pain to the left arm, sweating', 'Man, about 70',
+				    'Bola, his daughter', '08000004411', 'Blue gate, opposite the filling station, Zik Avenue', ?, ?, ?, ?)
+				RETURNING id""", java.util.UUID.class, van.apply("AMB-2"), funke, now.minusMinutes(9), now.minusMinutes(6));
+		jdbc.update("UPDATE ambulance SET state = 'ON_JOB' WHERE call_sign = 'AMB-2'");
+		jdbc.update("INSERT INTO ambulance_job_event (job_id, at, by_staff, kind, text) VALUES (?, ?, ?, 'STATUS', ?),"
+				+ " (?, ?, ?, 'STATUS', ?), (?, ?, ?, 'NOTE', ?)", red, now.minusMinutes(9), funke, "Call taken · red", red,
+				now.minusMinutes(6), funke, "AMB-2 sent", red, now.minusMinutes(5), funke,
+				"Her brother is opening the gate. Red shirt.");
+
+		var femi = patientByEmail("femi.patient@demo.ilera.ng");
+		java.util.UUID app = jdbc.queryForObject("""
+				INSERT INTO ambulance_job (source, status, complaint, patient_id, caller_name, location_text, created_at)
+				VALUES ('APP', 'NEW', 'Fainted', ?, 'Femi Ojo', '4 Ogui Road, beside the pharmacy', ?) RETURNING id""",
+				java.util.UUID.class, femi.getId(), now.minusMinutes(2));
+		jdbc.update("INSERT INTO ambulance_job_event (job_id, at, kind, text) VALUES (?, ?, 'STATUS', 'Asked for in the app')",
+				app, now.minusMinutes(2));
+
+		jdbc.update("UPDATE ambulance SET state = 'CLEANING' WHERE call_sign = 'AMB-3'");
+		jdbc.update("UPDATE ambulance SET state = 'OFF_ROAD', note = 'Brakes being fixed, back tomorrow' WHERE call_sign = 'AMB-4'");
 	}
 
 	private Surgery surgery(Patient p, com.hospitalManagement.demo.doctors.Doctor surgeon, java.util.UUID theatreId,

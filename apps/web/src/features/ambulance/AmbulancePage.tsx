@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Screen from '../../components/Screen'
 import { HOSPITAL } from '../../lib/demo/world'
+import { API_MODE } from '../../lib/config'
+import AmbulanceLive from './live/AmbulanceLive'
 
 const WHAT = ['Chest pain', "Can't breathe", 'Bleeding', 'Fainted', 'Accident', 'Baby coming']
 
@@ -9,7 +11,7 @@ const chip = (on: boolean) => `rounded-xl px-3 text-sm font-semibold ${on ? 'bg-
 
 // Asking for an emergency ambulance. Location is shared only for this trip,
 // and nothing here ever asks for payment.
-const AmbulancePage = () => {
+const AmbulanceDemo = () => {
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [who, setWho] = useState('Me')
   const [what, setWhat] = useState<string | null>(null)
@@ -77,5 +79,7 @@ const AmbulancePage = () => {
     </Screen>
   )
 }
+
+const AmbulancePage = () => (API_MODE === 'live' ? <AmbulanceLive /> : <AmbulanceDemo />)
 
 export default AmbulancePage
