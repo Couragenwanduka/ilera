@@ -38,7 +38,7 @@ public class PatientSummaries {
 		return out;
 	}
 
-	Map<UUID, List<String>> allergyNames(Set<UUID> patientIds) {
+	public Map<UUID, List<String>> allergyNames(Set<UUID> patientIds) {
 		if (patientIds.isEmpty()) {
 			return Map.of();
 		}

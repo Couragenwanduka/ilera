@@ -1,5 +1,5 @@
 import { staffSession } from '../session'
-import { ApiError, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
+import { ApiError, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
 
 // Talks to the Spring Boot API through the dev proxy (or nginx in Docker) at /api.
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -52,4 +52,14 @@ export const api = {
   resultsToReview: () => request<ResultSummary[]>('/results/to-review'),
   result: (id: string) => request<LabResult>(`/results/${id}`),
   signResult: (id: string, patientMessage: string) => post<LabResult>(`/results/${id}/sign`, { patientMessage }),
+  medicines: () => request<Medicine[]>('/medicines'),
+  countMedicine: (id: string, inStock: number) => post<Medicine>(`/medicines/${id}/count`, { inStock }),
+  prescribe: (rx: NewPrescription) => post<Prescription>('/prescriptions', rx),
+  prescriptionsForVisit: (visitId: string) => request<Prescription[]>(`/prescriptions?visitId=${encodeURIComponent(visitId)}`),
+  cancelPrescription: (id: string) => post<Prescription>(`/prescriptions/${id}/cancel`),
+  pharmacyQueue: () => request<PharmacyQueue>('/pharmacy/queue'),
+  findPrescription: (reference: string) => request<Prescription>(`/pharmacy/find?reference=${encodeURIComponent(reference)}`),
+  startPrescription: (id: string) => post<Prescription>(`/prescriptions/${id}/start`),
+  readyPrescription: (id: string) => post<Prescription>(`/prescriptions/${id}/ready`),
+  collectPrescription: (id: string) => post<Prescription>(`/prescriptions/${id}/collect`),
 }

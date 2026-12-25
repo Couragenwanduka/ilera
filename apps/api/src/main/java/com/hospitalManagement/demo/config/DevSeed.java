@@ -30,6 +30,11 @@ import com.hospitalManagement.demo.lab.LabOrderRepository;
 import com.hospitalManagement.demo.lab.LabResult;
 import com.hospitalManagement.demo.lab.LabResultRepository;
 import com.hospitalManagement.demo.lab.LabResultValue;
+import com.hospitalManagement.demo.pharmacy.Medicine;
+import com.hospitalManagement.demo.pharmacy.MedicineRepository;
+import com.hospitalManagement.demo.pharmacy.Prescription;
+import com.hospitalManagement.demo.pharmacy.PrescriptionItem;
+import com.hospitalManagement.demo.pharmacy.PrescriptionRepository;
 import com.hospitalManagement.demo.auth.StaffPinService;
 import com.hospitalManagement.demo.security.Role;
 import com.hospitalManagement.demo.visits.PatientAllergy;
@@ -90,13 +95,20 @@ public class DevSeed implements CommandLineRunner {
 
 	private final LabResultRepository labResults;
 
+	private final MedicineRepository medicines;
+
+	private final PrescriptionRepository prescriptions;
+
 	public DevSeed(DepartmentService departmentService, DepartmentRepository departmentRepository,
 			DoctorService doctorService, DoctorRepository doctorRepository, PatientService patientService,
 			PatientRepository patientRepository, EncryptService encryptService, StaffService staffService,
 			StaffRepository staffRepository, AdminService adminService, AdminRepository adminRepository,
 			StaffPinService staffPinService, StaffPinRepository staffPinRepository,
 			AppointmentRepository appointmentRepository, PatientAllergyRepository allergyRepository,
-			java.time.Clock clock, LabOrderRepository labOrders, LabResultRepository labResults) {
+			java.time.Clock clock, LabOrderRepository labOrders, LabResultRepository labResults,
+			MedicineRepository medicines, PrescriptionRepository prescriptions) {
+		this.medicines = medicines;
+		this.prescriptions = prescriptions;
 		this.labOrders = labOrders;
 		this.labResults = labResults;
 		this.adminService = adminService;
@@ -148,6 +160,8 @@ public class DevSeed implements CommandLineRunner {
 					"08000003001", PASSWORD),
 			new StaffService.NewStaff("ENU-0318", "Sani", "Garba", Role.PHARMACIST, "Pharmacy",
 					"sani.garba@demo.ilera.ng", "08000003002", PASSWORD),
+			new StaffService.NewStaff("ENU-0321", "Ese", "Okon", Role.PHARMACIST, "Pharmacy", "ese.okon@demo.ilera.ng",
+					"08000003005", PASSWORD),
 			new StaffService.NewStaff("ENU-0527", "Chidi", "Eze", Role.CREW, "Ambulance crew · AMB-2",
 					"chidi.eze@demo.ilera.ng", "08000003003", PASSWORD),
 			new StaffService.NewStaff("ENU-0610", "Grace", "Obi", Role.LAB, "Lab", "grace.obi@demo.ilera.ng",
@@ -213,6 +227,7 @@ public class DevSeed implements CommandLineRunner {
 		}
 		seedFloor();
 		seedLab();
+		seedPharmacy();
 		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
@@ -407,6 +422,74 @@ public class DevSeed implements CommandLineRunner {
 			r.getValues().add(v);
 		}
 		labResults.save(r);
+	}
+
+	/** A pharmacy queue in every state: new, being prepared by Sani, and ready to collect. */
+	private void seedPharmacy() throws Exception {
+		Patient chiamaka = patientByEmail(PATIENT_EMAIL);
+		if (!prescriptions.findByPatientIdOrderByPrescribedAtDesc(chiamaka.getId()).isEmpty()) {
+			return;
+		}
+		var okafor = doctorRepository.findByEmailHash(encryptService.hash("adaeze.okafor@demo.ilera.ng")).orElseThrow();
+		var sani = staffRepository.findByEmailHashAndActiveTrue(encryptService.hash("sani.garba@demo.ilera.ng"))
+			.orElseThrow()
+			.getId();
+		var ese = staffRepository.findByEmailHashAndActiveTrue(encryptService.hash("ese.okon@demo.ilera.ng"))
+			.orElseThrow()
+			.getId();
+		var now = java.time.OffsetDateTime.now(clock);
+		java.util.Map<String, Medicine> byLabel = new java.util.HashMap<>();
+		medicines.findAll().forEach((m) -> byLabel.put(m.label(), m));
+
+		Prescription a = rx(patientByEmail("femi.patient@demo.ilera.ng"), okafor, now.minusMinutes(20),
+				Prescription.Status.NEW);
+		item(a, byLabel.get("Paracetamol 1 g"), "Take 1 tablet up to 4 times a day for pain. No more than 4 in a day.", 16);
+		prescriptions.save(a);
+
+		Prescription b = rx(patientByEmail("ibrahim.patient@demo.ilera.ng"), okafor, now.minusMinutes(40),
+				Prescription.Status.PREPARING);
+		b.setPreparedBy(sani);
+		b.setPreparingAt(now.minusMinutes(10));
+		item(b, byLabel.get("Metformin 500 mg"), "Take 1 tablet twice a day, with food.", 60);
+		prescriptions.save(b);
+
+		Prescription c = rx(chiamaka, okafor, now.minusHours(2), Prescription.Status.READY);
+		c.setPreparedBy(sani);
+		c.setPreparingAt(now.minusMinutes(100));
+		c.setCheckedBy(ese);
+		c.setReadyAt(now.minusMinutes(90));
+		item(c, byLabel.get("Amlodipine 10 mg"), "Take 1 tablet every morning. For blood pressure.", 30);
+		item(c, byLabel.get("Atorvastatin 20 mg"), "Take 1 tablet every night.", 30);
+		prescriptions.save(c);
+
+		Prescription d = rx(patientByEmail("danjuma.patient@demo.ilera.ng"), okafor, now.minusDays(5),
+				Prescription.Status.READY);
+		d.setPreparedBy(ese);
+		d.setPreparingAt(now.minusDays(5).plusMinutes(20));
+		d.setCheckedBy(sani);
+		d.setReadyAt(now.minusDays(5).plusMinutes(40));
+		item(d, byLabel.get("Metformin 500 mg"), "Take 1 tablet twice a day, with food.", 60);
+		prescriptions.save(d);
+	}
+
+	private static Prescription rx(Patient p, com.hospitalManagement.demo.doctors.Doctor doctor,
+			java.time.OffsetDateTime at, Prescription.Status status) {
+		Prescription rx = new Prescription();
+		rx.setPatient(p);
+		rx.setPrescribedBy(doctor);
+		rx.setPrescribedAt(at);
+		rx.setStatus(status);
+		return rx;
+	}
+
+	private static void item(Prescription rx, Medicine m, String directions, int quantity) {
+		PrescriptionItem i = new PrescriptionItem();
+		i.setPrescription(rx);
+		i.setPosition(rx.getItems().size() + 1);
+		i.setMedicine(m);
+		i.setDirections(directions);
+		i.setQuantity(quantity);
+		rx.getItems().add(i);
 	}
 
 }

@@ -105,3 +105,17 @@ export type LabResult = {
   worstFlag: Flag; signedAt: string | null; signedBy: string | null; patientMessage: string | null
 }
 export type NewOrder = { patientId: string; visitId?: string; tests: string[]; priority: 'ROUTINE' | 'URGENT'; note?: string }
+
+// ---- Pharmacy --------------------------------------------------------------------------
+
+export type Medicine = { id: string; name: string; strength: string; form: string; shelf: string; inStock: number; reorderLevel: number; low: boolean }
+export type RxStatus = 'NEW' | 'PREPARING' | 'READY' | 'COLLECTED' | 'CANCELLED'
+export type RxItem = { medicine: string; form: string; shelf: string; directions: string; quantity: number }
+export type Prescription = {
+  id: string; reference: string; patient: PatientSummary; dateOfBirth: string | null; visitId: string | null
+  prescribedBy: string; prescribedAt: string; status: RxStatus; items: RxItem[]
+  preparedBy: string | null; preparingAt: string | null; checkedBy: string | null; readyAt: string | null
+  handedBy: string | null; collectedAt: string | null
+}
+export type PharmacyQueue = { fresh: Prescription[]; preparing: Prescription[]; ready: Prescription[] }
+export type NewPrescription = { patientId: string; visitId?: string; items: Array<{ medicineId: string; directions: string; quantity: number }> }

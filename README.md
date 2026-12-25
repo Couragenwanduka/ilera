@@ -52,9 +52,10 @@ pnpm dev:api                                 # API with the dev profile
 pnpm dev
 ```
 
-The staff app has a live mode too. Sign-in, the check-in desk, vitals, and the
-doctor's Today, Orders and Results screens then use the API; every other staff
-screen still shows demo data:
+The staff app has a live mode too. Sign-in, the check-in desk, vitals, the
+doctor's Today (with prescribing), Orders and Results screens, and the
+pharmacy's Prescriptions, Collection desk and Stock screens then use the API;
+every other staff screen still shows demo data:
 
 ```bash
 cp apps/staff/.env.example apps/staff/.env   # set VITE_API_MODE=live
@@ -69,6 +70,12 @@ Dr Okafor, ENU-0233 Nurse Funke and the rest) the same PIN; it is in
 gives Dr Okafor three lab results to review (with earlier readings, so the
 trends show). ENU-0610 is Grace Obi in the lab: she reports results through the
 API (`POST /api/orders/{id}/result`), since the staff app has no lab screen yet.
+
+ENU-0318 Sani and ENU-0321 Ese are pharmacists. The pharmacist who prepares a
+prescription cannot also mark it ready: a second one checks it. Stock comes off
+the count when it is marked ready, and every change is kept in `stock_movement`.
+A doctor cannot prescribe a medicine that matches one of the patient's recorded
+allergies (by name, or by its group, such as penicillin).
 
 Lab results carry the range and flag the lab reports; the app does not hold
 its own reference ranges. A patient sees a result only after the doctor who
@@ -124,6 +131,13 @@ pnpm build:api    # API jar
   computer is not slowed down yet; that needs a rate limit by address.
 - In live mode the staff app's side menu counts (Emergency 2, Messages 1 …)
   are still demo numbers.
+- The medicine list and allergy groups in `V5__pharmacy.sql` are development
+  data. A pharmacist must review them before real use. The allergy check only
+  catches allergies that are written down, and there are no dose or
+  drug-interaction checks yet.
+- Payment at the collection window waits for billing; the pharmacy's Safety
+  checks, Restock and Expiry screens are still demo screens, and the patient app
+  does not show prescriptions yet.
 - There is no lab bench screen yet, and the patient app does not show
   results yet (the API has `GET /api/patients/{id}/results`).
 - Behind nginx the audit log records nginx's address, not the computer's.

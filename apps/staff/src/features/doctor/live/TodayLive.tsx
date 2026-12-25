@@ -2,6 +2,7 @@ import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { Avatar, Panel, Pill, Title } from '../../../components/ui'
 import { btn } from '../../../components/styles'
 import { Link } from 'react-router'
+import PrescribeCard from './PrescribeCard'
 import { initials, lagosTime, patientLine, useDoctorDay, useFinishVisit, useResultsToReview, useStartVisit, type Reading } from '../../../lib/api'
 import { useNight } from '../../../lib/night'
 import { dayLabel } from '../../../lib/time'
@@ -76,6 +77,7 @@ const TodayLive = () => {
                     <p className="sub text-[13px]">Vitals{now.vitals.recordedBy ? ` by ${now.vitals.recordedBy}` : ''} at {lagosTime(now.vitals.recordedAt)}{now.vitals.sent ? '' : ' · draft, not sent yet'}</p>
                   </>
                 ) : <p className="sub text-sm">No vitals yet for this visit.</p>}
+                <PrescribeCard visitId={now.id} patient={now.patient} />
                 <button type="button" className={btn.primary} disabled={finish.isPending}
                   onClick={async () => { if (await confirm({ title: `Finish the visit with ${now.patient.name}?`, body: 'They leave your list. The booking is marked as seen.', yes: 'Finish visit' })) finish.mutate(now.id) }}>
                   {finish.isPending ? 'Finishing…' : 'Finish visit'}

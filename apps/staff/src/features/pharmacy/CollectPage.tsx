@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { naira, useConfirm } from '@ilera/ui'
 import { btn, inputCls } from '../../components/styles'
 import { Avatar, Note, PageHead, Panel, Pill, Title } from '../../components/ui'
+import { isLive } from '../../lib/config'
+import CollectLive from './live/CollectLive'
 
 type Pick = { id: string; pro: 'her' | 'him'; name: string; ini: string; rx: string; dob: string; pay: { ok: boolean; text: string }; items: Array<[string, string, string]>; lines: string[]; lang: string; flag?: string }
 const PICKS: Pick[] = [
@@ -20,7 +22,7 @@ const PICKS: Pick[] = [
 ]
 
 // The window: scan the pickup code, check who it is, explain, hand over.
-const CollectPage = () => {
+const CollectDemo = () => {
   const confirm = useConfirm()
   const [sel, setSel] = useState('chiamaka')
   const [lang, setLang] = useState<'en' | 'local'>('en')
@@ -92,5 +94,7 @@ const CollectPage = () => {
     </>
   )
 }
+
+const CollectPage = () => (isLive ? <CollectLive /> : <CollectDemo />)
 
 export default CollectPage

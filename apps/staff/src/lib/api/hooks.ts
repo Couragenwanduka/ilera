@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './http'
-import type { NewOrder, NewReading, WalkIn } from './types'
+import type { NewOrder, NewPrescription, NewReading, WalkIn } from './types'
 
 // Everything on the clinic floor shares one key, so any change refreshes every list.
 const FLOOR = ['floor'] as const
@@ -40,3 +40,22 @@ const useLabMutation = <A, R>(fn: (a: A) => Promise<R>) => {
 export const usePlaceOrder = () => useLabMutation((o: NewOrder) => api.placeOrder(o))
 export const useCancelOrder = () => useLabMutation(api.cancelOrder)
 export const useSignResult = () => useLabMutation(({ id, message }: { id: string; message: string }) => api.signResult(id, message))
+
+// ---- Pharmacy ----------------------------------------------------------------------------
+const RX = ['rx'] as const
+
+export const useMedicines = () => useQuery({ queryKey: [...RX, 'medicines'], queryFn: api.medicines })
+export const usePharmacyQueue = () => useQuery({ queryKey: [...RX, 'queue'], queryFn: api.pharmacyQueue })
+export const useVisitPrescriptions = (visitId: string | null) =>
+  useQuery({ queryKey: [...RX, 'visit', visitId], queryFn: () => api.prescriptionsForVisit(visitId!), enabled: !!visitId })
+
+const useRxMutation = <A, R>(fn: (a: A) => Promise<R>) => {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: RX }) })
+}
+export const usePrescribe = () => useRxMutation((rx: NewPrescription) => api.prescribe(rx))
+export const useCancelPrescription = () => useRxMutation(api.cancelPrescription)
+export const useStartPrescription = () => useRxMutation(api.startPrescription)
+export const useReadyPrescription = () => useRxMutation(api.readyPrescription)
+export const useCollectPrescription = () => useRxMutation(api.collectPrescription)
+export const useCountMedicine = () => useRxMutation(({ id, inStock }: { id: string; inStock: number }) => api.countMedicine(id, inStock))

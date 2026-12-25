@@ -4,6 +4,8 @@ import { Link } from 'react-router'
 import { btn } from '../../components/styles'
 import { Note, PageHead, Panel, Pill, Title } from '../../components/ui'
 import { dayLabel } from '../../lib/time'
+import { isLive } from '../../lib/config'
+import QueueLive from './live/QueueLive'
 
 type Rx = { id: string; rx: string; name: string; from: string; tag: string; tone: 'kola' | 'safe' | 'muted'; who: string; steps: string[]; labels: Array<{ drug: string; how: string; qty: string; note?: string }> }
 const NEW: Rx[] = [
@@ -24,7 +26,7 @@ const PREPARING = [['Emeka Nwosu', 'RX-3384 · Ward 2 · started 11:10'], ['Ibra
 const READY = [['Chiamaka Eze', 'RX-3381'], ['Rukayat Sule', 'RX-3395'], ['Tunde Bakare', 'not paid'], ['Ngozi Obi', 'RX-3351'], ['Danjuma Audu', 'waiting 5 days']]
 type Tab = 'new' | 'preparing' | 'ready'
 
-const QueuePage = () => {
+const QueueDemo = () => {
   const confirm = useConfirm()
   const [tab, setTab] = useState<Tab>('new')
   const [sel, setSel] = useState('chiamaka')
@@ -94,5 +96,7 @@ const QueuePage = () => {
     </>
   )
 }
+
+const QueuePage = () => (isLive ? <QueueLive /> : <QueueDemo />)
 
 export default QueuePage

@@ -1,4 +1,4 @@
-import { ApiError, type ApiRole, type Flag, type OrderStatus, type PatientSummary, type StaffLoginResponse } from './types'
+import { ApiError, type ApiRole, type Flag, type OrderStatus, type PatientSummary, type RxStatus, type StaffLoginResponse } from './types'
 import type { Role, Staff } from '../session'
 
 const ROLE: Partial<Record<ApiRole, Role>> = {
@@ -55,3 +55,20 @@ export const ORDER_STATUS: Record<OrderStatus, { text: string; tone: Tone }> = {
   SIGNED: { text: '✓ Signed', tone: 'safe' },
   CANCELLED: { text: 'Cancelled', tone: 'muted' },
 }
+
+export const RX_STATUS: Record<RxStatus, { text: string; tone: Tone }> = {
+  NEW: { text: 'Sent to the pharmacy', tone: 'muted' },
+  PREPARING: { text: 'Being prepared', tone: 'indigo' },
+  READY: { text: 'Ready to collect', tone: 'safe' },
+  COLLECTED: { text: '✓ Collected', tone: 'safe' },
+  CANCELLED: { text: 'Cancelled', tone: 'muted' },
+}
+
+/** Whole days since, in Lagos. 0 for today. */
+export const daysSince = (iso: string) => {
+  const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(d)
+  return Math.round((Date.parse(day(new Date())) - Date.parse(day(new Date(iso)))) / 86_400_000)
+}
+
+/** "1991-04-03" → "03 · 04 · 1991", as the window reads it back. */
+export const birthDate = (iso: string) => iso.split('-').reverse().join(' · ')

@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 import { btn } from '../../components/styles'
 import { PageHead, Panel, Pill } from '../../components/ui'
+import { isLive } from '../../lib/config'
+import StockLive from './live/StockLive'
 
 // Level bars are drawn against the reorder line, so "low" reads at a glance.
 const ROWS: Array<{ name: string; form: string; shelf: string; n: number; line: number }> = [
@@ -15,7 +17,7 @@ const ROWS: Array<{ name: string; form: string; shelf: string; n: number; line: 
 ]
 const STATS: Array<[string, string]> = [['214', 'medicines on the shelves'], ['3', 'below reorder line'], ['0', 'run out this month'], ['4 °C', 'fridge, checked 10:00']]
 
-const StockPage = () => (
+const StockDemo = () => (
   <>
     <PageHead kicker={<>Counted this morning at <span className="font-mono">08:10</span></>} title="Stock" right={<Link to="/pharmacy/restock" className={btn.primary}>Reorder the low ones</Link>} />
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -50,5 +52,7 @@ const StockPage = () => (
     </Panel>
   </>
 )
+
+const StockPage = () => (isLive ? <StockLive /> : <StockDemo />)
 
 export default StockPage
