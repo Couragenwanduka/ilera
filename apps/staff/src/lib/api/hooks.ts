@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './http'
-import type { CheckKey, NewAdmission, NewSurgery, Urgency, NewOrder, NewPrescription, NewReading, WalkIn } from './types'
+import type { PayMethod, CheckKey, NewAdmission, NewSurgery, Urgency, NewOrder, NewPrescription, NewReading, WalkIn } from './types'
 
 // Everything on the clinic floor shares one key, so any change refreshes every list.
 const FLOOR = ['floor'] as const
@@ -88,3 +88,13 @@ export const useTickCheck = () => useInvalidating(THEATRE, ({ id, key, done }: {
 export const useStartSurgery = () => useInvalidating(THEATRE, api.startSurgery)
 export const useFinishSurgery = () => useInvalidating(THEATRE, api.finishSurgery)
 export const useCancelSurgery = () => useInvalidating(THEATRE, api.cancelSurgery)
+
+// ---- Billing ------------------------------------------------------------------------------
+const BILLING = ['billing'] as const
+
+export const useBill = (patientId: string | null | undefined) =>
+  useQuery({ queryKey: [...BILLING, 'bill', patientId], queryFn: () => api.bill(patientId!), enabled: !!patientId })
+export const useMoney = (period: 'today' | 'month') => useQuery({ queryKey: [...BILLING, 'money', period], queryFn: () => api.money(period) })
+export const usePrices = () => useQuery({ queryKey: [...BILLING, 'prices'], queryFn: api.prices, staleTime: 10 * 60_000 })
+export const usePayAtDesk = () =>
+  useInvalidating(BILLING, ({ patientId, chargeIds, method }: { patientId: string; chargeIds: string[]; method: PayMethod }) => api.payAtDesk(patientId, chargeIds, method))

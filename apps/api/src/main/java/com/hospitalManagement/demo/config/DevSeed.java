@@ -1,5 +1,6 @@
 package com.hospitalManagement.demo.config;
 
+import com.hospitalManagement.demo.billing.Charge;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -119,6 +120,8 @@ public class DevSeed implements CommandLineRunner {
 
 	private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+	private final com.hospitalManagement.demo.billing.BillingService billing;
+
 	public DevSeed(DepartmentService departmentService, DepartmentRepository departmentRepository,
 			DoctorService doctorService, DoctorRepository doctorRepository, PatientService patientService,
 			PatientRepository patientRepository, EncryptService encryptService, StaffService staffService,
@@ -128,7 +131,9 @@ public class DevSeed implements CommandLineRunner {
 			java.time.Clock clock, LabOrderRepository labOrders, LabResultRepository labResults,
 			MedicineRepository medicines, PrescriptionRepository prescriptions, WardRepository wards,
 			BedRepository beds, AdmissionRepository admissions, TheatreRepository theatres,
-			SurgeryRepository surgeries, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+			SurgeryRepository surgeries, org.springframework.jdbc.core.JdbcTemplate jdbc,
+			com.hospitalManagement.demo.billing.BillingService billing) {
+		this.billing = billing;
 		this.wards = wards;
 		this.beds = beds;
 		this.admissions = admissions;
@@ -257,6 +262,7 @@ public class DevSeed implements CommandLineRunner {
 		seedLab();
 		seedPharmacy();
 		seedWardsAndTheatre();
+		seedBilling();
 		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
@@ -585,6 +591,57 @@ public class DevSeed implements CommandLineRunner {
 			if (c != Surgery.Check.ANAESTHETIST) {
 				tick(later, c, okafor.getId(), now.minusHours(1));
 			}
+		}
+	}
+
+	/**
+	 * Puts everything the seed made on the bills, as the services do for new records, and pays
+	 * Chiamaka's clinic visit at the desk so her app has a receipt. Safe to run again.
+	 */
+	private void seedBilling() throws Exception {
+		Integer existing = jdbc.queryForObject("SELECT count(*) FROM charge", Integer.class);
+		if (existing != null && existing > 0) {
+			return;
+		}
+		jdbc.query("SELECT patient_id, id FROM visit", rs -> {
+			billing.charge(rs.getObject(1, java.util.UUID.class), Charge.Kind.VISIT, "CLINIC", "Clinic visit", 1, "VISIT",
+					rs.getObject(2, java.util.UUID.class));
+		});
+		jdbc.query("SELECT o.patient_id, o.id, o.test_code, t.name FROM lab_order o JOIN lab_test t ON t.code = o.test_code"
+				+ " WHERE o.status <> 'CANCELLED'", rs -> {
+					billing.charge(rs.getObject(1, java.util.UUID.class), Charge.Kind.LAB, rs.getString(3), rs.getString(4), 1,
+							"LAB_ORDER", rs.getObject(2, java.util.UUID.class));
+				});
+		jdbc.query("SELECT p.patient_id, i.id, m.id, m.name, m.strength, i.quantity FROM prescription_item i"
+				+ " JOIN prescription p ON p.id = i.prescription_id JOIN medicine m ON m.id = i.medicine_id"
+				+ " WHERE p.status <> 'CANCELLED'", rs -> {
+					billing.charge(rs.getObject(1, java.util.UUID.class), Charge.Kind.MEDICINE, rs.getString(3),
+							rs.getString(4) + " " + rs.getString(5) + " × " + rs.getInt(6), rs.getInt(6), "RX_ITEM",
+							rs.getObject(2, java.util.UUID.class));
+				});
+		jdbc.query("SELECT patient_id, id, procedure, extract(epoch FROM ends_at - starts_at)::int / 60 FROM surgery"
+				+ " WHERE status <> 'CANCELLED'", rs -> {
+					int hours = (rs.getInt(4) + 59) / 60;
+					billing.charge(rs.getObject(1, java.util.UUID.class), Charge.Kind.THEATRE_HOUR, "STANDARD",
+							rs.getString(3) + ", theatre time (" + hours + (hours == 1 ? " hour)" : " hours)"), hours,
+							"SURGERY", rs.getObject(2, java.util.UUID.class));
+				});
+		// Date each line from when it was ordered, not from when the seed ran.
+		jdbc.update("UPDATE charge c SET created_at = v.arrived_at FROM visit v WHERE c.source_type = 'VISIT' AND v.id = c.source_id");
+		jdbc.update("UPDATE charge c SET created_at = o.ordered_at FROM lab_order o WHERE c.source_type = 'LAB_ORDER' AND o.id = c.source_id");
+		jdbc.update("UPDATE charge c SET created_at = p.prescribed_at FROM prescription_item i JOIN prescription p"
+				+ " ON p.id = i.prescription_id WHERE c.source_type = 'RX_ITEM' AND i.id = c.source_id");
+		jdbc.update("UPDATE charge c SET created_at = s.booked_at FROM surgery s WHERE c.source_type = 'SURGERY' AND s.id = c.source_id");
+		Patient chiamaka = patientByEmail(PATIENT_EMAIL);
+		var visits = billing.bill(chiamaka.getId())
+			.due()
+			.stream()
+			.filter((l) -> l.kind() == Charge.Kind.VISIT)
+			.map(com.hospitalManagement.demo.billing.BillingViews.Line::id)
+			.toList();
+		if (!visits.isEmpty()) {
+			billing.payAtDesk(chiamaka.getId(), new com.hospitalManagement.demo.billing.BillingViews.DeskPayment(visits,
+					com.hospitalManagement.demo.billing.Payment.Method.CARD_AT_DESK), staffNumberAccount("ENU-0101"));
 		}
 	}
 

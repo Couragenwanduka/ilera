@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Note, Option, PageHead, Panel, Title } from '../../../components/ui'
 import { btn, inputCls } from '../../../components/styles'
-import { lagosTime, lagosWeekday, useBookSurgery, useTheatreSlots, type Urgency } from '../../../lib/api'
+import { lagosTime, lagosWeekday, useBookSurgery, useTheatreSlots, usePrices, kobo, type Urgency } from '../../../lib/api'
 import PatientPicker from './PatientPicker'
 import { usePickedPatient } from './usePickedPatient'
 
@@ -22,6 +22,7 @@ const BookSurgeryLive = () => {
   const [urgency, setUrgency] = useState<Urgency>('WEEK')
   const [slot, setSlot] = useState(0)
   const slots = useTheatreSlots(minutes, urgency)
+  const prices = usePrices()
   const book = useBookSurgery()
   const chosen = slots.data?.[slot]
   const first = patient?.name.split(' ')[0]
@@ -74,6 +75,7 @@ const BookSurgeryLive = () => {
               </button>
             ))}
           </div>
+          {prices.data && <p className="sub text-[13px]">Theatre time goes on {first ? `${first}'s` : 'the'} bill when booked: {kobo(prices.data.theatreHour * Math.ceil(minutes / 60))} ({Math.ceil(minutes / 60)} × {kobo(prices.data.theatreHour)} an hour). The bill never holds a surgery.</p>}
           {urgency === 'TODAY' && <Note tone="safe">Today means life at risk: the surgery goes ahead and the money is sorted after.</Note>}
           {book.isError && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{book.error.message}</p>}
           <button type="button" className={btn.primary} disabled={!patient || !procedure.trim() || !chosen || book.isPending}

@@ -1,5 +1,7 @@
 package com.hospitalManagement.demo.lab;
 
+import com.hospitalManagement.demo.billing.BillingService;
+import com.hospitalManagement.demo.billing.Charge;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -55,11 +57,13 @@ public class LabService {
 
 	private final JdbcTemplate jdbc;
 
+	private final BillingService billing;
+
 	private final Clock clock;
 
 	public LabService(LabOrderRepository orders, LabResultRepository results, PatientRepository patients,
 			DoctorRepository doctors, PatientSummaries summaries, StaffNames staffNames, JdbcTemplate jdbc,
-			Clock clock) {
+			BillingService billing, Clock clock) {
 		this.orders = orders;
 		this.results = results;
 		this.patients = patients;
@@ -67,6 +71,7 @@ public class LabService {
 		this.summaries = summaries;
 		this.staffNames = staffNames;
 		this.jdbc = jdbc;
+		this.billing = billing;
 		this.clock = clock;
 	}
 
@@ -120,6 +125,7 @@ public class LabService {
 			o.setOrderedBy(doctors.getReferenceById(doctorId));
 			o.setOrderedAt(now);
 			saved.add(orders.saveAndFlush(o));
+			billing.charge(p.getId(), Charge.Kind.LAB, code, tests.get(code).name(), 1, "LAB_ORDER", o.getId());
 		}
 		return views(saved);
 	}
@@ -151,6 +157,7 @@ public class LabService {
 		}
 		o.setStatus(LabOrder.Status.CANCELLED);
 		o.setCancelledAt(OffsetDateTime.now(clock));
+		billing.voidFor("LAB_ORDER", o.getId());
 		return views(List.of(o)).get(0);
 	}
 

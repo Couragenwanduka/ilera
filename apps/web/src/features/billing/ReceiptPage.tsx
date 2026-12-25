@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { API_MODE } from '../../lib/config'
+import ReceiptLive from './live/ReceiptLive'
 import { useParams } from 'react-router'
 import { Logo, naira } from '@ilera/ui'
 import Screen from '../../components/Screen'
@@ -12,7 +14,7 @@ const Line = ({ name, amount, strong = false }: { name: string; amount: string; 
   </div>
 )
 
-const ReceiptPage = () => {
+const ReceiptDemo = () => {
   const { id } = useParams()
   const me = useSession()!.me
   const [saved, setSaved] = useState(false)
@@ -62,5 +64,7 @@ const ReceiptPage = () => {
     </Screen>
   )
 }
+
+const ReceiptPage = () => (API_MODE === 'live' ? <ReceiptLive /> : <ReceiptDemo />)
 
 export default ReceiptPage

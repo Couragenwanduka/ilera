@@ -59,3 +59,7 @@ export const daysFromNow = (iso: string, today = lagosToday()): string => {
   if (n === 1) return 'tomorrow'
   return `in ${n} days`
 }
+
+/** "12 Jan, 10:30" in Lagos time, from an instant like "2027-01-12T09:30:00Z". */
+export const lagosDayTime = (instant: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(instant))

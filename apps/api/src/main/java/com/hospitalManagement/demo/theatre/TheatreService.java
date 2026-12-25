@@ -1,5 +1,7 @@
 package com.hospitalManagement.demo.theatre;
 
+import com.hospitalManagement.demo.billing.BillingService;
+import com.hospitalManagement.demo.billing.Charge;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -58,11 +60,13 @@ public class TheatreService {
 
 	private final JdbcTemplate jdbc;
 
+	private final BillingService billing;
+
 	private final Clock clock;
 
 	public TheatreService(SurgeryRepository surgeries, TheatreRepository theatres, PatientRepository patients,
 			DoctorRepository doctors, PatientSummaries summaries, StaffNames staffNames, JdbcTemplate jdbc,
-			Clock clock) {
+			BillingService billing, Clock clock) {
 		this.surgeries = surgeries;
 		this.theatres = theatres;
 		this.patients = patients;
@@ -70,6 +74,7 @@ public class TheatreService {
 		this.summaries = summaries;
 		this.staffNames = staffNames;
 		this.jdbc = jdbc;
+		this.billing = billing;
 		this.clock = clock;
 	}
 
@@ -168,6 +173,11 @@ public class TheatreService {
 			// Someone booked the same time a moment ago; the database refused the overlap.
 			throw new ResponseStatusException(HttpStatus.CONFLICT, room.getName() + " was just booked at that time. Choose another.");
 		}
+		// Theatre time is charged by the started hour.
+		int hours = (in.minutes() + 59) / 60;
+		billing.charge(p.getId(), Charge.Kind.THEATRE_HOUR, "STANDARD",
+				s.getProcedure() + ", theatre time (" + hours + (hours == 1 ? " hour)" : " hours)"), hours, "SURGERY",
+				s.getId());
 		return views(List.of(s)).get(0);
 	}
 
@@ -243,6 +253,7 @@ public class TheatreService {
 		}
 		s.setStatus(Surgery.Status.CANCELLED);
 		s.setCancelledAt(OffsetDateTime.now(clock));
+		billing.voidFor("SURGERY", s.getId());
 		return views(List.of(s)).get(0);
 	}
 

@@ -1,3 +1,4 @@
+import { naira } from '@ilera/ui'
 import { ApiError, type ApiRole, type Flag, type OrderStatus, type PatientSummary, type RxStatus, type CheckKey, type StaffLoginResponse } from './types'
 import type { Role, Staff } from '../session'
 
@@ -86,4 +87,15 @@ export const lagosWeekday = (iso: string) =>
 export const lagosHour = (iso: string) => {
   const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso)).split(':').map(Number)
   return h + m / 60
+}
+
+/** Money from the API is in kobo. */
+export const kobo = (k: number) => naira(k / 100)
+
+export const CHARGE_KIND: Record<import('./types').ChargeKind, string> = {
+  VISIT: 'Clinic visits', LAB: 'Lab tests', MEDICINE: 'Medicines', BED_NIGHT: 'Ward beds', THEATRE_HOUR: 'Theatre',
+}
+
+export const PAY_METHOD: Record<import('./types').PayMethod, string> = {
+  CASH: 'Cash', CARD_AT_DESK: 'Card at the desk', TRANSFER_AT_DESK: 'Transfer at the desk', PAYSTACK: 'Paystack (online)',
 }

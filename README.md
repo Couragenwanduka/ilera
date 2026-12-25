@@ -58,8 +58,8 @@ staff screen still shows demo data:
 - sign-in, the check-in desk, vitals, and the nurse's Ward and beds
 - the doctor's Today (prescribing, admitting, patients on the ward), Orders,
   Results, Admit, Discharge, Theatre and Book a surgery
-- the pharmacy's Prescriptions, Collection desk and Stock
-- the admin's Beds (the bed manager gives beds)
+- the pharmacy's Prescriptions, Collection desk (with the patient's bill) and Stock
+- the admin's Beds (the bed manager gives beds) and Money
 
 
 ```bash
@@ -81,6 +81,18 @@ home) → free (a nurse marks it clean). The database allows one open stay per
 patient and one patient per bed, and never two surgeries in a theatre at once.
 A surgery starts only when all six safety checks are ticked; emergencies skip
 the money, never the checks. Theatres run 08:00 to 18:00, Lagos time.
+
+Billing: a line goes on the patient's bill when a visit is checked in, a test or
+medicine is ordered, or a surgery is booked; ward nights are added at
+discharge. Cancelling takes an unpaid line off; a paid one is flagged on the
+Money page for a refund. Nothing waits for payment, and emergencies never do.
+The desk (admin, nurse, pharmacist) takes cash, card or transfer. In live mode
+the patient app's Bill, Pay and Receipt screens are real too: patients pay on
+Paystack's own page, and a payment counts only once the API has asked Paystack
+itself (from the return link or the signed webhook at
+`POST /api/billing/paystack/webhook`). Online payment stays off until
+`PAYSTACK_SECRET_KEY` is set; use a test key (`sk_test_...`) until the
+hospital's account is live. Prices in `V7__billing.sql` are development data.
 
 ENU-0318 Sani and ENU-0321 Ese are pharmacists. The pharmacist who prepares a
 prescription cannot also mark it ready: a second one checks it. Stock comes off
@@ -146,11 +158,15 @@ pnpm build:api    # API jar
   data. A pharmacist must review them before real use. The allergy check only
   catches allergies that are written down, and there are no dose or
   drug-interaction checks yet.
-- Payment at the collection window waits for billing; the pharmacy's Safety
-  checks, Restock and Expiry screens are still demo screens, and the patient app
-  does not show prescriptions yet.
-- Bed costs, deposits and HMO approval on the admit, discharge and surgery
-  screens wait for billing. The discharge checklist ("medicines, follow-up,
+- The pharmacy's Safety checks, Restock and Expiry screens are still demo
+  screens, and the patient app does not show prescriptions yet.
+- Billing has no HMO or NHIA cover, deposits, discounts or refunds yet: a
+  refund is flagged on the Money page and done by hand. Ward nights show on the
+  bill only at discharge. Prices are development data for finance to replace.
+  The Paystack flow is tested against a stand-in for Paystack, not the real
+  service; try it with a test key before going live. The check-in desk does
+  not take payment yet (the API allows it).
+- The discharge checklist ("medicines, follow-up,
   getting home") is a reminder on screen and is not saved. Ward observations,
   the nurse's theatre prep and the admin's body release are still demo screens.
 - Surgery times are offered every day of the week; there are no theatre

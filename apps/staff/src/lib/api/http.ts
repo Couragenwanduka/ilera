@@ -1,5 +1,5 @@
 import { staffSession } from '../session'
-import { ApiError, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
+import { ApiError, type Bill, type Money, type PayMethod, type Prices, type Receipt, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
 
 // Talks to the Spring Boot API through the dev proxy (or nginx in Docker) at /api.
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -79,4 +79,8 @@ export const api = {
   startSurgery: (id: string) => post<Surgery>(`/surgeries/${id}/start`),
   finishSurgery: (id: string) => post<Surgery>(`/surgeries/${id}/finish`),
   cancelSurgery: (id: string) => post<Surgery>(`/surgeries/${id}/cancel`),
+  bill: (patientId: string) => request<Bill>(`/billing/patients/${patientId}`),
+  payAtDesk: (patientId: string, chargeIds: string[], method: PayMethod) => post<Receipt>(`/billing/patients/${patientId}/desk-payments`, { chargeIds, method }),
+  money: (period: 'today' | 'month') => request<Money>(`/billing/money?period=${period}`),
+  prices: () => request<Prices>('/billing/prices'),
 }

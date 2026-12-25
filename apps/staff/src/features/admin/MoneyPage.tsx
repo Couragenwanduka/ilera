@@ -2,6 +2,8 @@ import { naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { PageHead, Panel, Title } from '../../components/ui'
 import { HMO } from '../../lib/demo/data'
+import { isLive } from '../../lib/config'
+import MoneyLive from './live/MoneyLive'
 
 const SOURCES: Array<[string, string, number, number]> = [['Clinic visits', 'Visit fees', 6.8, 0.42], ['Pharmacy', 'Medicines sold', 5.9, 0.31], ['Lab tests', 'Blood, ECG, scans', 3.1, 0.18], ['Ward beds', 'Nights on the ward', 1.9, 0.09], ['Online visits', 'Video and voice', 0.7, 0.04]]
 const OWED: Array<[string, string, string, string, string]> = [
@@ -11,7 +13,7 @@ const OWED: Array<[string, string, string, string, string]> = [
 const PAY: Array<[string, number, string]> = [['When booking, card or transfer', 41, 'bg-accent'], ['At the desk, cash or card', 34, 'bg-accent/55'], ['HMO or NHIA', 25, 'bg-kola']]
 const m = (v: number) => (v >= 1 ? `₦${v.toFixed(1)}m` : `₦${Math.round(v * 1000)}k`)
 
-const MoneyPage = () => {
+const MoneyDemo = () => {
   const confirm = useConfirm()
   const [month, setMonth] = useState(true)
   const [chased, setChased] = useState<Record<string, boolean>>({})
@@ -71,5 +73,7 @@ const MoneyPage = () => {
     </>
   )
 }
+
+const MoneyPage = () => (isLive ? <MoneyLive /> : <MoneyDemo />)
 
 export default MoneyPage

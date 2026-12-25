@@ -1,0 +1,103 @@
+import { ErrorCard, Loading, naira, useConfirm } from '@ilera/ui'
+import { useState } from 'react'
+import { Link } from 'react-router'
+import Screen from '../../../components/Screen'
+import { Label } from '../../../components/Section'
+import { METHOD } from '../../../lib/api/billing'
+import { lagosDayTime } from '../../../lib/time'
+import { useSession } from '../../auth/session'
+import { useBill, usePayOnline } from '../queries'
+
+const kobo = (k: number) => naira(k / 100)
+
+// The patient's own bill, from the hospital system. Paying online finishes on Paystack's page.
+const BillLive = () => {
+  const confirm = useConfirm()
+  const me = useSession()!.me
+  const bill = useBill(me.id)
+  const pay = usePayOnline()
+  const [off, setOff] = useState<Record<string, boolean>>({})
+
+  if (bill.isPending) return <Screen title="Bill" back="/"><Loading label="Loading your bill" /></Screen>
+  if (bill.isError) return <Screen title="Bill" back="/"><ErrorCard title="We could not load your bill." body={bill.error.message} /></Screen>
+  const b = bill.data
+  const picked = b.due.filter((l) => !off[l.id])
+  const total = picked.reduce((t, l) => t + l.amountKobo, 0)
+
+  const start = async () => {
+    if (!(await confirm({ title: `Pay ${kobo(total)} on Paystack?`, body: 'You finish on Paystack\'s secure page, by card or bank transfer. Ìlera never sees your card number.', yes: 'Go to Paystack' }))) return
+    pay.mutate({ patientId: me.id, chargeIds: picked.map((l) => l.id) }, { onSuccess: (s) => window.location.assign(s.payUrl) })
+  }
+
+  return (
+    <Screen title="Bill" back="/"
+      footer={b.due.length > 0 && b.onlinePayment && (
+        <button type="button" disabled={total === 0 || pay.isPending} onClick={() => void start()}
+          className="h-14 w-full rounded-2xl bg-indigo text-[17px] font-semibold text-white disabled:bg-mist disabled:text-muted">
+          {pay.isPending ? 'Opening Paystack…' : total ? `Pay ${kobo(total)}` : 'Pick something to pay'}
+        </button>
+      )}>
+      {b.due.length > 0 ? (
+        <>
+          <section className="flex flex-col gap-1 rounded-3xl bg-indigo p-5 text-white">
+            <span className="text-[13px] text-soft">To pay now</span>
+            <span className="font-display text-[34px] leading-none font-bold">{kobo(total)}</span>
+          </section>
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="sr-only">What to pay for</legend>
+            {b.due.map((l) => {
+              const c = !off[l.id]
+              return (
+                <label key={l.id} className={`flex cursor-pointer items-start gap-3 rounded-3xl border-2 bg-white p-4 ${c ? 'border-indigo' : 'border-transparent'}`}>
+                  <input type="checkbox" checked={c} onChange={() => setOff({ ...off, [l.id]: c })} className="mt-1 h-5 w-5 accent-indigo" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-[15px] font-semibold">{l.description}</span>
+                    <span className="text-[13px] text-muted">Added {lagosDayTime(l.createdAt)}</span>
+                  </span>
+                  <span className="font-mono text-[15px]">{kobo(l.amountKobo)}</span>
+                </label>
+              )
+            })}
+          </fieldset>
+          {pay.isError && (
+            <p role="alert" className="m-0 rounded-2xl bg-alarm-soft px-4 py-3 text-sm text-ink"><span className="font-bold text-alarm">! </span>{pay.error.message}</p>
+          )}
+          {!b.onlinePayment && (
+            <p className="m-0 rounded-2xl bg-white px-4 py-3 text-sm">
+              Online payment is not set up yet. Pay at the hospital desk or the pharmacy window{b.hospitalNumber ? <>; give your hospital number, <span className="font-mono">{b.hospitalNumber}</span></> : ''}.
+            </p>
+          )}
+          <p className="m-0 rounded-2xl bg-safe px-4 py-3 text-sm font-semibold text-safe-ink">
+            Every line is added when the test, medicine or bed is ordered. Your care never waits for the bill.
+          </p>
+        </>
+      ) : (
+        <section className="flex flex-col items-start gap-1 rounded-3xl bg-safe p-5 text-safe-ink">
+          <span className="text-2xl font-bold" aria-hidden="true">✓</span>
+          <span className="font-display text-2xl font-bold">Nothing to pay</span>
+          <span className="text-sm">The lab and the pharmacy can see your payments.</span>
+        </section>
+      )}
+
+      <Label>Paid</Label>
+      {b.paid.length === 0 ? <p className="m-0 text-sm text-muted">No payments yet.</p> : (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {b.paid.map((p) => (
+            <li key={p.receipt} className="flex items-center gap-3 rounded-3xl bg-white p-4">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[15px] font-semibold">{p.items.join(', ')}</span>
+                <span className="text-[13px] text-muted">{METHOD[p.method]} · {lagosDayTime(p.paidAt)}</span>
+              </span>
+              <span className="flex flex-col items-end">
+                <span className="font-mono text-[15px]">{kobo(p.amountKobo)}</span>
+                <Link to={`/bill/receipt/${p.receipt}`} className="text-[13px] font-semibold text-indigo">Receipt</Link>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Screen>
+  )
+}
+
+export default BillLive

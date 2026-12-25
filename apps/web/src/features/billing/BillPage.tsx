@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { API_MODE } from '../../lib/config'
+import BillLive from './live/BillLive'
 import { Link, useNavigate } from 'react-router'
 import Screen from '../../components/Screen'
 import { Label } from '../../components/Section'
@@ -6,7 +8,7 @@ import { useDemo } from '../../lib/demo/store'
 import { BILL_DUE, BILL_PAID, HMO } from '../../lib/demo/world'
 import { naira } from '@ilera/ui'
 
-const BillPage = () => {
+const BillDemo = () => {
   const navigate = useNavigate()
   const { paid } = useDemo()
   const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(BILL_DUE.map((i) => [i.id, true])))
@@ -79,5 +81,7 @@ const BillPage = () => {
     </Screen>
   )
 }
+
+const BillPage = () => (API_MODE === 'live' ? <BillLive /> : <BillDemo />)
 
 export default BillPage

@@ -1,5 +1,7 @@
 package com.hospitalManagement.demo.pharmacy;
 
+import com.hospitalManagement.demo.billing.BillingService;
+import com.hospitalManagement.demo.billing.Charge;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -40,11 +42,13 @@ public class PharmacyService {
 
 	private final StaffNames staffNames;
 
+	private final BillingService billing;
+
 	private final Clock clock;
 
 	public PharmacyService(PrescriptionRepository prescriptions, MedicineRepository medicines,
 			StockMovementRepository movements, PatientRepository patients, DoctorRepository doctors,
-			PatientSummaries summaries, StaffNames staffNames, Clock clock) {
+			PatientSummaries summaries, StaffNames staffNames, BillingService billing, Clock clock) {
 		this.prescriptions = prescriptions;
 		this.medicines = medicines;
 		this.movements = movements;
@@ -52,6 +56,7 @@ public class PharmacyService {
 		this.doctors = doctors;
 		this.summaries = summaries;
 		this.staffNames = staffNames;
+		this.billing = billing;
 		this.clock = clock;
 	}
 
@@ -107,7 +112,13 @@ public class PharmacyService {
 		rx.setPrescribedBy(doctors.getReferenceById(doctorId));
 		rx.setPrescribedAt(OffsetDateTime.now(clock));
 		rx.setStatus(Prescription.Status.NEW);
-		return views(List.of(prescriptions.saveAndFlush(rx)), false).get(0);
+		prescriptions.saveAndFlush(rx);
+		for (PrescriptionItem i : rx.getItems()) {
+			Medicine m = i.getMedicine();
+			billing.charge(p.getId(), Charge.Kind.MEDICINE, m.getId().toString(),
+					m.getName() + " " + m.getStrength() + " × " + i.getQuantity(), i.getQuantity(), "RX_ITEM", i.getId());
+		}
+		return views(List.of(rx), false).get(0);
 	}
 
 	/**
@@ -150,6 +161,7 @@ public class PharmacyService {
 		}
 		rx.setStatus(Prescription.Status.CANCELLED);
 		rx.setCancelledAt(OffsetDateTime.now(clock));
+		rx.getItems().forEach(i -> billing.voidFor("RX_ITEM", i.getId()));
 		return views(List.of(rx), false).get(0);
 	}
 

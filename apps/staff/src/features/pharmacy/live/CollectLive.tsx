@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { btn, inputCls } from '../../../components/styles'
 import { Note, PageHead, Panel, Pill, Title } from '../../../components/ui'
 import { api, birthDate, daysSince, lagosTime, useCollectPrescription, usePharmacyQueue, type Prescription } from '../../../lib/api'
+import DeskPayment from '../../billing/DeskPayment'
 import RxDetails from './RxDetails'
 
 // The window: find the bag, check who it is, explain, hand over. Real data.
@@ -79,6 +80,7 @@ const CollectLive = () => {
                 {collect.isPending ? 'Saving…' : 'Hand over and mark collected'}
               </button>
             )}
+            <DeskPayment key={rx.patient.id} patientId={rx.patient.id} firstName={first ?? ''} />
           </Panel>
         )}
       </div>

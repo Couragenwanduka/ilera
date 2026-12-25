@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Check, Note, Option, PageHead, Panel, Title } from '../../../components/ui'
 import { btn, inputCls } from '../../../components/styles'
-import { useRequestBed, useWards } from '../../../lib/api'
+import { useRequestBed, useWards, usePrices, kobo } from '../../../lib/api'
 import PatientPicker from './PatientPicker'
 import { usePickedPatient } from './usePickedPatient'
 
@@ -14,6 +14,7 @@ const AdmitLive = () => {
   const confirm = useConfirm()
   const [params] = useSearchParams()
   const wards = useWards()
+  const prices = usePrices()
   const request = useRequestBed()
   const { patient, setPatient, today } = usePickedPatient(params.get('for'))
   const [why, setWhy] = useState('')
@@ -66,7 +67,7 @@ const AdmitLive = () => {
           <div role="radiogroup" aria-label="Ward" className="flex flex-col gap-2">
             {wards.data?.map((w) => (
               <Option key={w.id} on={ward === w.id} onClick={() => setWard(w.id)} title={w.name}
-                sub={w.free === 0 ? `Full${w.cleaning ? ` · ${w.cleaning} being cleaned` : ''}` : `${w.free} ${w.free === 1 ? 'bed' : 'beds'} free`} />
+                sub={`${w.free === 0 ? `Full${w.cleaning ? ` · ${w.cleaning} being cleaned` : ''}` : `${w.free} ${w.free === 1 ? 'bed' : 'beds'} free`}${prices.data?.bedNight[w.code] ? ` · ${kobo(prices.data.bedNight[w.code])} a night` : ''}`} />
             ))}
           </div>
           {chosen?.free === 0 && <Note tone="kola">{chosen.name} is full. You can still ask: the bed manager sees the request as soon as a bed is cleaned.</Note>}

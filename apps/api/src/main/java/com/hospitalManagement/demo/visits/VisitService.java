@@ -1,5 +1,7 @@
 package com.hospitalManagement.demo.visits;
 
+import com.hospitalManagement.demo.billing.BillingService;
+import com.hospitalManagement.demo.billing.Charge;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -64,11 +66,13 @@ public class VisitService {
 
 	private final PatientService patientService;
 
+	private final BillingService billing;
+
 	private final Clock clock;
 
 	public VisitService(VisitRepository visits, VitalSignsRepository vitals,
 			AppointmentRepository appointments, DoctorRepository doctors, StaffNames staffNames,
-			PatientSummaries summaries, PatientService patientService, Clock clock) {
+			PatientSummaries summaries, PatientService patientService, BillingService billing, Clock clock) {
 		this.visits = visits;
 		this.vitals = vitals;
 		this.appointments = appointments;
@@ -76,6 +80,7 @@ public class VisitService {
 		this.staffNames = staffNames;
 		this.summaries = summaries;
 		this.patientService = patientService;
+		this.billing = billing;
 		this.clock = clock;
 	}
 
@@ -124,7 +129,9 @@ public class VisitService {
 			n.setStatus(Visit.Status.WAITING);
 			n.setArrivedAt(now());
 			n.setCheckedInBy(by);
-			return visits.save(n);
+			visits.save(n);
+			billing.charge(a.getPatient().getId(), Charge.Kind.VISIT, "CLINIC", "Clinic visit", 1, "VISIT", n.getId());
+			return n;
 		});
 		return row(a, v, allergyNames(Set.of(a.getPatient().getId())));
 	}
@@ -147,6 +154,7 @@ public class VisitService {
 		v.setArrivedAt(now());
 		v.setCheckedInBy(by);
 		visits.save(v);
+		billing.charge(p.getId(), Charge.Kind.VISIT, "CLINIC", "Clinic visit", 1, "VISIT", v.getId());
 		return row(null, v, Map.of());
 	}
 

@@ -72,6 +72,11 @@ public class SecurityConfig {
 						"/api/surgeries/**")
 				.hasAnyRole("DOCTOR", "NURSE", "ADMIN")
 
+				// Bills and payments. Paystack's webhook proves itself with a signature, not a token.
+				.requestMatchers(HttpMethod.POST, "/api/billing/paystack/webhook").permitAll()
+				.requestMatchers("/api/billing/**")
+				.hasAnyRole("PATIENT", "DOCTOR", "NURSE", "PHARMACIST", "ADMIN")
+
 				.anyRequest().authenticated())
 			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 		return http.build();

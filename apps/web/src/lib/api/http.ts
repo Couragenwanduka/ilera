@@ -2,7 +2,7 @@ import { token } from './session'
 import { ApiError, type Api, type Appointment, type BookedSlot, type Department, type Doctor, type LoginResponse, type Me, type Page } from './types'
 
 // Talks to the Spring Boot API through the dev proxy at /api.
-const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+export const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
   if (init.body) headers.set('Content-Type', 'application/json')

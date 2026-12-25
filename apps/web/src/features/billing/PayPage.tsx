@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { API_MODE } from '../../lib/config'
+import PayLive from './live/PayLive'
 import { Link, Navigate, useLocation } from 'react-router'
 import Screen from '../../components/Screen'
 import Segmented from '../../components/Segmented'
@@ -9,7 +11,7 @@ import { naira, useConfirm } from '@ilera/ui'
 // page, so this app never sees a card number.
 const DEMO_ACCOUNT = '0000 000 000'
 
-const PayPage = () => {
+const PayDemo = () => {
   const confirm = useConfirm()
   const { paid } = useDemo()
   const amount = (useLocation().state as { amount?: number } | null)?.amount ?? 14000
@@ -87,5 +89,7 @@ const PayPage = () => {
     </Screen>
   )
 }
+
+const PayPage = () => (API_MODE === 'live' ? <PayLive /> : <PayDemo />)
 
 export default PayPage

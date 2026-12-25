@@ -1,5 +1,7 @@
 package com.hospitalManagement.demo.wards;
 
+import com.hospitalManagement.demo.billing.BillingService;
+import com.hospitalManagement.demo.billing.Charge;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -47,11 +49,13 @@ public class WardService {
 
 	private final StaffNames staffNames;
 
+	private final BillingService billing;
+
 	private final Clock clock;
 
 	public WardService(WardRepository wards, BedRepository beds, AdmissionRepository admissions,
 			PatientRepository patients, DoctorRepository doctors, PatientSummaries summaries, StaffNames staffNames,
-			Clock clock) {
+			BillingService billing, Clock clock) {
 		this.wards = wards;
 		this.beds = beds;
 		this.admissions = admissions;
@@ -59,6 +63,7 @@ public class WardService {
 		this.doctors = doctors;
 		this.summaries = summaries;
 		this.staffNames = staffNames;
+		this.billing = billing;
 		this.clock = clock;
 	}
 
@@ -200,6 +205,12 @@ public class WardService {
 		a.setDischargedBy(doctorId);
 		a.setDischargedAt(OffsetDateTime.now(clock));
 		a.setDischargeSummary(summary.trim());
+		// Nights on the ward, counted by Lagos dates; a same-day stay is one night.
+		Ward w = findWard(a.getWardId());
+		long nights = Math.max(1, ChronoUnit.DAYS.between(a.getAdmittedAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDate(),
+				a.getDischargedAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDate()));
+		billing.charge(a.getPatient().getId(), Charge.Kind.BED_NIGHT, w.getCode(),
+				w.getName() + ", " + nights + (nights == 1 ? " night" : " nights"), (int) nights, "ADMISSION", a.getId());
 		return view(a, false);
 	}
 
