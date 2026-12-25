@@ -40,6 +40,10 @@ public class SecurityConfig {
 				// Listing every patient, and deleting, is for admins only.
 				.requestMatchers(HttpMethod.GET, "/api/patients").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.DELETE, "/api/patients/**").hasRole("ADMIN")
+				// Doctors and nurses can read a record and its consents. The controllers also
+				// check that a patient only opens their own (CurrentUserService.requireAccessToPatient).
+				.requestMatchers(HttpMethod.GET, "/api/patients/*", "/api/patients/*/consents")
+				.hasAnyRole("PATIENT", "ADMIN", "DOCTOR", "NURSE")
 				.requestMatchers("/api/patients/**").hasAnyRole("PATIENT", "ADMIN")
 
 				// Appointments. The controller also checks a patient only touches their own.

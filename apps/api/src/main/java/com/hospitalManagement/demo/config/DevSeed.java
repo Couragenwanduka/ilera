@@ -18,6 +18,9 @@ import com.hospitalManagement.demo.patients.Patient;
 import com.hospitalManagement.demo.patients.PatientDTO;
 import com.hospitalManagement.demo.patients.PatientService;
 import com.hospitalManagement.demo.patients.PatientRepository;
+import com.hospitalManagement.demo.security.Role;
+import com.hospitalManagement.demo.staff.StaffRepository;
+import com.hospitalManagement.demo.staff.StaffService;
 import com.hospitalManagement.demo.utils.EncryptService;
 
 /**
@@ -47,9 +50,16 @@ public class DevSeed implements CommandLineRunner {
 
 	private final EncryptService encryptService;
 
+	private final StaffService staffService;
+
+	private final StaffRepository staffRepository;
+
 	public DevSeed(DepartmentService departmentService, DepartmentRepository departmentRepository,
 			DoctorService doctorService, DoctorRepository doctorRepository, PatientService patientService,
-			PatientRepository patientRepository, EncryptService encryptService) {
+			PatientRepository patientRepository, EncryptService encryptService, StaffService staffService,
+			StaffRepository staffRepository) {
+		this.staffService = staffService;
+		this.staffRepository = staffRepository;
 		this.departmentService = departmentService;
 		this.departmentRepository = departmentRepository;
 		this.doctorService = doctorService;
@@ -84,8 +94,23 @@ public class DevSeed implements CommandLineRunner {
 			new Doc("Ibrahim", "Musa", "Eyes", "Ophthalmology", "09:00", "12:00"),
 			new Doc("Halima", "Yusuf", "Teeth", "Dentistry", "10:00", "15:00"));
 
+	/** The same made-up people the staff app shows in demo mode. */
+	private static final List<StaffService.NewStaff> STAFF = List.of(
+			new StaffService.NewStaff("ENU-0233", "Funke", "Ade", Role.NURSE, "Heart clinic", "funke.ade@demo.ilera.ng",
+					"08000003001", PASSWORD),
+			new StaffService.NewStaff("ENU-0318", "Sani", "Garba", Role.PHARMACIST, "Pharmacy",
+					"sani.garba@demo.ilera.ng", "08000003002", PASSWORD),
+			new StaffService.NewStaff("ENU-0527", "Chidi", "Eze", Role.CREW, "Ambulance crew · AMB-2",
+					"chidi.eze@demo.ilera.ng", "08000003003", PASSWORD));
+
 	@Override
 	public void run(String... args) throws Exception {
+		for (StaffService.NewStaff st : STAFF) {
+			if (!staffRepository.existsByEmailHash(encryptService.hash(st.email()))) {
+				staffService.create(st);
+			}
+		}
+
 		if (departmentRepository.count() == 0) {
 			for (Dept d : DEPARTMENTS) {
 				departmentService.createDepartment(new DepartmentDTO(null, d.name(), d.code(), d.location(), d.head(),

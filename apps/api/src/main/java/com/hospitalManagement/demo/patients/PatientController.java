@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.hospitalManagement.demo.security.CurrentUserService;
 import com.hospitalManagement.demo.utils.EmailSender;
 
 
@@ -27,8 +28,11 @@ public class PatientController {
     @Autowired
     private PatientRepository repository;
 
-    public PatientController(PatientService service) {
+    private final CurrentUserService currentUserService;
+
+    public PatientController(PatientService service, CurrentUserService currentUserService) {
         this.service = service;
+        this.currentUserService = currentUserService;
     }
 
     @DeleteMapping("/delete-all")
@@ -45,13 +49,13 @@ public class PatientController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Patient> getPatientById(@PathVariable UUID id) {
+        currentUserService.requireAccessToPatient(id);
         Patient patient = service.getPatientById(id);
         return ResponseEntity.ok(patient);
     }
 
     @PostMapping
     public ResponseEntity<Patient> createPatient(@RequestBody PatientDTO patientDTO) {
-        String plainPassword = patientDTO.getPassword();
         String plainEmail = patientDTO.getEmail();
         String emailHash = service.hashEmail(plainEmail);
 
@@ -61,13 +65,10 @@ public class PatientController {
     }
       Patient createdPatient = service.createPatient(patientDTO);
 
-        // Create a friendly message including their password
+        // Never put the password in an email: inboxes are not a safe place for it.
         String message = "Dear " + createdPatient.getFirstName() + " " + createdPatient.getLastName() + ",\n\n"
                 + "Welcome to our hospital! Your account has been created successfully.\n"
-                + "Here are your login details:\n"
-                + "Email: " + plainEmail+ "\n"
-                + "Password: " + plainPassword + "\n\n"
-                + "Please keep this information safe.\n"
+                + "Sign in with this email address and the password you chose.\n\n"
                 + "Best regards,\n"
                 + "Hospital Team";
 
@@ -78,6 +79,7 @@ public class PatientController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Patient> updatePatient(@PathVariable UUID id, @RequestBody Patient patient) {
+        currentUserService.requireAccessToPatient(id);
         try {
             Patient updatedPatient = service.updatePatient(id, patient);
             return ResponseEntity.ok(updatedPatient);

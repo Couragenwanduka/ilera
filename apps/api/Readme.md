@@ -78,7 +78,20 @@ This project takes security seriously, particularly given the sensitive
 nature of healthcare data.
 
 - **JWT Authentication** — Stateless authentication using signed tokens
-- **Role-Based Access Control** — Three roles: ADMIN, DOCTOR, PATIENT
+- **Role-Based Access Control** — Six roles: ADMIN, DOCTOR, NURSE, PHARMACIST,
+  CREW and PATIENT (`security/Role.java`). Nurses, pharmacists and crew live in
+  the `staff` table.
+- **Own record only** — A patient can open only their own record and consents;
+  `CurrentUserService.requireAccessToPatient` checks this in every controller
+  that takes a patient id.
+- **Audit log** — Every `/api` request, refused ones included, is written to
+  `audit_event`: who, which role, what action, which patient, the status. No
+  names, emails, bodies or query strings. The database refuses UPDATE and DELETE
+  on that table.
+- **Consent** — `patient_consent` keeps every yes or no a patient gives (share
+  with partners, model training, reminders). The latest row counts; no row means
+  no. Nothing may use a record for model training unless
+  `ConsentService.isGranted(id, MODEL_TRAINING)` is true.
 - **AES-256 Encryption** — All sensitive fields (email, phone, address)
   are encrypted at rest
 - **SHA-256 Hashing** — Used for encrypted field lookups without
@@ -89,12 +102,30 @@ nature of healthcare data.
 
 ### Role Permissions
 
-| Endpoint | ADMIN | DOCTOR | PATIENT |
-|---|---|---|---|
-| /api/admin/** | ✅ | ❌ | ❌ |
-| /api/doctors/** | ✅ | ✅ | ❌ |
-| /api/patients/** | ✅ | ✅ | ✅ |
-| /api/auth/login | ✅ | ✅ | ✅ |
+| Endpoint | ADMIN | DOCTOR | NURSE | PHARMACIST / CREW | PATIENT |
+|---|---|---|---|---|---|
+| /api/admin/** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| GET /api/doctor/**, /api/department/** | ✅ | ✅ | ✅ | ✅ | ✅ |
+| GET /api/patients/{id}, …/consents | ✅ | ✅ | ✅ | ❌ | own only |
+| POST /api/patients/{id}/consents | ✅ | ❌ | ❌ | ❌ | own only |
+| /api/auth/login | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+### Database changes
+
+Flyway owns the schema. Add a new file in `src/main/resources/db/migration`
+(`V3__what_it_does.sql`, then V4…) and never edit one that has run. Hibernate
+only checks that the entities match (`ddl-auto=validate`). A database made
+before Flyway is marked as version 1 on its first start.
+
+### Tests
+
+The tests use their own local database, which they wipe and rebuild from the
+migrations on every run:
+
+```bash
+createdb hospital_test
+./mvnw test
+```
 
 ---
 

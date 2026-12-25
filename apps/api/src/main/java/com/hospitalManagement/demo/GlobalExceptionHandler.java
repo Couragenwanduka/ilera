@@ -32,10 +32,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleDuplicateEmail(DataIntegrityViolationException ex) {
         Map<String, String> error = new HashMap<>();
         // Simple check for unique constraint in message
-        if (ex.getRootCause() != null && ex.getRootCause().getMessage().contains("email")) {
+        Throwable root = ex.getRootCause();
+        if (root != null && root.getMessage() != null && root.getMessage().contains("email")) {
             error.put("error", "Email already exists");
         } else {
-            error.put("error", "Database error: " + ex.getRootCause().getMessage());
+            // The database message can quote stored values, so it is not sent back.
+            error.put("error", "That change clashes with data already saved");
         }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }

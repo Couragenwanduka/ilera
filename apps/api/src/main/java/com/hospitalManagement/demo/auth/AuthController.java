@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hospitalManagement.demo.security.JwtUtil;
+import com.hospitalManagement.demo.security.SignedInUser;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -37,7 +40,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest http) {
         try {
             // 1. Check email and password
             authenticationManager.authenticate(
@@ -48,6 +51,9 @@ public class AuthController {
             // 2. Load user to get their role
             UserDetails userDetails = userDetailsService
                     .loadUserByUsername(request.getEmail());
+
+            // Lets the audit log record who signed in.
+            http.setAttribute(SignedInUser.REQUEST_ATTRIBUTE, userDetails);
 
             String role = userDetails.getAuthorities()
                     .iterator().next().getAuthority();
