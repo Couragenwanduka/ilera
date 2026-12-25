@@ -1,0 +1,51 @@
+package com.hospitalManagement.demo.wards;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import com.hospitalManagement.demo.visits.VisitViews.PatientSummary;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+public final class WardViews {
+
+	private WardViews() {
+	}
+
+	public record WardSummary(UUID id, String code, String name, int beds, int occupied, int cleaning, int free,
+			int closed) {
+	}
+
+	public record Stay(UUID admissionId, PatientSummary patient, String reason, List<String> carePlan, String doctor,
+			OffsetDateTime admittedAt, int day) {
+	}
+
+	public record BedView(UUID id, String label, String state, Stay stay) {
+	}
+
+	public record WardDetail(WardSummary ward, List<BedView> beds) {
+	}
+
+	public record AdmissionView(UUID id, PatientSummary patient, UUID wardId, String ward, String bed, String status,
+			String reason, List<String> carePlan, String requestedBy, OffsetDateTime requestedAt, String bedGivenBy,
+			OffsetDateTime admittedAt, int day, String dischargedBy, OffsetDateTime dischargedAt,
+			String dischargeSummary, List<BedChoice> freeBeds) {
+	}
+
+	public record BedChoice(UUID id, String label) {
+	}
+
+	public record NewAdmission(@NotNull UUID patientId, UUID visitId, @NotNull UUID wardId,
+			@NotBlank @Size(max = 500) String reason, @Size(max = 12) List<@NotBlank @Size(max = 80) String> carePlan) {
+	}
+
+	public record GiveBed(@NotNull UUID bedId) {
+	}
+
+	public record Discharge(@NotBlank @Size(max = 2000) String summary) {
+	}
+
+}

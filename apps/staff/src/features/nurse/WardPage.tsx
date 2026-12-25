@@ -2,6 +2,8 @@ import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { Note, PageHead, Panel, Pill, Title } from '../../components/ui'
+import { isLive } from '../../lib/config'
+import WardLive from './live/WardLive'
 
 type Bed = { n: number; who?: string; sub: string; state: 'stable' | 'watch' | 'free' | 'cleaning'; id?: string }
 const START: Bed[] = [
@@ -19,7 +21,7 @@ const STYLE: Record<Bed['state'], string> = {
 const LEGEND: Array<[Bed['state'], string]> = [['stable', 'Stable'], ['watch', 'Watch'], ['free', 'Free'], ['cleaning', 'Cleaning']]
 const PULSE = [88, 92, 98, 104]
 
-const WardPage = () => {
+const WardDemo = () => {
   const confirm = useConfirm()
   const [beds, setBeds] = useState(START)
   const [sel, setSel] = useState(4)
@@ -97,5 +99,7 @@ const WardPage = () => {
     </>
   )
 }
+
+const WardPage = () => (isLive ? <WardLive /> : <WardDemo />)
 
 export default WardPage

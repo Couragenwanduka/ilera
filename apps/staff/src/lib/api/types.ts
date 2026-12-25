@@ -119,3 +119,32 @@ export type Prescription = {
 }
 export type PharmacyQueue = { fresh: Prescription[]; preparing: Prescription[]; ready: Prescription[] }
 export type NewPrescription = { patientId: string; visitId?: string; items: Array<{ medicineId: string; directions: string; quantity: number }> }
+
+// ---- Wards and theatre -----------------------------------------------------------------
+
+export type WardSummary = { id: string; code: string; name: string; beds: number; occupied: number; cleaning: number; free: number; closed: number }
+export type BedState = 'FREE' | 'OCCUPIED' | 'CLEANING' | 'CLOSED'
+export type Stay = { admissionId: string; patient: PatientSummary; reason: string; carePlan: string[]; doctor: string; admittedAt: string; day: number }
+export type BedView = { id: string; label: string; state: BedState; stay: Stay | null }
+export type WardDetail = { ward: WardSummary; beds: BedView[] }
+export type AdmissionStatus = 'REQUESTED' | 'ADMITTED' | 'DISCHARGED' | 'CANCELLED'
+export type Admission = {
+  id: string; patient: PatientSummary; wardId: string; ward: string; bed: string | null; status: AdmissionStatus
+  reason: string; carePlan: string[]; requestedBy: string; requestedAt: string; bedGivenBy: string | null
+  admittedAt: string | null; day: number; dischargedBy: string | null; dischargedAt: string | null
+  dischargeSummary: string | null; freeBeds: Array<{ id: string; label: string }>
+}
+export type NewAdmission = { patientId: string; visitId?: string; wardId: string; reason: string; carePlan: string[] }
+
+export type CheckKey = 'CONSENT' | 'FASTING' | 'BLOOD' | 'ALLERGY_BAND' | 'ANAESTHETIST' | 'SITE_MARKED'
+export type Urgency = 'TODAY' | 'WEEK' | 'PLANNED'
+export type SurgeryStatus = 'BOOKED' | 'IN_THEATRE' | 'DONE' | 'CANCELLED'
+export type Surgery = {
+  id: string; patient: PatientSummary; procedure: string; urgency: Urgency; theatreId: string; theatre: string
+  startsAt: string; endsAt: string; surgeon: string; status: SurgeryStatus
+  checks: Array<{ key: CheckKey; done: boolean; doneBy: string | null; doneAt: string | null }>
+  startedAt: string | null; finishedAt: string | null
+}
+export type TheatreDay = { date: string; theatres: Array<{ id: string; name: string }>; surgeries: Surgery[] }
+export type Slot = { theatreId: string; theatre: string; startsAt: string }
+export type NewSurgery = { patientId: string; procedure: string; minutes: number; urgency: Urgency; theatreId: string; startsAt: string }

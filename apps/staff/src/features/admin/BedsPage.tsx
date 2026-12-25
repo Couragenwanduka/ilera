@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { btn } from '../../components/styles'
 import { AiTag, Note, PageHead, Panel, Title } from '../../components/ui'
+import { isLive } from '../../lib/config'
+import BedsLive from './live/BedsLive'
 
 const WARDS: Array<[string, number, number, number]> = [['Ward 1 · General', 20, 18, 1], ['Ward 2 · Heart', 12, 3, 1], ['Children', 10, 7, 0], ["Women's ward", 8, 6, 0], ['Intensive care', 4, 4, 0]]
 const REQS = [
@@ -11,7 +13,7 @@ const REQS = [
 ]
 const GOING: Array<[string, string, string]> = [['Rukayat Sule', 'Ward 2, bed 3', 'Today, doctor said'], ['Emeka Nwosu', 'Ward 2, bed 1', 'Tomorrow, likely'], ['2 patients', 'Ward 1', 'Tomorrow, likely'], ['ICU bed 2', 'moving to Ward 2', 'Tonight']]
 
-const BedsPage = () => {
+const BedsDemo = () => {
   const confirm = useConfirm()
   const [tab, setTab] = useState(0)
   const [bed, setBed] = useState<Record<string, string>>({})
@@ -56,5 +58,7 @@ const BedsPage = () => {
     </>
   )
 }
+
+const BedsPage = () => (isLive ? <BedsLive /> : <BedsDemo />)
 
 export default BedsPage

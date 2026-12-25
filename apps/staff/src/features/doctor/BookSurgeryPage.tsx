@@ -4,6 +4,8 @@ import { Avatar, Note, Option, PageHead, Panel, Title } from '../../components/u
 import { btn, inputCls } from '../../components/styles'
 import { HMO } from '../../lib/demo/data'
 import { dayLabel } from '../../lib/time'
+import { isLive } from '../../lib/config'
+import BookSurgeryLive from './live/BookSurgeryLive'
 
 type Urg = 'today' | 'week' | 'plan'
 const URG: Array<{ key: Urg; label: string; sub: string }> = [{ key: 'today', label: 'Today', sub: 'Life at risk' }, { key: 'week', label: 'This week', sub: 'Gets worse if it waits' }, { key: 'plan', label: 'Planned', sub: 'Within a month' }]
@@ -16,7 +18,7 @@ const QUOTE: Array<[string, number]> = [['Stent and the kit', 1_200_000], ['Thea
 const TOTAL = QUOTE.reduce((a, [, n]) => a + n, 0)
 const APPROVED = 1_500_000
 
-const BookSurgeryPage = () => {
+const BookSurgeryDemo = () => {
   const confirm = useConfirm()
   const [surgery, setSurgery] = useState('Heart stent (PCI), 90 minutes')
   const [urg, setUrg] = useState<Urg>('week')
@@ -71,5 +73,7 @@ const BookSurgeryPage = () => {
     </>
   )
 }
+
+const BookSurgeryPage = () => (isLive ? <BookSurgeryLive /> : <BookSurgeryDemo />)
 
 export default BookSurgeryPage

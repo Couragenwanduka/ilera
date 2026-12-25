@@ -1,33 +1,22 @@
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Avatar, Choice, PageHead, Panel, Pill, Title } from '../../../components/ui'
+import { Choice, PageHead, Panel, Pill, Title } from '../../../components/ui'
 import { btn, inputCls } from '../../../components/styles'
-import {
-  initials, lagosDay, lagosTime, ORDER_STATUS, patientLine, useCancelOrder, useDoctorDay, useLabTests, useOrders,
-  usePatientSearch, usePlaceOrder, type PatientSummary,
-} from '../../../lib/api'
+import { lagosDay, lagosTime, ORDER_STATUS, useCancelOrder, useLabTests, useOrders, usePlaceOrder } from '../../../lib/api'
+import PatientPicker from './PatientPicker'
+import { usePickedPatient } from './usePickedPatient'
 
 // Order lab tests for a patient, and follow them until the result is in. Real data.
 const OrdersLive = () => {
   const confirm = useConfirm()
   const [params] = useSearchParams()
-  const day = useDoctorDay()
   const tests = useLabTests()
   const orders = useOrders()
   const place = usePlaceOrder()
   const cancel = useCancelOrder()
 
-  // Today's patients are one tap away; anyone else is found by name or hospital number.
-  const today: PatientSummary[] = [
-    ...(day.data?.withYou ? [day.data.withYou.patient] : []),
-    ...(day.data?.upNext.map((u) => u.patient) ?? []),
-  ].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i)
-  const [who, setWho] = useState<PatientSummary | null>(null)
-  const [q, setQ] = useState('')
-  const found = usePatientSearch(q)
-  const patient = who ?? today.find((p) => p.id === params.get('for')) ?? today[0] ?? null
-
+  const { patient, setPatient, today } = usePickedPatient(params.get('for'))
   const [picked, setPicked] = useState<string[]>([])
   const [urgent, setUrgent] = useState<'ROUTINE' | 'URGENT'>('ROUTINE')
   const [note, setNote] = useState('')
@@ -48,37 +37,9 @@ const OrdersLive = () => {
       <PageHead kicker="Tests you asked for" title="Orders" />
       <Panel label="New order">
         <Title>New order</Title>
-        {today.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Today's patients">
-            {today.map((p) => (
-              <button key={p.id} type="button" aria-pressed={patient?.id === p.id} onClick={() => { setWho(p); setPicked([]); setSent(null) }}
-                className={`flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold ${patient?.id === p.id ? 'bg-indigo text-white' : 'border border-line bg-white text-ink'}`}>
-                {p.name}{p.allergies.length > 0 && <span className={patient?.id === p.id ? '' : 'text-alarm'}>!</span>}
-              </button>
-            ))}
-          </div>
-        )}
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">Someone else
-          <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or hospital number" autoComplete="off" />
-        </label>
-        {found.data && q.trim().length >= 2 && (
-          <ul className="flex flex-col rounded-xl border border-line bg-white">
-            {found.data.length === 0 && <li className="sub px-3.5 py-2.5 text-sm">Nobody matches that.</li>}
-            {found.data.map((p) => (
-              <li key={p.id}><button type="button" className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm hover:bg-desk"
-                onClick={() => { setWho(p); setQ(''); setPicked([]); setSent(null) }}>
-                <span className="font-semibold">{p.name}</span><span className="sub font-mono text-xs">{p.hospitalNumber}</span></button></li>
-            ))}
-          </ul>
-        )}
-
+        <PatientPicker today={today} patient={patient} onPick={(p) => { setPatient(p); setPicked([]); setSent(null) }} />
         {patient ? (
           <>
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-desk p-3">
-              <Avatar ini={initials(patient.name)} size={36} />
-              <span className="flex flex-1 flex-col"><span className="font-semibold">{patient.name}</span><span className="sub text-[13px]">{patientLine(patient)} · <span className="font-mono">{patient.hospitalNumber}</span></span></span>
-              {patient.allergies.map((a) => <Pill key={a} tone="alarm">! {a}</Pill>)}
-            </div>
             <p className="sub text-sm">Tap the tests to add them</p>
             {tests.isPending && <Loading label="Loading tests" />}
             {tests.isError && <ErrorCard title="We could not load the test list." body={tests.error.message} />}

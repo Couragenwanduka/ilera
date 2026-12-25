@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { AiTag, Check, Note, Option, PageHead, Panel, Title } from '../../components/ui'
 import { btn } from '../../components/styles'
 import { HMO } from '../../lib/demo/data'
+import { isLive } from '../../lib/config'
+import DischargeLive from './live/DischargeLive'
 
 const CHECKS = [
   { key: 'meds', label: 'Take-home medicines', sub: 'RX-3395 ready at the pharmacy · bisoprolol, 30 days' },
@@ -16,7 +18,7 @@ const PLANS = [
   { key: 'hmo', label: 'Ask the HMO again', sub: 'Admin sends the extra nights for approval' },
 ]
 
-const DischargePage = () => {
+const DischargeDemo = () => {
   const confirm = useConfirm()
   const [signed, setSigned] = useState(false)
   const [c, setC] = useState<Record<string, boolean>>({ meds: true })
@@ -63,5 +65,7 @@ const DischargePage = () => {
     </>
   )
 }
+
+const DischargePage = () => (isLive ? <DischargeLive /> : <DischargeDemo />)
 
 export default DischargePage

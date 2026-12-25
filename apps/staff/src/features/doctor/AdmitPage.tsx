@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Check, Choice, Note, Option, PageHead, Panel, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
 import { HMO } from '../../lib/demo/data'
+import { isLive } from '../../lib/config'
+import AdmitLive from './live/AdmitLive'
 
 const WARDS = [
   { key: 'w2', name: 'Ward 2 · Heart', sub: '8 beds free', night: 25_000, full: false },
@@ -15,7 +17,7 @@ const SHARE = ['Daily bill', 'Short nurse updates', 'Test results']
 const HMO_NIGHTS = 3
 const EXTRAS = 9_000 // tests and medicines, a day
 
-const AdmitPage = () => {
+const AdmitDemo = () => {
   const confirm = useConfirm()
   const [why, setWhy] = useState('Chest pain with ECG changes. Watch the heart, repeat blood tests in 6 hours.')
   const [ward, setWard] = useState('w2')
@@ -80,5 +82,7 @@ const AdmitPage = () => {
     </>
   )
 }
+
+const AdmitPage = () => (isLive ? <AdmitLive /> : <AdmitDemo />)
 
 export default AdmitPage

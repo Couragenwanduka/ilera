@@ -1,5 +1,5 @@
 import { staffSession } from '../session'
-import { ApiError, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
+import { ApiError, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
 
 // Talks to the Spring Boot API through the dev proxy (or nginx in Docker) at /api.
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -62,4 +62,21 @@ export const api = {
   startPrescription: (id: string) => post<Prescription>(`/prescriptions/${id}/start`),
   readyPrescription: (id: string) => post<Prescription>(`/prescriptions/${id}/ready`),
   collectPrescription: (id: string) => post<Prescription>(`/prescriptions/${id}/collect`),
+  wards: () => request<WardSummary[]>('/wards'),
+  ward: (id: string) => request<WardDetail>(`/wards/${id}`),
+  cleanBed: (id: string) => post<unknown>(`/beds/${id}/clean`),
+  requestBed: (a: NewAdmission) => post<Admission>('/admissions', a),
+  waitingForBeds: () => request<Admission[]>('/admissions/waiting'),
+  myAdmissions: () => request<Admission[]>('/admissions/mine'),
+  admission: (id: string) => request<Admission>(`/admissions/${id}`),
+  giveBed: (id: string, bedId: string) => post<Admission>(`/admissions/${id}/bed`, { bedId }),
+  cancelAdmission: (id: string) => post<Admission>(`/admissions/${id}/cancel`),
+  discharge: (id: string, summary: string) => post<Admission>(`/admissions/${id}/discharge`, { summary }),
+  theatreDay: () => request<TheatreDay>('/theatres/day'),
+  theatreSlots: (minutes: number, urgency: Urgency) => request<Slot[]>(`/theatres/slots?minutes=${minutes}&urgency=${urgency}`),
+  bookSurgery: (s: NewSurgery) => post<Surgery>('/surgeries', s),
+  tickCheck: (id: string, key: CheckKey, done: boolean) => post<Surgery>(`/surgeries/${id}/checks/${key}`, { done }),
+  startSurgery: (id: string) => post<Surgery>(`/surgeries/${id}/start`),
+  finishSurgery: (id: string) => post<Surgery>(`/surgeries/${id}/finish`),
+  cancelSurgery: (id: string) => post<Surgery>(`/surgeries/${id}/cancel`),
 }

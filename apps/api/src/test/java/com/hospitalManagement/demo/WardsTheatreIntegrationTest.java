@@ -1,0 +1,281 @@
+package com.hospitalManagement.demo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.hospitalManagement.demo.doctors.DoctorDTO;
+import com.hospitalManagement.demo.doctors.DoctorService;
+import com.hospitalManagement.demo.patients.Patient;
+import com.hospitalManagement.demo.patients.PatientDTO;
+import com.hospitalManagement.demo.patients.PatientService;
+import com.hospitalManagement.demo.security.JwtUtil;
+import com.hospitalManagement.demo.security.Role;
+import com.hospitalManagement.demo.staff.StaffService;
+import com.hospitalManagement.demo.admin.AdminDTO;
+import com.hospitalManagement.demo.admin.AdminService;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/** Beds from request to cleaning, and theatre from booking to finish, against Postgres. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class WardsTheatreIntegrationTest {
+
+	private static final String PASSWORD = "test-pass-1234";
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	PatientService patientService;
+
+	@Autowired
+	DoctorService doctorService;
+
+	@Autowired
+	StaffService staffService;
+
+	@Autowired
+	JwtUtil jwt;
+
+	@Autowired
+	ObjectMapper json;
+
+	String run;
+
+	Patient ada;
+
+	String patientToken;
+
+	String doctorToken;
+
+	String otherDoctorToken;
+
+	String nurseToken;
+
+	String adminToken;
+
+	@Autowired
+	AdminService adminService;
+
+	@BeforeEach
+	void setUp() {
+		run = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+		doctorToken = doctor("A");
+		otherDoctorToken = doctor("B");
+		nurseToken = staff(Role.NURSE);
+		adminToken = admin();
+
+		PatientDTO p = new PatientDTO();
+		p.setFirstName("Ada");
+		p.setLastName("Ward" + run);
+		p.setEmail("ada-" + run + "@test.ilera.ng");
+		p.setPassword(PASSWORD);
+		p.setPhoneNumber("08000000000");
+		p.setAddress("1 Test Road");
+		p.setDateOfBirth(LocalDate.of(1990, 1, 1));
+		p.setGender(Patient.Gender.FEMALE);
+		p.setEmergencyContactName("Kin");
+		p.setEmergencyContactPhone("08000000001");
+		p.setEmergencyContactRelationship("Sister");
+		ada = patientService.createPatient(p);
+		patientToken = "Bearer " + jwt.generateToken("ada-" + run + "@test.ilera.ng", Role.PATIENT.authority());
+	}
+
+	private String doctor(String tag) {
+		DoctorDTO d = new DoctorDTO();
+		d.setFirstName("Doc");
+		d.setLastName(tag + run);
+		d.setEmail("doc" + tag + "-" + run + "@test.ilera.ng");
+		d.setPhoneNumber("08000000010");
+		d.setAddress("Test");
+		d.setGender("Female");
+		d.setDateOfBirth(LocalDate.of(1980, 1, 1));
+		d.setPassword(PASSWORD);
+		d.setSpecialization("Cardiology");
+		d.setLicenseNumber("LIC-" + tag + run);
+		d.setDepartment("Heart");
+		d.setQualifications("MBBS");
+		d.setGraduationYear(LocalDate.of(2005, 1, 1));
+		d.setJoiningDate(LocalDate.of(2020, 1, 1));
+		d.setStartTime(LocalTime.of(8, 0));
+		d.setEndTime(LocalTime.of(17, 0));
+		d.setIsAvailable(true);
+		doctorService.createDoctor(d);
+		return "Bearer " + jwt.generateToken(d.getEmail(), Role.DOCTOR.authority());
+	}
+
+	private String staff(Role role) {
+		return staff(role, "");
+	}
+
+	private String staff(Role role, String tag) {
+		String email = role.name().toLowerCase() + tag + "-" + run + "@test.ilera.ng";
+		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(), role,
+				"Unit", email, "08000000011", PASSWORD));
+		return "Bearer " + jwt.generateToken(email, role.authority());
+	}
+
+	private JsonNode call(MockHttpServletRequestBuilder req, String token, Object body, int expected) throws Exception {
+		req.header("Authorization", token);
+		if (body != null) {
+			req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
+		}
+		String out = mvc.perform(req).andExpect(status().is(expected)).andReturn().getResponse().getContentAsString();
+		return out.isEmpty() ? null : json.readTree(out);
+	}
+
+	private String admin() {
+		AdminDTO a = new AdminDTO();
+		a.setFirstName("Bed");
+		a.setLastName("Manager" + run);
+		a.setEmail("admin-" + run + "@test.ilera.ng");
+		a.setPhoneNumber("08000000020");
+		a.setPassword(PASSWORD);
+		adminService.createAdmin(a);
+		return "Bearer " + jwt.generateToken(a.getEmail(), Role.ADMIN.authority());
+	}
+
+	private String wardId(String code) throws Exception {
+		for (JsonNode w : call(get("/api/wards"), nurseToken, null, 200)) {
+			if (w.get("code").asString().equals(code)) {
+				return w.get("id").asString();
+			}
+		}
+		throw new AssertionError("No ward " + code);
+	}
+
+	private int free(String code) throws Exception {
+		for (JsonNode w : call(get("/api/wards"), nurseToken, null, 200)) {
+			if (w.get("code").asString().equals(code)) {
+				return w.get("free").asInt();
+			}
+		}
+		throw new AssertionError("No ward " + code);
+	}
+
+	@Test
+	void aBedIsAskedForGivenAndCleanedAfterTheyGoHome() throws Exception {
+		String kids = wardId("KIDS");
+		int freeBefore = free("KIDS");
+		Map<String, Object> ask = Map.of("patientId", ada.getId(), "wardId", kids, "reason", "Watch overnight.",
+				"carePlan", List.of("Observations every 2 hours"));
+		call(post("/api/admissions"), nurseToken, ask, 403);
+		JsonNode a = call(post("/api/admissions"), doctorToken, ask, 201);
+		String id = a.get("id").asString();
+		assertThat(a.get("status").asString()).isEqualTo("REQUESTED");
+		call(post("/api/admissions"), doctorToken, ask, 409);
+
+		JsonNode waiting = call(get("/api/admissions/waiting"), adminToken, null, 200);
+		JsonNode mine = null;
+		for (JsonNode w : waiting) {
+			if (w.get("id").asString().equals(id)) {
+				mine = w;
+			}
+		}
+		assertThat(mine).isNotNull();
+		String bed = mine.get("freeBeds").get(0).get("id").asString();
+
+		call(post("/api/admissions/" + id + "/bed"), doctorToken, Map.of("bedId", bed), 403);
+		JsonNode given = call(post("/api/admissions/" + id + "/bed"), adminToken, Map.of("bedId", bed), 200);
+		assertThat(given.get("status").asString()).isEqualTo("ADMITTED");
+		assertThat(given.get("day").asInt()).isEqualTo(1);
+		assertThat(free("KIDS")).isEqualTo(freeBefore - 1);
+
+		JsonNode ward = call(get("/api/wards/" + kids), nurseToken, null, 200);
+		boolean seen = false;
+		for (JsonNode b : ward.get("beds")) {
+			if (b.get("id").asString().equals(bed)) {
+				seen = b.get("stay").get("patient").get("id").asString().equals(ada.getId().toString());
+			}
+		}
+		assertThat(seen).isTrue();
+
+		call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", " "), 400);
+		call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", "Home. Rest for a week."), 200);
+		call(post("/api/beds/" + bed + "/clean"), doctorToken, null, 403);
+		call(post("/api/beds/" + bed + "/clean"), nurseToken, null, 200);
+		call(post("/api/beds/" + bed + "/clean"), nurseToken, null, 409);
+		assertThat(free("KIDS")).isEqualTo(freeBefore);
+	}
+
+	@Test
+	void aBedOnAnotherWardOrAlreadyTakenIsRefused() throws Exception {
+		String id = call(post("/api/admissions"), doctorToken,
+				Map.of("patientId", ada.getId(), "wardId", wardId("WOM"), "reason", "Watch."), 201)
+			.get("id")
+			.asString();
+		JsonNode other = call(get("/api/wards/" + wardId("KIDS")), nurseToken, null, 200).get("beds").get(0);
+		call(post("/api/admissions/" + id + "/bed"), adminToken, Map.of("bedId", other.get("id").asString()), 400);
+		call(post("/api/admissions/" + id + "/cancel"), otherDoctorToken, null, 403);
+		assertThat(call(post("/api/admissions/" + id + "/cancel"), doctorToken, null, 200).get("status").asString())
+			.isEqualTo("CANCELLED");
+	}
+
+	@Test
+	void aSurgeryIsBookedInAFreeSlotAndStartsOnlyWhenEveryCheckIsTicked() throws Exception {
+		JsonNode slots = call(get("/api/theatres/slots").param("minutes", "90").param("urgency", "PLANNED"), doctorToken,
+				null, 200);
+		JsonNode slot = slots.get(0);
+		Map<String, Object> booking = Map.of("patientId", ada.getId(), "procedure", "Knee arthroscopy", "minutes", 90,
+				"urgency", "PLANNED", "theatreId", slot.get("theatreId").asString(), "startsAt",
+				slot.get("startsAt").asString());
+		call(post("/api/surgeries"), nurseToken, booking, 403);
+		JsonNode s = call(post("/api/surgeries"), doctorToken, booking, 201);
+		String id = s.get("id").asString();
+		assertThat(s.get("checks").size()).isEqualTo(6);
+
+		// The same theatre at the same time is taken now.
+		call(post("/api/surgeries"), otherDoctorToken, booking, 409);
+		JsonNode again = call(get("/api/theatres/slots").param("minutes", "90").param("urgency", "PLANNED"), doctorToken,
+				null, 200);
+		for (JsonNode x : again) {
+			assertThat(x.get("theatreId").asString() + x.get("startsAt").asString())
+				.isNotEqualTo(slot.get("theatreId").asString() + slot.get("startsAt").asString());
+		}
+
+		for (String c : List.of("CONSENT", "FASTING", "BLOOD", "ALLERGY_BAND", "SITE_MARKED")) {
+			call(post("/api/surgeries/" + id + "/checks/" + c), nurseToken, Map.of("done", true), 200);
+		}
+		JsonNode notYet = call(post("/api/surgeries/" + id + "/start"), doctorToken, null, 409);
+		assertThat(notYet.get("error").asString()).contains("1 check");
+		call(post("/api/surgeries/" + id + "/checks/ANAESTHETIST"), doctorToken, Map.of("done", true), 200);
+		assertThat(call(post("/api/surgeries/" + id + "/start"), nurseToken, null, 200).get("status").asString())
+			.isEqualTo("IN_THEATRE");
+		call(post("/api/surgeries/" + id + "/checks/CONSENT"), nurseToken, Map.of("done", false), 409);
+		call(post("/api/surgeries/" + id + "/cancel"), doctorToken, null, 409);
+		assertThat(call(post("/api/surgeries/" + id + "/finish"), doctorToken, null, 200).get("status").asString())
+			.isEqualTo("DONE");
+	}
+
+	@Test
+	void theatreTimesOutsideOpeningHoursAreRefused() throws Exception {
+		String theatre = call(get("/api/theatres/day"), nurseToken, null, 200).get("theatres").get(0).get("id").asString();
+		String late = java.time.LocalDate.now().plusDays(10).atTime(17, 30).atZone(java.time.ZoneId.of("Africa/Lagos"))
+			.toOffsetDateTime().toString();
+		call(post("/api/surgeries"), doctorToken, Map.of("patientId", ada.getId(), "procedure", "Long one", "minutes", 90,
+				"urgency", "PLANNED", "theatreId", theatre, "startsAt", late), 400);
+		call(get("/api/theatres/day"), patientToken, null, 403);
+	}
+
+}

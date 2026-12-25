@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './http'
-import type { NewOrder, NewPrescription, NewReading, WalkIn } from './types'
+import type { CheckKey, NewAdmission, NewSurgery, Urgency, NewOrder, NewPrescription, NewReading, WalkIn } from './types'
 
 // Everything on the clinic floor shares one key, so any change refreshes every list.
 const FLOOR = ['floor'] as const
@@ -59,3 +59,32 @@ export const useStartPrescription = () => useRxMutation(api.startPrescription)
 export const useReadyPrescription = () => useRxMutation(api.readyPrescription)
 export const useCollectPrescription = () => useRxMutation(api.collectPrescription)
 export const useCountMedicine = () => useRxMutation(({ id, inStock }: { id: string; inStock: number }) => api.countMedicine(id, inStock))
+
+// ---- Wards and theatre -------------------------------------------------------------------
+const BEDS = ['beds'] as const
+const THEATRE = ['theatre'] as const
+
+export const useWards = () => useQuery({ queryKey: [...BEDS, 'wards'], queryFn: api.wards })
+export const useWard = (id: string | null) => useQuery({ queryKey: [...BEDS, 'ward', id], queryFn: () => api.ward(id!), enabled: !!id })
+export const useWaitingForBeds = () => useQuery({ queryKey: [...BEDS, 'waiting'], queryFn: api.waitingForBeds })
+export const useMyAdmissions = () => useQuery({ queryKey: [...BEDS, 'mine'], queryFn: api.myAdmissions })
+export const useAdmission = (id: string | null) =>
+  useQuery({ queryKey: [...BEDS, 'admission', id], queryFn: () => api.admission(id!), enabled: !!id })
+export const useTheatreDay = () => useQuery({ queryKey: [...THEATRE, 'day'], queryFn: api.theatreDay })
+export const useTheatreSlots = (minutes: number, urgency: Urgency) =>
+  useQuery({ queryKey: [...THEATRE, 'slots', minutes, urgency], queryFn: () => api.theatreSlots(minutes, urgency) })
+
+const useInvalidating = <A, R>(key: readonly string[], fn: (a: A) => Promise<R>) => {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: key }) })
+}
+export const useRequestBed = () => useInvalidating(BEDS, (a: NewAdmission) => api.requestBed(a))
+export const useGiveBed = () => useInvalidating(BEDS, ({ id, bedId }: { id: string; bedId: string }) => api.giveBed(id, bedId))
+export const useCancelAdmission = () => useInvalidating(BEDS, api.cancelAdmission)
+export const useDischarge = () => useInvalidating(BEDS, ({ id, summary }: { id: string; summary: string }) => api.discharge(id, summary))
+export const useCleanBed = () => useInvalidating(BEDS, api.cleanBed)
+export const useBookSurgery = () => useInvalidating(THEATRE, (s: NewSurgery) => api.bookSurgery(s))
+export const useTickCheck = () => useInvalidating(THEATRE, ({ id, key, done }: { id: string; key: CheckKey; done: boolean }) => api.tickCheck(id, key, done))
+export const useStartSurgery = () => useInvalidating(THEATRE, api.startSurgery)
+export const useFinishSurgery = () => useInvalidating(THEATRE, api.finishSurgery)
+export const useCancelSurgery = () => useInvalidating(THEATRE, api.cancelSurgery)

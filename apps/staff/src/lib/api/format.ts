@@ -1,4 +1,4 @@
-import { ApiError, type ApiRole, type Flag, type OrderStatus, type PatientSummary, type RxStatus, type StaffLoginResponse } from './types'
+import { ApiError, type ApiRole, type Flag, type OrderStatus, type PatientSummary, type RxStatus, type CheckKey, type StaffLoginResponse } from './types'
 import type { Role, Staff } from '../session'
 
 const ROLE: Partial<Record<ApiRole, Role>> = {
@@ -72,3 +72,18 @@ export const daysSince = (iso: string) => {
 
 /** "1991-04-03" → "03 · 04 · 1991", as the window reads it back. */
 export const birthDate = (iso: string) => iso.split('-').reverse().join(' · ')
+
+export const CHECKS: Array<[CheckKey, string]> = [
+  ['CONSENT', 'Consent signed'], ['FASTING', 'Nothing to eat since midnight'], ['BLOOD', 'Blood group and match'],
+  ['ALLERGY_BAND', 'Allergy band on'], ['ANAESTHETIST', 'Anaesthetist has seen them'], ['SITE_MARKED', 'Site marked'],
+]
+
+/** "Mon 28 Dec" in Lagos. */
+export const lagosWeekday = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso))
+
+/** Hours since midnight in Lagos, e.g. 14.5 for 14:30. */
+export const lagosHour = (iso: string) => {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso)).split(':').map(Number)
+  return h + m / 60
+}

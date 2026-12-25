@@ -3,7 +3,7 @@ import { Avatar, Panel, Pill, Title } from '../../../components/ui'
 import { btn } from '../../../components/styles'
 import { Link } from 'react-router'
 import PrescribeCard from './PrescribeCard'
-import { initials, lagosTime, patientLine, useDoctorDay, useFinishVisit, useResultsToReview, useStartVisit, type Reading } from '../../../lib/api'
+import { initials, lagosTime, patientLine, useDoctorDay, useFinishVisit, useMyAdmissions, useResultsToReview, useStartVisit, type Reading } from '../../../lib/api'
 import { useNight } from '../../../lib/night'
 import { dayLabel } from '../../../lib/time'
 import { useStaff } from '../../../lib/session'
@@ -33,6 +33,7 @@ const TodayLive = () => {
   const start = useStartVisit()
   const finish = useFinishVisit()
   const review = useResultsToReview()
+  const stays = useMyAdmissions()
   const now = day.data?.withYou
 
   return (
@@ -78,6 +79,10 @@ const TodayLive = () => {
                   </>
                 ) : <p className="sub text-sm">No vitals yet for this visit.</p>}
                 <PrescribeCard visitId={now.id} patient={now.patient} />
+                <div className="flex flex-wrap gap-2">
+                  <Link to={`/admit?for=${now.patient.id}&visit=${now.id}`} className={btn.small}>Admit to a ward</Link>
+                  <Link to={`/theatre/book?for=${now.patient.id}`} className={btn.small}>Book a surgery</Link>
+                </div>
                 <button type="button" className={btn.primary} disabled={finish.isPending}
                   onClick={async () => { if (await confirm({ title: `Finish the visit with ${now.patient.name}?`, body: 'They leave your list. The booking is marked as seen.', yes: 'Finish visit' })) finish.mutate(now.id) }}>
                   {finish.isPending ? 'Finishing…' : 'Finish visit'}
@@ -118,7 +123,21 @@ const TodayLive = () => {
               <Link to="/results" className="panel flex flex-col p-4 hover:ring-2 hover:ring-indigo/30"><span className={`font-display text-3xl font-bold ${review.data?.some((r) => r.worstFlag === 'CRITICAL') ? 'text-alarm' : 'text-kola'}`}>{review.data?.length ?? '–'}</span><span className="sub text-sm">Results to review</span></Link>
               <Link to="/orders" className="panel flex flex-col p-4 hover:ring-2 hover:ring-indigo/30"><span className="font-display text-3xl font-bold">{day.data.visitsLeft}</span><span className="sub text-sm">Visits left today</span></Link>
             </div>
-            <p className="sub text-[13px]">The ward and reminders are still demo screens; they are not shown here yet.</p>
+            <Panel label="On the ward">
+              <Title right={<Link to="/discharge" className="text-sm font-semibold text-indigo">Send someone home ›</Link>}>On the ward</Title>
+              {stays.data?.length === 0 && <p className="sub text-sm">None of your patients are on a ward.</p>}
+              <ul className="flex flex-col">
+                {stays.data?.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center gap-3 border-b border-rule py-2.5 last:border-0">
+                    <span className="flex flex-1 flex-col"><span className="text-[15px] font-semibold">{a.patient.name}</span><span className="sub text-[13px]">{a.status === 'ADMITTED' ? `${a.ward}, ${a.bed} · day ${a.day}` : `Waiting for a bed on ${a.ward}`}</span></span>
+                    {a.status === 'ADMITTED'
+                      ? <Link to={`/discharge?admission=${a.id}`} className="text-sm font-semibold text-indigo">Discharge ›</Link>
+                      : <Pill tone="kola">Waiting since {lagosTime(a.requestedAt)}</Pill>}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+            <p className="sub text-[13px]">Reminders are still a demo screen; they are not shown here yet.</p>
           </div>
         </div>
       )}

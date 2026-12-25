@@ -5,6 +5,8 @@ import { AiTag, PageHead, Panel, Title } from '../../components/ui'
 import { btn } from '../../components/styles'
 import { HMO } from '../../lib/demo/data'
 import { clock, dayLabel } from '../../lib/time'
+import { isLive } from '../../lib/config'
+import TheatreLive from './live/TheatreLive'
 
 type Kind = 'done' | 'now' | 'plan' | 'red'
 type Case = { id: string; room: 0 | 1; s: number; e: number; title: string; who: string; kind: Kind; ok: number[]; money: string }
@@ -26,7 +28,7 @@ const START = 8
 const END = 18
 const NOW_H = 14 + 20 / 60
 
-const TheatrePage = () => {
+const TheatreDemo = () => {
   const confirm = useConfirm()
   const [sel, setSel] = useState('halima')
   const [moved, setMoved] = useState(false)
@@ -93,5 +95,7 @@ const TheatrePage = () => {
     </>
   )
 }
+
+const TheatrePage = () => (isLive ? <TheatreLive /> : <TheatreDemo />)
 
 export default TheatrePage

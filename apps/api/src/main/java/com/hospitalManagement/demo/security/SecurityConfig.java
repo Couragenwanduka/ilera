@@ -67,6 +67,11 @@ public class SecurityConfig {
 				.requestMatchers("/api/medicines/**", "/api/prescriptions/**", "/api/pharmacy/**")
 				.hasAnyRole("DOCTOR", "NURSE", "PHARMACIST", "ADMIN")
 
+				// Wards, beds and theatre. The controllers narrow each action to its role.
+				.requestMatchers("/api/wards/**", "/api/beds/**", "/api/admissions/**", "/api/theatres/**",
+						"/api/surgeries/**")
+				.hasAnyRole("DOCTOR", "NURSE", "ADMIN")
+
 				.anyRequest().authenticated())
 			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 		return http.build();

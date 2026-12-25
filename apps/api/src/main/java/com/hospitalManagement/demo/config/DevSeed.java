@@ -30,6 +30,14 @@ import com.hospitalManagement.demo.lab.LabOrderRepository;
 import com.hospitalManagement.demo.lab.LabResult;
 import com.hospitalManagement.demo.lab.LabResultRepository;
 import com.hospitalManagement.demo.lab.LabResultValue;
+import com.hospitalManagement.demo.theatre.Surgery;
+import com.hospitalManagement.demo.theatre.SurgeryRepository;
+import com.hospitalManagement.demo.theatre.TheatreRepository;
+import com.hospitalManagement.demo.wards.Admission;
+import com.hospitalManagement.demo.wards.AdmissionRepository;
+import com.hospitalManagement.demo.wards.Bed;
+import com.hospitalManagement.demo.wards.BedRepository;
+import com.hospitalManagement.demo.wards.WardRepository;
 import com.hospitalManagement.demo.pharmacy.Medicine;
 import com.hospitalManagement.demo.pharmacy.MedicineRepository;
 import com.hospitalManagement.demo.pharmacy.Prescription;
@@ -99,6 +107,18 @@ public class DevSeed implements CommandLineRunner {
 
 	private final PrescriptionRepository prescriptions;
 
+	private final WardRepository wards;
+
+	private final BedRepository beds;
+
+	private final AdmissionRepository admissions;
+
+	private final TheatreRepository theatres;
+
+	private final SurgeryRepository surgeries;
+
+	private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 	public DevSeed(DepartmentService departmentService, DepartmentRepository departmentRepository,
 			DoctorService doctorService, DoctorRepository doctorRepository, PatientService patientService,
 			PatientRepository patientRepository, EncryptService encryptService, StaffService staffService,
@@ -106,7 +126,15 @@ public class DevSeed implements CommandLineRunner {
 			StaffPinService staffPinService, StaffPinRepository staffPinRepository,
 			AppointmentRepository appointmentRepository, PatientAllergyRepository allergyRepository,
 			java.time.Clock clock, LabOrderRepository labOrders, LabResultRepository labResults,
-			MedicineRepository medicines, PrescriptionRepository prescriptions) {
+			MedicineRepository medicines, PrescriptionRepository prescriptions, WardRepository wards,
+			BedRepository beds, AdmissionRepository admissions, TheatreRepository theatres,
+			SurgeryRepository surgeries, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+		this.wards = wards;
+		this.beds = beds;
+		this.admissions = admissions;
+		this.theatres = theatres;
+		this.surgeries = surgeries;
+		this.jdbc = jdbc;
 		this.medicines = medicines;
 		this.prescriptions = prescriptions;
 		this.labOrders = labOrders;
@@ -228,6 +256,7 @@ public class DevSeed implements CommandLineRunner {
 		seedFloor();
 		seedLab();
 		seedPharmacy();
+		seedWardsAndTheatre();
 		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
@@ -246,6 +275,10 @@ public class DevSeed implements CommandLineRunner {
 					Patient.Gender.MALE),
 			new SeedPatient("Femi", "Ojo", "femi.patient@demo.ilera.ng", LocalDate.of(1985, 11, 7), Patient.Gender.MALE),
 			new SeedPatient("Danjuma", "Audu", "danjuma.patient@demo.ilera.ng", LocalDate.of(1979, 1, 23),
+					Patient.Gender.MALE),
+			new SeedPatient("Rukayat", "Sule", "rukayat.patient@demo.ilera.ng", LocalDate.of(1966, 8, 19),
+					Patient.Gender.FEMALE),
+			new SeedPatient("Tunde", "Bakare", "tunde.patient@demo.ilera.ng", LocalDate.of(1979, 2, 11),
 					Patient.Gender.MALE));
 
 	/** PINs for every staff member, an admin, a few patients and today's bookings. Safe to run again. */
@@ -490,6 +523,98 @@ public class DevSeed implements CommandLineRunner {
 		i.setDirections(directions);
 		i.setQuantity(quantity);
 		rx.getItems().add(i);
+	}
+
+	/** Two patients on wards, one waiting for a bed, a bed to clean, and today's theatre list. */
+	private void seedWardsAndTheatre() throws Exception {
+		if (admissions.count() > 0) {
+			return;
+		}
+		var okafor = doctorRepository.findByEmailHash(encryptService.hash("adaeze.okafor@demo.ilera.ng")).orElseThrow();
+		var toyin = staffNumberAccount("ENU-0101");
+		Patient rukayat = patientByEmail("rukayat.patient@demo.ilera.ng");
+		Patient tunde = patientByEmail("tunde.patient@demo.ilera.ng");
+		var now = java.time.OffsetDateTime.now(clock);
+		var byCode = new java.util.HashMap<String, java.util.UUID>();
+		wards.findAll().forEach((w) -> byCode.put(w.getCode(), w.getId()));
+		java.util.function.BiFunction<String, String, Bed> bed = (code, label) -> beds
+			.findByWardIdOrderByPosition(byCode.get(code))
+			.stream()
+			.filter((b) -> b.getLabel().equals(label))
+			.findFirst()
+			.orElseThrow();
+
+		Bed b3 = bed.apply("W2", "Bed 3");
+		b3.setState(Bed.State.OCCUPIED);
+		beds.save(b3);
+		Admission a = new Admission();
+		a.setPatient(rukayat);
+		a.setWardId(byCode.get("W2"));
+		a.setBedId(b3.getId());
+		a.setStatus(Admission.Status.ADMITTED);
+		a.setReason("Fast, uneven heartbeat. Medicine through a drip, heart monitor.");
+		a.setCarePlan("Heart monitor\nObservations every 2 hours");
+		a.setRequestedBy(okafor);
+		a.setRequestedAt(now.minusDays(3).minusHours(2));
+		a.setBedGivenBy(toyin);
+		a.setAdmittedAt(now.minusDays(3));
+		admissions.save(a);
+
+		Bed b7 = bed.apply("W2", "Bed 7");
+		b7.setState(Bed.State.CLEANING);
+		beds.save(b7);
+
+		Admission wait = new Admission();
+		wait.setPatient(tunde);
+		wait.setWardId(byCode.get("W1"));
+		wait.setStatus(Admission.Status.REQUESTED);
+		wait.setReason("After hernia repair this morning. Pain relief, walking by evening.");
+		wait.setCarePlan("Observations every 4 hours\nPain score with each check");
+		wait.setRequestedBy(okafor);
+		wait.setRequestedAt(now.minusMinutes(25));
+		admissions.save(wait);
+
+		var today = java.time.LocalDate.now(clock.withZone(ClockConfig.LAGOS));
+		var rooms = theatres.findAllByOrderByPosition();
+		Surgery done = surgery(tunde, okafor, rooms.get(0).getId(), "Hernia repair", today, "08:00", 120,
+				Surgery.Status.DONE, now);
+		Surgery later = surgery(rukayat, okafor, rooms.get(1).getId(), "Pacemaker fitting", today, "16:00", 90,
+				Surgery.Status.BOOKED, now);
+		for (Surgery.Check c : Surgery.Check.values()) {
+			tick(done, c, okafor.getId(), done.getStartsAt().minusHours(1));
+			if (c != Surgery.Check.ANAESTHETIST) {
+				tick(later, c, okafor.getId(), now.minusHours(1));
+			}
+		}
+	}
+
+	private Surgery surgery(Patient p, com.hospitalManagement.demo.doctors.Doctor surgeon, java.util.UUID theatreId,
+			String procedure, java.time.LocalDate day, String time, int minutes, Surgery.Status status,
+			java.time.OffsetDateTime now) {
+		Surgery s = new Surgery();
+		s.setPatient(p);
+		s.setProcedure(procedure);
+		s.setUrgency(Surgery.Urgency.WEEK);
+		s.setTheatreId(theatreId);
+		s.setStartsAt(day.atTime(LocalTime.parse(time)).atZone(ClockConfig.LAGOS).toOffsetDateTime());
+		s.setEndsAt(s.getStartsAt().plusMinutes(minutes));
+		s.setSurgeon(surgeon);
+		s.setStatus(status);
+		s.setBookedAt(now.minusDays(4));
+		if (status == Surgery.Status.DONE) {
+			s.setStartedAt(s.getStartsAt());
+			s.setFinishedAt(s.getEndsAt());
+		}
+		return surgeries.saveAndFlush(s);
+	}
+
+	private void tick(Surgery s, Surgery.Check c, java.util.UUID by, java.time.OffsetDateTime at) {
+		jdbc.update("INSERT INTO surgery_check (surgery_id, check_key, done_by, done_at) VALUES (?, ?, ?, ?)", s.getId(),
+				c.name(), by, at);
+	}
+
+	private java.util.UUID staffNumberAccount(String staffNumber) {
+		return staffPinRepository.findById(staffNumber).orElseThrow().getAccountId();
 	}
 
 }

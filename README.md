@@ -52,10 +52,15 @@ pnpm dev:api                                 # API with the dev profile
 pnpm dev
 ```
 
-The staff app has a live mode too. Sign-in, the check-in desk, vitals, the
-doctor's Today (with prescribing), Orders and Results screens, and the
-pharmacy's Prescriptions, Collection desk and Stock screens then use the API;
-every other staff screen still shows demo data:
+The staff app has a live mode too. These screens then use the API; every other
+staff screen still shows demo data:
+
+- sign-in, the check-in desk, vitals, and the nurse's Ward and beds
+- the doctor's Today (prescribing, admitting, patients on the ward), Orders,
+  Results, Admit, Discharge, Theatre and Book a surgery
+- the pharmacy's Prescriptions, Collection desk and Stock
+- the admin's Beds (the bed manager gives beds)
+
 
 ```bash
 cp apps/staff/.env.example apps/staff/.env   # set VITE_API_MODE=live
@@ -70,6 +75,12 @@ Dr Okafor, ENU-0233 Nurse Funke and the rest) the same PIN; it is in
 gives Dr Okafor three lab results to review (with earlier readings, so the
 trends show). ENU-0610 is Grace Obi in the lab: she reports results through the
 API (`POST /api/orders/{id}/result`), since the staff app has no lab screen yet.
+
+Beds go free → in use (the bed manager gives one) → cleaning (the patient went
+home) → free (a nurse marks it clean). The database allows one open stay per
+patient and one patient per bed, and never two surgeries in a theatre at once.
+A surgery starts only when all six safety checks are ticked; emergencies skip
+the money, never the checks. Theatres run 08:00 to 18:00, Lagos time.
 
 ENU-0318 Sani and ENU-0321 Ese are pharmacists. The pharmacist who prepares a
 prescription cannot also mark it ready: a second one checks it. Stock comes off
@@ -138,6 +149,12 @@ pnpm build:api    # API jar
 - Payment at the collection window waits for billing; the pharmacy's Safety
   checks, Restock and Expiry screens are still demo screens, and the patient app
   does not show prescriptions yet.
+- Bed costs, deposits and HMO approval on the admit, discharge and surgery
+  screens wait for billing. The discharge checklist ("medicines, follow-up,
+  getting home") is a reminder on screen and is not saved. Ward observations,
+  the nurse's theatre prep and the admin's body release are still demo screens.
+- Surgery times are offered every day of the week; there are no theatre
+  closures or staff rotas yet.
 - There is no lab bench screen yet, and the patient app does not show
   results yet (the API has `GET /api/patients/{id}/results`).
 - Behind nginx the audit log records nginx's address, not the computer's.
