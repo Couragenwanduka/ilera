@@ -52,9 +52,9 @@ pnpm dev:api                                 # API with the dev profile
 pnpm dev
 ```
 
-The staff app has a live mode too. Sign-in, the check-in desk, vitals and the
-doctor's Today screen then use the API; every other staff screen still shows
-demo data:
+The staff app has a live mode too. Sign-in, the check-in desk, vitals, and the
+doctor's Today, Orders and Results screens then use the API; every other staff
+screen still shows demo data:
 
 ```bash
 cp apps/staff/.env.example apps/staff/.env   # set VITE_API_MODE=live
@@ -65,7 +65,14 @@ pnpm dev:staff
 In live mode the staff ID and PIN are checked by the API, and five wrong PINs
 lock that ID for 15 minutes. The dev seed gives every demo staff ID (ENU-0412
 Dr Okafor, ENU-0233 Nurse Funke and the rest) the same PIN; it is in
-`DevSeed.java`. It also books today's clinic for Dr Okafor and Dr Ude.
+`DevSeed.java`. It also books today's clinic for Dr Okafor and Dr Ude, and
+gives Dr Okafor three lab results to review (with earlier readings, so the
+trends show). ENU-0610 is Grace Obi in the lab: she reports results through the
+API (`POST /api/orders/{id}/result`), since the staff app has no lab screen yet.
+
+Lab results carry the range and flag the lab reports; the app does not hold
+its own reference ranges. A patient sees a result only after the doctor who
+ordered it signs it off with a message in plain words.
 
 The dev profile adds made-up departments, doctors and a test patient if they
 are missing (`apps/api/src/main/java/.../config/DevSeed.java` has the
@@ -117,6 +124,8 @@ pnpm build:api    # API jar
   computer is not slowed down yet; that needs a rate limit by address.
 - In live mode the staff app's side menu counts (Emergency 2, Messages 1 …)
   are still demo numbers.
+- There is no lab bench screen yet, and the patient app does not show
+  results yet (the API has `GET /api/patients/{id}/results`).
 - Behind nginx the audit log records nginx's address, not the computer's.
   Setting `server.forward-headers-strategy=native` fixes that once the proxy
   is trusted.

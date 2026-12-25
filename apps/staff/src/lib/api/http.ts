@@ -1,5 +1,5 @@
 import { staffSession } from '../session'
-import { ApiError, type DeskRow, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
+import { ApiError, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
 
 // Talks to the Spring Boot API through the dev proxy (or nginx in Docker) at /api.
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -44,4 +44,12 @@ export const api = {
   doctorToday: () => request<DoctorDay>('/visits/doctor/today'),
   startVisit: (id: string) => post<VisitDetail>(`/visits/${id}/start`),
   finishVisit: (id: string) => post<VisitDetail>(`/visits/${id}/finish`),
+  searchPatients: (q: string) => request<PatientSummary[]>(`/patient-search?q=${encodeURIComponent(q)}`),
+  labTests: () => request<LabTest[]>('/lab/tests'),
+  orders: () => request<LabOrder[]>('/orders'),
+  placeOrder: (o: NewOrder) => post<LabOrder[]>('/orders', o),
+  cancelOrder: (id: string) => post<LabOrder>(`/orders/${id}/cancel`),
+  resultsToReview: () => request<ResultSummary[]>('/results/to-review'),
+  result: (id: string) => request<LabResult>(`/results/${id}`),
+  signResult: (id: string, patientMessage: string) => post<LabResult>(`/results/${id}/sign`, { patientMessage }),
 }

@@ -25,6 +25,11 @@ import com.hospitalManagement.demo.appointment.Appointment;
 import com.hospitalManagement.demo.appointment.AppointmentRepository;
 import com.hospitalManagement.demo.appointment.AppointmentStatus;
 import com.hospitalManagement.demo.auth.StaffPinRepository;
+import com.hospitalManagement.demo.lab.LabOrder;
+import com.hospitalManagement.demo.lab.LabOrderRepository;
+import com.hospitalManagement.demo.lab.LabResult;
+import com.hospitalManagement.demo.lab.LabResultRepository;
+import com.hospitalManagement.demo.lab.LabResultValue;
 import com.hospitalManagement.demo.auth.StaffPinService;
 import com.hospitalManagement.demo.security.Role;
 import com.hospitalManagement.demo.visits.PatientAllergy;
@@ -81,13 +86,19 @@ public class DevSeed implements CommandLineRunner {
 
 	private final java.time.Clock clock;
 
+	private final LabOrderRepository labOrders;
+
+	private final LabResultRepository labResults;
+
 	public DevSeed(DepartmentService departmentService, DepartmentRepository departmentRepository,
 			DoctorService doctorService, DoctorRepository doctorRepository, PatientService patientService,
 			PatientRepository patientRepository, EncryptService encryptService, StaffService staffService,
 			StaffRepository staffRepository, AdminService adminService, AdminRepository adminRepository,
 			StaffPinService staffPinService, StaffPinRepository staffPinRepository,
 			AppointmentRepository appointmentRepository, PatientAllergyRepository allergyRepository,
-			java.time.Clock clock) {
+			java.time.Clock clock, LabOrderRepository labOrders, LabResultRepository labResults) {
+		this.labOrders = labOrders;
+		this.labResults = labResults;
 		this.adminService = adminService;
 		this.adminRepository = adminRepository;
 		this.staffPinService = staffPinService;
@@ -138,7 +149,9 @@ public class DevSeed implements CommandLineRunner {
 			new StaffService.NewStaff("ENU-0318", "Sani", "Garba", Role.PHARMACIST, "Pharmacy",
 					"sani.garba@demo.ilera.ng", "08000003002", PASSWORD),
 			new StaffService.NewStaff("ENU-0527", "Chidi", "Eze", Role.CREW, "Ambulance crew · AMB-2",
-					"chidi.eze@demo.ilera.ng", "08000003003", PASSWORD));
+					"chidi.eze@demo.ilera.ng", "08000003003", PASSWORD),
+			new StaffService.NewStaff("ENU-0610", "Grace", "Obi", Role.LAB, "Lab", "grace.obi@demo.ilera.ng",
+					"08000003004", PASSWORD));
 
 	@Override
 	public void run(String... args) throws Exception {
@@ -199,6 +212,7 @@ public class DevSeed implements CommandLineRunner {
 			patientService.createPatient(p);
 		}
 		seedFloor();
+		seedLab();
 		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
@@ -305,6 +319,94 @@ public class DevSeed implements CommandLineRunner {
 		a.setReason(reason);
 		a.setStatus(AppointmentStatus.CONFIRMED);
 		appointmentRepository.save(a);
+	}
+
+	private record Line(String label, String value, String unit, String range, LabResultValue.Flag flag) {
+	}
+
+	/** Lab results for Dr Okafor to review, with earlier readings so the trends have something to show. */
+	private void seedLab() throws Exception {
+		Patient chiamaka = patientByEmail(PATIENT_EMAIL);
+		if (!labOrders.findByPatientIdOrderByOrderedAtDesc(chiamaka.getId()).isEmpty()) {
+			return;
+		}
+		var okafor = doctorRepository.findByEmailHash(encryptService.hash("adaeze.okafor@demo.ilera.ng")).orElseThrow();
+		var lab = staffRepository.findByEmailHashAndActiveTrue(encryptService.hash("grace.obi@demo.ilera.ng"))
+			.orElseThrow();
+		Patient ibrahim = patientByEmail("ibrahim.patient@demo.ilera.ng");
+		Patient bola = patientByEmail("bola.patient@demo.ilera.ng");
+		var now = java.time.OffsetDateTime.now(clock);
+		var N = LabResultValue.Flag.NORMAL;
+		var H = LabResultValue.Flag.HIGH;
+
+		String earlier = "Earlier result, already discussed at your visit.";
+		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(180), earlier, List.of(
+				new Line("Total", "6.4", "mmol/L", "Under 5.2", H), new Line("LDL", "4.4", "mmol/L", "Under 3.0", H),
+				new Line("HDL", "1.3", "mmol/L", "Over 1.2", N)));
+		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(90), earlier, List.of(
+				new Line("Total", "6.1", "mmol/L", "Under 5.2", H), new Line("LDL", "4.1", "mmol/L", "Under 3.0", H),
+				new Line("HDL", "1.3", "mmol/L", "Over 1.2", N)));
+		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(1), null, List.of(
+				new Line("Total", "5.9", "mmol/L", "Under 5.2", H), new Line("LDL", "3.8", "mmol/L", "Under 3.0", H),
+				new Line("HDL", "1.4", "mmol/L", "Over 1.2", N)));
+
+		labResult(ibrahim, okafor, lab.getId(), "HBA1C", now.minusDays(180), earlier,
+				List.of(new Line("HbA1c", "7.2", "%", "Under 7.0", H)));
+		labResult(ibrahim, okafor, lab.getId(), "HBA1C", now.minusDays(90), earlier,
+				List.of(new Line("HbA1c", "7.6", "%", "Under 7.0", H)));
+		labResult(ibrahim, okafor, lab.getId(), "HBA1C", now.minusDays(2), null,
+				List.of(new Line("HbA1c", "8.1", "%", "Under 7.0", H)));
+
+		labResult(bola, okafor, lab.getId(), "CXR", now.minusDays(2), null, List.of(
+				new Line("Lungs", "Clear", null, "No shadow or fluid", N), new Line("Heart size", "Normal", null, null, N)));
+
+		// One still waiting for a sample.
+		LabOrder fbc = new LabOrder();
+		fbc.setPatient(bola);
+		fbc.setTestCode("FBC");
+		fbc.setPriority(LabOrder.Priority.ROUTINE);
+		fbc.setStatus(LabOrder.Status.ORDERED);
+		fbc.setOrderedBy(okafor);
+		fbc.setOrderedAt(now.minusHours(1));
+		labOrders.save(fbc);
+	}
+
+	/** A reported result. With a message it is signed already; without one it waits for the doctor. */
+	private void labResult(Patient p, com.hospitalManagement.demo.doctors.Doctor doctor, java.util.UUID labId,
+			String test, java.time.OffsetDateTime at, String signedMessage, List<Line> lines) {
+		LabOrder o = new LabOrder();
+		o.setPatient(p);
+		o.setTestCode(test);
+		o.setPriority(LabOrder.Priority.ROUTINE);
+		o.setStatus(signedMessage == null ? LabOrder.Status.RESULTED : LabOrder.Status.SIGNED);
+		o.setOrderedBy(doctor);
+		o.setOrderedAt(at.minusHours(6));
+		o.setCollectedBy(labId);
+		o.setCollectedAt(at.minusHours(5));
+		labOrders.saveAndFlush(o);
+		LabResult r = new LabResult();
+		r.setOrderId(o.getId());
+		r.setReportedBy(labId);
+		r.setReportedAt(at);
+		if (signedMessage != null) {
+			r.setSignedBy(doctor.getId());
+			r.setSignedAt(at.plusHours(4));
+			r.setPatientMessage(signedMessage);
+		}
+		int pos = 1;
+		for (Line l : lines) {
+			LabResultValue v = new LabResultValue();
+			v.setResult(r);
+			v.setPosition(pos++);
+			v.setLabel(l.label());
+			v.setValue(l.value());
+			v.setValueNumeric(l.value().matches("\\d+(\\.\\d+)?") ? new java.math.BigDecimal(l.value()) : null);
+			v.setUnit(l.unit());
+			v.setRangeText(l.range());
+			v.setFlag(l.flag());
+			r.getValues().add(v);
+		}
+		labResults.save(r);
 	}
 
 }

@@ -88,7 +88,7 @@ public class AuthController {
         String role = user.getRole().authority();
         String unit = switch (user.getRole()) {
             case DOCTOR -> doctorRepository.findById(user.getId()).map(d -> d.getSpecialization()).orElse("Doctor");
-            case NURSE, PHARMACIST, CREW -> staffRepository.findById(user.getId()).map(s -> s.getUnit()).orElse("");
+            case NURSE, PHARMACIST, CREW, LAB -> staffRepository.findById(user.getId()).map(s -> s.getUnit()).orElse("");
             default -> "Admin";
         };
         var staff = new StaffLogin.StaffMember(user.getId(), user.toCurrentUser().firstName(),

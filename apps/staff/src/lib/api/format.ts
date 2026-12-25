@@ -1,7 +1,7 @@
-import type { ApiRole, PatientSummary, StaffLoginResponse } from './types'
+import { ApiError, type ApiRole, type Flag, type OrderStatus, type PatientSummary, type StaffLoginResponse } from './types'
 import type { Role, Staff } from '../session'
 
-const ROLE: Record<ApiRole, Role> = {
+const ROLE: Partial<Record<ApiRole, Role>> = {
   ROLE_DOCTOR: 'Doctor', ROLE_NURSE: 'Nurse', ROLE_PHARMACIST: 'Pharmacist', ROLE_CREW: 'Crew', ROLE_ADMIN: 'Admin',
 }
 
@@ -9,6 +9,8 @@ const ROLE: Record<ApiRole, Role> = {
 export const staffFrom = (r: StaffLoginResponse): Staff => {
   const { firstName, lastName, staffNumber, unit } = r.staff
   const role = ROLE[r.role]
+  // Lab staff report results through the API; the staff app has no lab screens yet.
+  if (!role) throw new ApiError('This staff app has no screens for your role yet.', 403)
   const title = role === 'Doctor' ? 'Dr ' : role === 'Nurse' ? 'Nurse ' : ''
   return {
     name: `${title}${firstName} ${lastName}`,
@@ -31,3 +33,25 @@ export const lagosTime = (iso: string) =>
 
 /** Whole minutes since an ISO timestamp. */
 export const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000))
+
+/** "9 Dec" in Lagos time. */
+export const lagosDay = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short' }).format(new Date(iso))
+
+type Tone = 'alarm' | 'kola' | 'safe' | 'muted' | 'indigo'
+
+export const FLAG: Record<Flag, { text: string; tone: Tone }> = {
+  NORMAL: { text: 'Normal', tone: 'safe' },
+  HIGH: { text: '↑ High', tone: 'kola' },
+  LOW: { text: '↓ Low', tone: 'kola' },
+  ABNORMAL: { text: 'Not normal', tone: 'kola' },
+  CRITICAL: { text: '! Critical', tone: 'alarm' },
+}
+
+export const ORDER_STATUS: Record<OrderStatus, { text: string; tone: Tone }> = {
+  ORDERED: { text: 'Waiting for sample', tone: 'muted' },
+  COLLECTED: { text: 'Sample taken', tone: 'indigo' },
+  RESULTED: { text: 'Result in · review it', tone: 'kola' },
+  SIGNED: { text: '✓ Signed', tone: 'safe' },
+  CANCELLED: { text: 'Cancelled', tone: 'muted' },
+}

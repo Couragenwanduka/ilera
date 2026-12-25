@@ -28,8 +28,8 @@ public class StaffService {
 	}
 
 	public Staff create(NewStaff n) {
-		if (n.role() != Role.NURSE && n.role() != Role.PHARMACIST && n.role() != Role.CREW) {
-			throw new IllegalArgumentException("Staff role must be NURSE, PHARMACIST or CREW");
+		if (n.role() != Role.NURSE && n.role() != Role.PHARMACIST && n.role() != Role.CREW && n.role() != Role.LAB) {
+			throw new IllegalArgumentException("Staff role must be NURSE, PHARMACIST, CREW or LAB");
 		}
 		try {
 			byte[] iv = encryptService.generateIV();

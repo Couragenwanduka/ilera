@@ -42,7 +42,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.DELETE, "/api/patients/**").hasRole("ADMIN")
 				// Doctors and nurses can read a record and its consents. The controllers also
 				// check that a patient only opens their own (CurrentUserService.requireAccessToPatient).
-				.requestMatchers(HttpMethod.GET, "/api/patients/*", "/api/patients/*/consents")
+				.requestMatchers(HttpMethod.GET, "/api/patients/*", "/api/patients/*/consents", "/api/patients/*/results")
 				.hasAnyRole("PATIENT", "ADMIN", "DOCTOR", "NURSE")
 				.requestMatchers("/api/patients/**").hasAnyRole("PATIENT", "ADMIN")
 
@@ -57,6 +57,11 @@ public class SecurityConfig {
 
 				// The clinic floor: check-in, the queue, vitals and the doctor's day.
 				.requestMatchers("/api/visits/**").hasAnyRole("NURSE", "DOCTOR", "ADMIN")
+				.requestMatchers(HttpMethod.GET, "/api/patient-search").hasAnyRole("NURSE", "DOCTOR", "ADMIN")
+
+				// Lab tests and results. The controller narrows each action to the role that does it.
+				.requestMatchers("/api/lab/**", "/api/orders/**", "/api/results/**")
+				.hasAnyRole("DOCTOR", "NURSE", "LAB", "ADMIN")
 
 				.anyRequest().authenticated())
 			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

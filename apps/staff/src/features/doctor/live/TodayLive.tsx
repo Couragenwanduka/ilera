@@ -1,7 +1,8 @@
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { Avatar, Panel, Pill, Title } from '../../../components/ui'
 import { btn } from '../../../components/styles'
-import { initials, lagosTime, patientLine, useDoctorDay, useFinishVisit, useStartVisit, type Reading } from '../../../lib/api'
+import { Link } from 'react-router'
+import { initials, lagosTime, patientLine, useDoctorDay, useFinishVisit, useResultsToReview, useStartVisit, type Reading } from '../../../lib/api'
 import { useNight } from '../../../lib/night'
 import { dayLabel } from '../../../lib/time'
 import { useStaff } from '../../../lib/session'
@@ -30,6 +31,7 @@ const TodayLive = () => {
   const day = useDoctorDay()
   const start = useStartVisit()
   const finish = useFinishVisit()
+  const review = useResultsToReview()
   const now = day.data?.withYou
 
   return (
@@ -110,7 +112,11 @@ const TodayLive = () => {
                 </ul>
               )}
             </Panel>
-            <p className="sub text-[13px]">Results, the ward and reminders are still demo screens; they are not shown here yet.</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Link to="/results" className="panel flex flex-col p-4 hover:ring-2 hover:ring-indigo/30"><span className={`font-display text-3xl font-bold ${review.data?.some((r) => r.worstFlag === 'CRITICAL') ? 'text-alarm' : 'text-kola'}`}>{review.data?.length ?? '–'}</span><span className="sub text-sm">Results to review</span></Link>
+              <Link to="/orders" className="panel flex flex-col p-4 hover:ring-2 hover:ring-indigo/30"><span className="font-display text-3xl font-bold">{day.data.visitsLeft}</span><span className="sub text-sm">Visits left today</span></Link>
+            </div>
+            <p className="sub text-[13px]">The ward and reminders are still demo screens; they are not shown here yet.</p>
           </div>
         </div>
       )}

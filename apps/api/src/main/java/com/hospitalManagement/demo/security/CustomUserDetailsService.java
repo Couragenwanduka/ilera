@@ -89,7 +89,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 					yield new SignedInUser(plain(a.getEmail(), a.getIv()), a.getPassword(), a.getId(), a.getFirstName(),
 							a.getLastName(), Role.ADMIN);
 				}
-				case NURSE, PHARMACIST, CREW -> {
+				case NURSE, PHARMACIST, CREW, LAB -> {
 					var s = staffRepository.findById(id).filter(x -> x.isActive()).orElseThrow();
 					yield new SignedInUser(plain(s.getEmail(), s.getIv()), s.getPassword(), s.getId(), s.getFirstName(),
 							s.getLastName(), s.getRole());

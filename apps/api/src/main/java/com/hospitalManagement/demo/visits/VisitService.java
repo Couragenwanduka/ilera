@@ -7,7 +7,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +28,7 @@ import com.hospitalManagement.demo.doctors.Doctor;
 import com.hospitalManagement.demo.doctors.DoctorRepository;
 import com.hospitalManagement.demo.patients.Patient;
 import com.hospitalManagement.demo.patients.PatientService;
-import com.hospitalManagement.demo.staff.StaffRepository;
+import com.hospitalManagement.demo.staff.StaffNames;
 import com.hospitalManagement.demo.visits.VisitViews.DeskRow;
 import com.hospitalManagement.demo.visits.VisitViews.DoctorDay;
 import com.hospitalManagement.demo.visits.VisitViews.NewReading;
@@ -55,27 +54,27 @@ public class VisitService {
 
 	private final VitalSignsRepository vitals;
 
-	private final PatientAllergyRepository allergies;
-
 	private final AppointmentRepository appointments;
 
 	private final DoctorRepository doctors;
 
-	private final StaffRepository staff;
+	private final StaffNames staffNames;
+
+	private final PatientSummaries summaries;
 
 	private final PatientService patientService;
 
 	private final Clock clock;
 
-	public VisitService(VisitRepository visits, VitalSignsRepository vitals, PatientAllergyRepository allergies,
-			AppointmentRepository appointments, DoctorRepository doctors, StaffRepository staff,
-			PatientService patientService, Clock clock) {
+	public VisitService(VisitRepository visits, VitalSignsRepository vitals,
+			AppointmentRepository appointments, DoctorRepository doctors, StaffNames staffNames,
+			PatientSummaries summaries, PatientService patientService, Clock clock) {
 		this.visits = visits;
 		this.vitals = vitals;
-		this.allergies = allergies;
 		this.appointments = appointments;
 		this.doctors = doctors;
-		this.staff = staff;
+		this.staffNames = staffNames;
+		this.summaries = summaries;
 		this.patientService = patientService;
 		this.clock = clock;
 	}
@@ -311,20 +310,7 @@ public class VisitService {
 
 	private Reading reading(VitalSigns s) {
 		return new Reading(s.getSystolic(), s.getDiastolic(), s.getPulse(), s.getTemperature(), s.getSpo2(),
-				s.getRespRate(), s.getWeightKg(), s.getNote(), s.isSent(), s.getRecordedAt(), whoRecorded(s.getRecordedBy()));
-	}
-
-	/** "Nurse Funke", "Dr Okafor", or null for anyone else. */
-	private String whoRecorded(UUID id) {
-		var nurse = staff.findById(id);
-		if (nurse.isPresent()) {
-			var s = nurse.get();
-			return switch (s.getRole()) {
-				case NURSE -> "Nurse " + s.getFirstName();
-				default -> s.getFirstName() + " " + s.getLastName();
-			};
-		}
-		return doctors.findById(id).map(VisitService::doctorName).orElse(null);
+				s.getRespRate(), s.getWeightKg(), s.getNote(), s.isSent(), s.getRecordedAt(), staffNames.of(s.getRecordedBy()));
 	}
 
 	private DeskRow row(Appointment a, Visit v, Map<UUID, List<String>> allergyNames) {
@@ -339,20 +325,11 @@ public class VisitService {
 	}
 
 	private static PatientSummary summary(Patient p, Map<UUID, List<String>> allergyNames) {
-		String name = (p.getFirstName() + " " + (p.getLastName() == null ? "" : p.getLastName())).trim();
-		return new PatientSummary(p.getId(), name, p.getHospitalNumber(), p.getAge(), p.getGender().name(),
-				allergyNames.getOrDefault(p.getId(), List.of()));
+		return PatientSummaries.summary(p, allergyNames);
 	}
 
 	private Map<UUID, List<String>> allergyNames(Set<UUID> patientIds) {
-		if (patientIds.isEmpty()) {
-			return Map.of();
-		}
-		Map<UUID, List<String>> out = new HashMap<>();
-		for (PatientAllergy a : allergies.findByPatientIdIn(patientIds)) {
-			out.computeIfAbsent(a.getPatientId(), k -> new ArrayList<>()).add(a.getSubstance());
-		}
-		return out;
+		return summaries.allergyNames(patientIds);
 	}
 
 	private static Set<UUID> patientIds(List<Appointment> booked, List<Visit> todays) {
@@ -367,7 +344,7 @@ public class VisitService {
 	}
 
 	static String doctorName(Doctor d) {
-		return d == null ? null : "Dr " + d.getLastName();
+		return StaffNames.doctor(d);
 	}
 
 	private List<Visit> visitsToday() {

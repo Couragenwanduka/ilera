@@ -4,6 +4,8 @@ import { Link, useSearchParams } from 'react-router'
 import { Note, PageHead, Panel, Pill, Title } from '../../components/ui'
 import { btn } from '../../components/styles'
 import { patient, RESULTS, type Result } from '../../lib/demo/data'
+import { isLive } from '../../lib/config'
+import ResultsLive from './live/ResultsLive'
 
 const Trend = ({ t }: { t: NonNullable<Result['trend']> }) => {
   const max = Math.max(...t.values, t.limit) * 1.15
@@ -24,7 +26,7 @@ const Trend = ({ t }: { t: NonNullable<Result['trend']> }) => {
   )
 }
 
-const ResultsPage = () => {
+const ResultsDemo = () => {
   const confirm = useConfirm()
   const [params] = useSearchParams()
   const [open, setOpen] = useState(params.get('open') ?? RESULTS[0].id)
@@ -88,5 +90,7 @@ const ResultsPage = () => {
     </>
   )
 }
+
+const ResultsPage = () => (isLive ? <ResultsLive /> : <ResultsDemo />)
 
 export default ResultsPage

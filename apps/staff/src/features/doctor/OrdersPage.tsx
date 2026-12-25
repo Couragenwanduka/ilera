@@ -4,8 +4,10 @@ import { useSearchParams } from 'react-router'
 import { Avatar, PageHead, Panel, Pill, Title } from '../../components/ui'
 import { btn } from '../../components/styles'
 import { ORDERS, PATIENTS, TESTS, type Order } from '../../lib/demo/data'
+import { isLive } from '../../lib/config'
+import OrdersLive from './live/OrdersLive'
 
-const OrdersPage = () => {
+const OrdersDemo = () => {
   const confirm = useConfirm()
   const [params] = useSearchParams()
   const [who, setWho] = useState(params.get('for') ?? 'chiamaka')
@@ -59,5 +61,7 @@ const OrdersPage = () => {
     </>
   )
 }
+
+const OrdersPage = () => (isLive ? <OrdersLive /> : <OrdersDemo />)
 
 export default OrdersPage
