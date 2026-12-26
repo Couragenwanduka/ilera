@@ -22,20 +22,23 @@ public class ModelController {
 
 	private final CurrentUserService currentUser;
 
+	private final MlClient ml;
+
 	public ModelController(ModelReports reports, PredictionLog log, DeidentifiedCopy copy,
-			CurrentUserService currentUser) {
+			CurrentUserService currentUser, MlClient ml) {
+		this.ml = ml;
 		this.reports = reports;
 		this.log = log;
 		this.copy = copy;
 		this.currentUser = currentUser;
 	}
 
-	public record Overview(List<ModelReports.Report> models, DeidentifiedCopy.Build research) {
+	public record Overview(List<ModelReports.Report> models, DeidentifiedCopy.Build research, MlClient.Status ml) {
 	}
 
 	@GetMapping("/models")
 	public Overview models() {
-		return new Overview(reports.all(), copy.last());
+		return new Overview(reports.all(), copy.last(), ml.status());
 	}
 
 	/** Takes today's snapshot and fills in outcomes now, instead of waiting for the hourly run. */

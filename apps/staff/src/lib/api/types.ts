@@ -250,5 +250,6 @@ export type ModelCard = {
 export type ModelLine = { label: string; value: string }
 export type ModelReport = { card: ModelCard; logged: number; measured: number; lines: ModelLine[] }
 export type ResearchBuild = { builtAt: string; patients: number; leftOut: number; appointments: number; readings: number; stays: number }
-export type ModelsOverview = { models: ModelReport[]; research: ResearchBuild | null }
+export type MlStatus = { state: 'OFF' | 'DOWN' | 'NO_MODEL' | 'READY'; version: string | null; data: string | null; brier: number | null; ruleBrier: number | null }
+export type ModelsOverview = { models: ModelReport[]; research: ResearchBuild | null; ml: MlStatus }
 export type ModelRun = { logged: number; outcomes: number }

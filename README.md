@@ -192,6 +192,26 @@ Prediction log and training data (Phase 3, first part):
   key out of the copy and never change it. In dev, most made-up patients say
   yes and one says no.
 
+Model service (Phase 3, `apps/ml`, Python): trains the missed-booking model
+and answers it quietly next to the counting rule.
+- `make ml-train` reads only the `research` schema, trains a logistic
+  regression on the latest bookings held out by date, compares it with the
+  counting rule (Brier score), and records the run in MLflow
+  (`apps/ml/mlflow.db`, not committed). Each new version becomes the "shadow"
+  model. It refuses to train on fewer than 200 finished bookings.
+  `make ml-train SOURCE=synthetic` uses made-up bookings to test the setup;
+  such runs are tagged and the Models page says their numbers mean nothing.
+- `make ml` runs the service on 127.0.0.1:8090. The API asks it once a day
+  about upcoming bookings of patients who said yes to model training, sending
+  only numbers and categories (no ids, names or dates), and logs its answers
+  as SHADOW. Staff never see them; the reminder list still uses the rule.
+  Outcomes are filled in the same way, so the Models page compares the two on
+  the same bookings.
+- Set `ML_SECRET` to the same value in `apps/api/.env` and `apps/ml/.env`, and
+  `ML_URL` in the API's. Leave them empty and nothing is asked.
+- `make ml-test` runs the Python tests. Run `uv sync` in `apps/ml` once first.
+- MLflow's own pages: `cd apps/ml && uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+
 Lab results carry the range and flag the lab reports; the app does not hold
 its own reference ranges. A patient sees a result only after the doctor who
 ordered it signs it off with a message in plain words.
@@ -299,6 +319,13 @@ pnpm --filter @ilera/calls test   # call passes
 - De-identified copy: no check yet for rare details that could still point to
   one person (small groups), no separate database login for training, and no
   automatic rebuild; an admin rebuilds it from the Models page.
+- Model service: only the missed-booking model so far. Synthea was left out:
+  its synthetic records have no missed bookings, so it suits a later
+  deterioration model better. No model can go live: that needs a person's
+  decision and a code change, on purpose. The service is not in Docker yet,
+  reloads its model only on start or `POST /reload`, and the live features
+  count past bookings up to today while training counts those before the
+  booking day (close, not identical).
 - Behind nginx the audit log records nginx's address, not the computer's.
   Setting `server.forward-headers-strategy=native` fixes that once the proxy
   is trusted.

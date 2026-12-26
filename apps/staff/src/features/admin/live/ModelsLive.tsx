@@ -1,14 +1,28 @@
 import { ErrorCard, Loading } from '@ilera/ui'
 import { btn } from '../../../components/styles'
 import { Note, PageHead, Panel, Pill, Title } from '../../../components/ui'
-import { lagosTime, shortDate, useModels, useRebuildResearch, useRunModels, type ModelReport } from '../../../lib/api'
+import { lagosTime, shortDate, useModels, useRebuildResearch, useRunModels, type MlStatus, type ModelReport } from '../../../lib/api'
 
-const Card = ({ r }: { r: ModelReport }) => (
+// What the model service has loaded. Only shown on the trained model's card.
+const Service = ({ ml }: { ml: MlStatus }) => {
+  if (ml.state === 'OFF') return <Note>The model service is not set up on this server (ML_URL and ML_SECRET), so the trained model is not asked.</Note>
+  if (ml.state === 'DOWN') return <Note tone="kola">The model service is not answering. The counting rule carries on as usual.</Note>
+  if (ml.state === 'NO_MODEL') return <Note>The model service is running but no model has been trained yet.</Note>
+  const test = ml.brier != null && ml.ruleBrier != null
+    ? ` On its test bookings: Brier ${ml.brier.toFixed(3)}, against ${ml.ruleBrier.toFixed(3)} for the rule (lower is better).`
+    : ''
+  return ml.data === 'synthetic'
+    ? <Note tone="kola">Version {ml.version} is loaded. It was trained on made-up bookings to test the setup, so its numbers say nothing about real patients.{test}</Note>
+    : <Note tone="safe">Version {ml.version} is loaded, trained on the de-identified copy.{test}</Note>
+}
+
+const Card = ({ r, ml }: { r: ModelReport; ml?: MlStatus }) => (
   <Panel label={r.card.name}>
     <Title right={<span className="flex gap-2"><Pill tone="muted">{r.card.kind}</Pill><Pill tone={r.card.mode === 'LIVE' ? 'indigo' : 'kola'}>{r.card.mode === 'LIVE' ? 'Staff see it' : 'Shadow, staff do not see it'}</Pill></span>}>
       {r.card.name}
     </Title>
     <p className="text-sm">{r.card.what}</p>
+    {ml && <div className="mt-3"><Service ml={ml} /></div>}
     <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
       <dt className="sub">Checked against</dt>
       <dd>{r.card.measuredBy}</dd>
@@ -22,7 +36,7 @@ const Card = ({ r }: { r: ModelReport }) => (
       ))}
     </dl>
     {r.measured === 0 && <p className="sub mt-3 text-sm">No outcomes yet. They come in as bookings end, nights pass and weeks close.</p>}
-    <p className="sub mt-3 text-xs"><span className="font-semibold">Limits:</span> {r.card.limits} Version {r.card.version}.</p>
+    <p className="sub mt-3 text-xs"><span className="font-semibold">Limits:</span> {r.card.limits}{r.card.version === '*' ? '' : ` Version ${r.card.version}.`}</p>
   </Panel>
 )
 
@@ -47,7 +61,7 @@ const ModelsLive = () => {
       {run.isSuccess && <Note tone="safe">Logged {run.data.logged} new guesses and filled in {run.data.outcomes} outcomes. It also runs on its own every hour.</Note>}
       {run.isError && <Note tone="alarm">{run.error.message}</Note>}
       <div className="grid gap-4">
-        {m.data.models.map((r) => <Card key={r.card.model} r={r} />)}
+        {m.data.models.map((r) => <Card key={r.card.model} r={r} ml={r.card.model === 'missed-ml' ? m.data.ml : undefined} />)}
         <Panel label="De-identified copy">
           <Title right={<button type="button" className={btn.small} disabled={rebuild.isPending} onClick={() => rebuild.mutate(undefined)}>{rebuild.isPending ? 'Rebuilding…' : 'Rebuild now'}</button>}>
             De-identified copy for training

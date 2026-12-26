@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -49,8 +51,11 @@ public class PredictionLog {
 
 	private final boolean scheduled;
 
+	private final MlClient ml;
+
 	public PredictionLog(JdbcTemplate jdbc, ForecastService forecasts, ObjectMapper json, Clock clock,
-			@Value("${models.log.scheduled:true}") boolean scheduled) {
+			@Value("${models.log.scheduled:true}") boolean scheduled, MlClient ml) {
+		this.ml = ml;
 		this.jdbc = jdbc;
 		this.forecasts = forecasts;
 		this.json = json;
@@ -144,17 +149,82 @@ public class PredictionLog {
 			out.put("status", l.status());
 			n += insert(ModelCards.STOCK, "MEDICINE", l.medicineId(), today().plusDays(7), l.perDay() * 7, in, out);
 		}
+		return n + shadowMissed();
+	}
+
+	/**
+	 * Asks the trained model about the same upcoming bookings, but only for patients who said yes
+	 * to model training, and logs its answers as SHADOW: staff never see them. The model service
+	 * gets features only; the booking id stays here. If the service is off or down, nothing happens.
+	 */
+	int shadowMissed() {
+		if (!ml.enabled()) {
+			return 0;
+		}
+		LocalDate today = today();
+		List<UUID> ids = new ArrayList<>();
+		List<LocalDate> days = new ArrayList<>();
+		List<Map<String, Object>> rows = new ArrayList<>();
+		jdbc.query("""
+				SELECT a.id, a.appointment_date, a.appointment_time, (a.appointment_date - a.created_at::date) AS lead,
+				       p.date_of_birth, p.gender, d.specialization,
+				       (SELECT count(*) FROM appointment x WHERE x.patient_id = a.patient_id AND x.status = 'MISSED'
+				          AND x.appointment_date <= ?) AS missed_before,
+				       (SELECT count(*) FROM appointment x WHERE x.patient_id = a.patient_id AND x.status = 'COMPLETED'
+				          AND x.appointment_date <= ?) AS kept_before
+				FROM appointment a
+				JOIN patients p ON p.id = a.patient_id
+				JOIN doctor d ON d.id = a.doctors_id
+				JOIN LATERAL (SELECT granted FROM patient_consent c
+				              WHERE c.patient_id = p.id AND c.kind = 'MODEL_TRAINING'
+				              ORDER BY recorded_at DESC LIMIT 1) consent ON consent.granted
+				WHERE a.status IN ('PENDING', 'CONFIRMED') AND a.appointment_date > ? AND a.appointment_date <= ?
+				ORDER BY a.appointment_date, a.appointment_time
+				LIMIT 500
+				""", rs -> {
+			LocalDate day = rs.getObject("appointment_date", LocalDate.class);
+			LocalDate born = rs.getObject("date_of_birth", LocalDate.class);
+			Map<String, Object> f = new LinkedHashMap<>();
+			f.put("missed_before", rs.getInt("missed_before"));
+			f.put("kept_before", rs.getInt("kept_before"));
+			f.put("lead_days", rs.getObject("lead") == null ? null : Math.max(0, rs.getInt("lead")));
+			f.put("weekday", day.getDayOfWeek().getValue());
+			f.put("hour", rs.getTime("appointment_time").toLocalTime().getHour());
+			f.put("age_band", DeidentifiedCopy.band(born == null ? null : java.time.Period.between(born, today).getYears()));
+			f.put("gender", rs.getString("gender"));
+			f.put("specialty", rs.getString("specialization"));
+			ids.add(UUID.fromString(rs.getString("id")));
+			rows.add(f);
+			days.add(day);
+		}, today, today, today, today.plusDays(7));
+		if (rows.isEmpty()) {
+			return 0;
+		}
+		MlClient.Scores s = ml.missed(rows);
+		if (s == null) {
+			return 0;
+		}
+		int n = 0;
+		for (int i = 0; i < ids.size(); i++) {
+			n += insert(ModelCards.MISSED_ML.model(), s.version(), "SHADOW", "APPOINTMENT", ids.get(i),
+					days.get(i), s.scores().get(i), rows.get(i), Map.of("data", s.data()));
+		}
 		return n;
 	}
 
 	private int insert(ModelCards.Card card, String subjectType, UUID subject, LocalDate target, Number score,
+			Object inputs, Object output) {
+		return insert(card.model(), card.version(), card.mode(), subjectType, subject, target, score, inputs, output);
+	}
+
+	private int insert(String model, String version, String mode, String subjectType, UUID subject, LocalDate target, Number score,
 			Object inputs, Object output) {
 		return jdbc.update("""
 				INSERT INTO prediction (model, version, mode, subject_type, subject_id, target_date, made_on, made_at,
 				                        score, inputs, output)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)
 				ON CONFLICT DO NOTHING
-				""", card.model(), card.version(), card.mode(), subjectType, subject, target, today(),
+				""", model, version, mode, subjectType, subject, target, today(),
 				OffsetDateTime.now(clock), score, json.writeValueAsString(inputs), json.writeValueAsString(output));
 	}
 
@@ -172,7 +242,7 @@ public class PredictionLog {
 				SET outcome = CASE a.status WHEN 'MISSED' THEN 1 WHEN 'COMPLETED' THEN 0 END,
 				    outcome_note = lower(a.status), outcome_at = ?
 				FROM appointment a
-				WHERE p.model = 'missed' AND p.outcome_at IS NULL AND a.id = p.subject_id
+				WHERE p.model IN ('missed', 'missed-ml') AND p.outcome_at IS NULL AND a.id = p.subject_id
 				  AND a.status IN ('MISSED', 'COMPLETED', 'CANCELLED')
 				""", now);
 

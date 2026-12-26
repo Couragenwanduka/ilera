@@ -7,7 +7,7 @@ SITE  := http://localhost:5170
 OPEN  := $(shell command -v open || command -v xdg-open)
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev open web staff site api check up down logs
+.PHONY: help install dev open web staff site api ml ml-train ml-test check up down logs
 
 help: ## Show these commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
@@ -37,6 +37,15 @@ site: ## Run only the website
 
 api: ## Run the Spring Boot API (needs Java 17, PostgreSQL and apps/api/.env)
 	pnpm dev:api
+
+ml: ## Run the model service (needs uv and apps/ml/.env)
+	cd apps/ml && uv run --env-file .env uvicorn ilera_ml.service:app --host 127.0.0.1 --port 8090
+
+ml-train: ## Train the missed-booking model on the de-identified copy (SOURCE=synthetic for made-up data)
+	cd apps/ml && uv run --env-file .env python -m ilera_ml.train --source $(or $(SOURCE),research)
+
+ml-test: ## Test the model service
+	cd apps/ml && uv run pytest -q
 
 check: ## Typecheck, lint and build everything
 	pnpm typecheck && pnpm lint && pnpm build

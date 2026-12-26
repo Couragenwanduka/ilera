@@ -30,12 +30,13 @@ public class ModelReports {
 	}
 
 	private Report report(ModelCards.Card c) {
-		long logged = count("SELECT count(*) FROM prediction WHERE model = ? AND version = ?", c);
-		long measured = count("SELECT count(*) FROM prediction WHERE model = ? AND version = ? AND outcome IS NOT NULL",
+		long logged = count("SELECT count(*) FROM prediction WHERE model = ? AND (? = '*' OR version = ?)", c);
+		long measured = count("SELECT count(*) FROM prediction WHERE model = ? AND (? = '*' OR version = ?) AND outcome IS NOT NULL",
 				c);
 		List<Line> lines = switch (c.model()) {
 			case "news2" -> news2(c);
 			case "missed" -> missed(c);
+			case "missed-ml" -> withRule(missed(c), c);
 			case "beds" -> beds(c);
 			case "stock" -> stock(c);
 			default -> List.of();
@@ -48,14 +49,14 @@ public class ModelReports {
 		List<Line> out = new ArrayList<>();
 		jdbc.query("""
 				SELECT output->>'band' AS band, count(*) AS n, sum(outcome) AS admitted
-				FROM prediction WHERE model = ? AND version = ? AND outcome IS NOT NULL
+				FROM prediction WHERE model = ? AND (? = '*' OR version = ?) AND outcome IS NOT NULL
 				GROUP BY 1 ORDER BY 1
 				""", rs -> {
 			long n = rs.getLong("n");
 			long admitted = rs.getLong("admitted");
 			out.add(new Line(band(rs.getString("band")), admitted + " of " + n + " admitted within 2 days ("
 					+ percent((double) admitted / n) + ")"));
-		}, c.model(), c.version());
+		}, c.model(), c.version(), c.version());
 		return out;
 	}
 
@@ -66,7 +67,7 @@ public class ModelReports {
 				WITH last AS (
 				    SELECT DISTINCT ON (subject_id) score, outcome, (output->>'remind')::boolean AS remind
 				    FROM prediction
-				    WHERE model = ? AND version = ? AND outcome IS NOT NULL AND made_on < target_date
+				    WHERE model = ? AND (? = '*' OR version = ?) AND outcome IS NOT NULL AND made_on < target_date
 				    ORDER BY subject_id, made_on DESC)
 				SELECT count(*) AS n,
 				       avg(power(score - outcome, 2)) FILTER (WHERE score IS NOT NULL) AS brier,
@@ -87,7 +88,31 @@ public class ModelReports {
 			}
 			out.add(new Line("On the reminder list", share(rs.getLong("flagged_missed"), rs.getLong("flagged"))));
 			out.add(new Line("Not on the list", share(rs.getLong("other_missed"), rs.getLong("other"))));
-		}, c.model(), c.version());
+		}, c.model(), c.version(), c.version());
+		return out;
+	}
+
+	/** The counting rule's Brier score on exactly the bookings the trained model was measured on. */
+	private List<Line> withRule(List<Line> lines, ModelCards.Card c) {
+		List<Line> out = new ArrayList<>(lines);
+		jdbc.query("""
+				WITH ml AS (
+				    SELECT DISTINCT ON (subject_id) subject_id, made_on, score, outcome
+				    FROM prediction
+				    WHERE model = ? AND (? = '*' OR version = ?) AND outcome IS NOT NULL AND made_on < target_date
+				    ORDER BY subject_id, made_on DESC)
+				SELECT count(*) AS n, avg(power(ml.score - ml.outcome, 2)) AS ml_brier,
+				       avg(power(r.score - r.outcome, 2)) AS rule_brier
+				FROM ml JOIN prediction r ON r.model = 'missed' AND r.subject_id = ml.subject_id
+				     AND r.made_on = ml.made_on AND r.score IS NOT NULL
+				""", rs -> {
+			long n = rs.getLong("n");
+			if (n > 0) {
+				out.add(new Line("Against the rule", String.format(Locale.ROOT,
+						"Brier %.3f for the model, %.3f for the rule, on the same %d bookings (lower is better)",
+						rs.getDouble("ml_brier"), rs.getDouble("rule_brier"), n)));
+			}
+		}, c.model(), c.version(), c.version());
 		return out;
 	}
 
@@ -97,14 +122,14 @@ public class ModelReports {
 		jdbc.query("""
 				SELECT target_date - made_on AS ahead, count(*) AS n, avg(abs(score - outcome)) AS mae,
 				       avg(score - outcome) AS bias
-				FROM prediction WHERE model = ? AND version = ? AND outcome IS NOT NULL
+				FROM prediction WHERE model = ? AND (? = '*' OR version = ?) AND outcome IS NOT NULL
 				GROUP BY 1 ORDER BY 1
 				""", rs -> {
 			int ahead = rs.getInt("ahead");
 			out.add(new Line(ahead == 0 ? "Same day" : ahead + (ahead == 1 ? " day ahead" : " days ahead"),
 					String.format(Locale.ROOT, "off by %.1f beds on average (%s), %d nights", rs.getDouble("mae"),
 							rs.getDouble("bias") < 0 ? "guessed low" : "guessed high or right", rs.getLong("n"))));
-		}, c.model(), c.version());
+		}, c.model(), c.version(), c.version());
 		return out;
 	}
 
@@ -113,7 +138,7 @@ public class ModelReports {
 		List<Line> out = new ArrayList<>();
 		jdbc.query("""
 				SELECT count(*) AS n, avg(abs(score - outcome)) AS mae, avg(outcome) AS used
-				FROM prediction WHERE model = ? AND version = ? AND outcome IS NOT NULL
+				FROM prediction WHERE model = ? AND (? = '*' OR version = ?) AND outcome IS NOT NULL
 				""", rs -> {
 			long n = rs.getLong("n");
 			if (n > 0) {
@@ -121,12 +146,12 @@ public class ModelReports {
 				out.add(new Line("Average miss", String.format(Locale.ROOT, "%.0f units a week, against %.0f used",
 						rs.getDouble("mae"), rs.getDouble("used"))));
 			}
-		}, c.model(), c.version());
+		}, c.model(), c.version(), c.version());
 		return out;
 	}
 
 	private long count(String sql, ModelCards.Card c) {
-		Long n = jdbc.queryForObject(sql, Long.class, c.model(), c.version());
+		Long n = jdbc.queryForObject(sql, Long.class, c.model(), c.version(), c.version());
 		return n == null ? 0 : n;
 	}
 

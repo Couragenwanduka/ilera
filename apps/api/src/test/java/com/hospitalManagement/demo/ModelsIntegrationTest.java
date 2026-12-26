@@ -199,7 +199,7 @@ class ModelsIntegrationTest {
 			.hasMessageContaining("kept");
 
 		JsonNode models = call(get("/api/admin/models"), adminToken, 200).get("models");
-		assertThat(models).hasSize(4);
+		assertThat(models).hasSize(5);
 		JsonNode missed = models.get(1);
 		assertThat(missed.get("card").get("model").asString()).isEqualTo("missed");
 		assertThat(missed.get("measured").asInt()).isPositive();
@@ -240,6 +240,78 @@ class ModelsIntegrationTest {
 				String.class));
 		assertThat(everything).doesNotContain("Yemi", "Model" + run, "08000000000", "Test Road", "Private reason",
 				yes.getId().toString());
+	}
+
+	@Autowired
+	com.hospitalManagement.demo.forecasts.ForecastService forecasts;
+
+	@Autowired
+	java.time.Clock clock;
+
+	@Test
+	void theTrainedModelIsAskedQuietlyOnlyAboutConsentingPatientsAndSeesNoIds() throws Exception {
+		Patient yes = patient("Shola", LocalDate.of(1999, 5, 5));
+		Patient no = patient("Nneka", LocalDate.of(1999, 5, 5));
+		consents.record(yes.getId(), ConsentKind.MODEL_TRAINING, true, "v1", yes.getId());
+		LocalDate tomorrow = LocalDate.now(ClockConfig.LAGOS).plusDays(1);
+		Appointment yesBooking = book(yes, tomorrow, AppointmentStatus.CONFIRMED);
+		Appointment noBooking = book(no, tomorrow, AppointmentStatus.CONFIRMED);
+
+		java.util.List<String> bodies = new java.util.concurrent.CopyOnWriteArrayList<>();
+		com.sun.net.httpserver.HttpServer stub = com.sun.net.httpserver.HttpServer
+			.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+		stub.createContext("/predict/missed", ex -> {
+			String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+			bodies.add(body + " secret=" + ex.getRequestHeaders().getFirst("X-Ml-Secret"));
+			int n = json.readTree(body).get("rows").size();
+			String scores = String.join(",", java.util.Collections.nCopies(n, "0.42"));
+			byte[] out = ("{\"model\":\"missed-ml\",\"version\":\"3\",\"data\":\"synthetic\",\"scores\":[" + scores + "]}")
+				.getBytes(StandardCharsets.UTF_8);
+			ex.getResponseHeaders().add("Content-Type", "application/json");
+			ex.sendResponseHeaders(200, out.length);
+			ex.getResponseBody().write(out);
+			ex.close();
+		});
+		stub.start();
+		try {
+			String url = "http://127.0.0.1:" + stub.getAddress().getPort();
+			var ml = new com.hospitalManagement.demo.models.MlClient(url, "stub-secret-0123456789");
+			var log = new com.hospitalManagement.demo.models.PredictionLog(jdbc, forecasts, json, clock, false, ml);
+			log.run();
+		}
+		finally {
+			stub.stop(0);
+		}
+
+		var rows = jdbc.queryForList("SELECT subject_id, mode, version, score FROM prediction WHERE model = 'missed-ml'"
+				+ " AND subject_id IN (?, ?)", yesBooking.getId(), noBooking.getId());
+		assertThat(rows).hasSize(1);
+		assertThat(rows.get(0).get("subject_id")).isEqualTo(yesBooking.getId());
+		assertThat(rows.get(0).get("mode")).isEqualTo("SHADOW");
+		assertThat(rows.get(0).get("version")).isEqualTo("3");
+		String sent = String.join(" ", bodies);
+		assertThat(sent).contains("secret=stub-secret-0123456789")
+			.doesNotContain("Shola", "Nneka", yesBooking.getId().toString(), yes.getId().toString(), "Private reason",
+					tomorrow.toString());
+
+		// What staff see is unchanged: the reminder list still uses the counting rule.
+		assertThat(forecasts.missed().bookings()).noneMatch(b -> Double.valueOf(0.42).equals(b.chance()));
+
+		// The outcome is filled in for the shadow guess too.
+		yesBooking.setStatus(AppointmentStatus.MISSED);
+		yesBooking.setMissedBy(UUID.randomUUID());
+		yesBooking.setMissedAt(OffsetDateTime.now());
+		appointments.save(yesBooking);
+		call(post("/api/admin/models/run"), adminToken, 200);
+		assertThat(jdbc.queryForObject("SELECT outcome FROM prediction WHERE model = 'missed-ml' AND subject_id = ?",
+				Integer.class, yesBooking.getId()))
+			.isEqualTo(1);
+
+		// With the service down, the log still runs and nothing breaks.
+		var down = new com.hospitalManagement.demo.models.MlClient("http://127.0.0.1:9", "stub-secret-0123456789");
+		new com.hospitalManagement.demo.models.PredictionLog(jdbc, forecasts, json, clock, false, down).run();
+		assertThat(down.status().state()).isEqualTo("DOWN");
+		assertThat(call(get("/api/admin/models"), adminToken, 200).get("ml").get("state").asString()).isEqualTo("OFF");
 	}
 
 }

@@ -36,6 +36,15 @@ public final class ModelCards {
 			"What was actually given out in those 7 days.",
 			"No supplier delivery times or seasons. Only medicines with a week of records are guessed.");
 
-	public static final List<Card> ALL = List.of(NEWS2, MISSED, BEDS, STOCK);
+	/** The trained model, every version together ("*"). Asked quietly next to the rule above. */
+	public static final Card MISSED_ML = new Card("missed-ml", "*", "Missed-appointment chance, trained model",
+			"Trained model (logistic regression)", "SHADOW",
+			"Learnt from the de-identified copy: past missed and kept bookings, days booked ahead, weekday, hour, "
+					+ "age band, gender and specialty. Asked only for patients who said yes to model training.",
+			"The same as the counting rule, on the same bookings, so the two can be compared.",
+			"Staff never see it. It goes live only after a person decides so and the code changes; nothing here "
+					+ "makes it live. A model trained on made-up data says nothing about real patients.");
+
+	public static final List<Card> ALL = List.of(NEWS2, MISSED, MISSED_ML, BEDS, STOCK);
 
 }
