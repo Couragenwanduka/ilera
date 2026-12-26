@@ -1,0 +1,12 @@
+import { post, request } from '@/lib/api'
+import type { LabOrder, LabResult, LabTest, NewOrder, ResultSummary } from './types'
+
+export const labApi = {
+  labTests: () => request<LabTest[]>('/lab/tests'),
+  orders: () => request<LabOrder[]>('/orders'),
+  placeOrder: (o: NewOrder) => post<LabOrder[]>('/orders', o),
+  cancelOrder: (id: string) => post<LabOrder>(`/orders/${id}/cancel`),
+  resultsToReview: () => request<ResultSummary[]>('/results/to-review'),
+  result: (id: string) => request<LabResult>(`/results/${id}`),
+  signResult: (id: string, patientMessage: string) => post<LabResult>(`/results/${id}/sign`, { patientMessage }),
+}

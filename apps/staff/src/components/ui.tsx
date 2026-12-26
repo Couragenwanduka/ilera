@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Tone } from '../lib/demo/data'
+import type { Tone } from '@/lib/demo/data'
 
 // Small building blocks for staff screens. Plain components, no domain logic.
 

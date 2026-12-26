@@ -1,0 +1,7 @@
+export { default as AdmitPage } from './components/admit/admit'
+export { default as BedsPage } from './components/beds/beds'
+export { default as DischargePage } from './components/discharge/discharge'
+export { default as HandoverPage } from './components/handover'
+export { default as MedicineRoundPage } from './components/medicine-round'
+export { default as WardPage } from './components/ward/ward'
+export { useMyAdmissions } from './hooks/use-ward'

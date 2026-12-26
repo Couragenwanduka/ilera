@@ -1,0 +1,5 @@
+export { default as ActivityPage } from './components/activity'
+export { default as AddDoctorPage } from './components/add-doctor'
+export { default as DepartmentsPage } from './components/departments'
+export { default as RolesPage } from './components/roles'
+export { default as StaffListPage } from './components/staff-list'

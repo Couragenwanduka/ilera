@@ -1,0 +1,7 @@
+export { default as AlertSettingsPage } from './components/alert-settings'
+export { default as DoctorEmergencyPage } from './components/doctor-emergency'
+export { default as NewEmergencyPage } from './components/new-emergency'
+export { default as NurseEmergencyPage } from './components/nurse-emergency'
+export { default as PagedPage } from './components/paged'
+export { default as PartnerArrivalPage } from './components/partner-arrival'
+export { default as PartnersPage } from './components/partners'
