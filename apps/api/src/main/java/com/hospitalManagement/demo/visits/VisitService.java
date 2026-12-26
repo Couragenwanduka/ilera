@@ -70,9 +70,12 @@ public class VisitService {
 
 	private final Clock clock;
 
+	private final com.hospitalManagement.demo.models.PredictionLog predictions;
+
 	public VisitService(VisitRepository visits, VitalSignsRepository vitals,
 			AppointmentRepository appointments, DoctorRepository doctors, StaffNames staffNames,
-			PatientSummaries summaries, PatientService patientService, BillingService billing, Clock clock) {
+			PatientSummaries summaries, PatientService patientService, BillingService billing, Clock clock,
+			com.hospitalManagement.demo.models.PredictionLog predictions) {
 		this.visits = visits;
 		this.vitals = vitals;
 		this.appointments = appointments;
@@ -82,6 +85,7 @@ public class VisitService {
 		this.patientService = patientService;
 		this.billing = billing;
 		this.clock = clock;
+		this.predictions = predictions;
 	}
 
 	// ---- Front desk -------------------------------------------------------------------
@@ -241,6 +245,7 @@ public class VisitService {
 		s.setRecordedBy(by);
 		s.setRecordedAt(now());
 		vitals.save(s);
+		predictions.news2(s, News2.score(s, PatientSummaries.summary(v.getPatient(), Map.of()).age()));
 		if (r.send() && v.getStatus() == Visit.Status.WAITING) {
 			v.setStatus(Visit.Status.READY);
 		}

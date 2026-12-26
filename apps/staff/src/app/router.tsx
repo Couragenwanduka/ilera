@@ -33,6 +33,7 @@ import AdminReleasePage from '../features/admin/ReleasePage'
 import AdminVisitsPage from '../features/admin/VisitsPage'
 import AdminStockPage from '../features/admin/StockPage'
 import AdminAlertsPage from '../features/admin/AlertsPage'
+import AdminModelsPage from '../features/admin/ModelsPage'
 import AdminPartnersPage from '../features/admin/PartnersPage'
 import AdminFleetPage from '../features/admin/FleetPage'
 import AdminRolesPage from '../features/admin/RolesPage'
@@ -151,6 +152,7 @@ export const router = createBrowserRouter([
       { path: 'visits', element: <AdminVisitsPage /> },
       { path: 'stock', element: <AdminStockPage /> },
       { path: 'alerts', element: <AdminAlertsPage /> },
+      { path: 'models', element: <AdminModelsPage /> },
       { path: 'partners', element: <AdminPartnersPage /> },
       { path: 'fleet', element: <AdminFleetPage /> },
       { path: 'roles', element: <AdminRolesPage /> },

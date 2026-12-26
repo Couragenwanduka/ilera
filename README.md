@@ -171,6 +171,27 @@ The dev seed adds made-up history (dispensing, past bookings, past ward stays)
 so these screens have something to show; its dispensing rows do not change the
 shelf counts.
 
+Prediction log and training data (Phase 3, first part):
+- Every guess is written to the `prediction` table: each NEWS2 score when the
+  reading is saved, and once a day the missed-booking chances, the bed
+  outlook and the stock forecast. Rows hold ids and numbers only. The
+  database refuses to change or delete a guess; only its outcome is filled in,
+  once, when it is known (booking kept or missed; beds in use counted from
+  8 pm on the night; units given out in the week; admitted within 2 days of a
+  NEWS2 reading). The log runs every hour (`MODELS_LOG_SCHEDULED=false` stops
+  it).
+- The admin's Models page shows each model's card (what it does, what it is
+  checked against, its limits) and how it has done so far.
+- The de-identified copy lives in the `research` schema and is the only data
+  model training reads. It holds only patients whose latest answer to model
+  training is yes, under a keyed code instead of their id, with no names,
+  contacts, addresses, hospital numbers or notes, ages in 5-year bands, and
+  every date of a patient moved by the same 1 to 26 weeks. It is rebuilt in
+  full from the Models page, so a patient who says no is gone after the next
+  rebuild. It needs `RESEARCH_SECRET` (see `apps/api/.env.example`); keep that
+  key out of the copy and never change it. In dev, most made-up patients say
+  yes and one says no.
+
 Lab results carry the range and flag the lab reports; the app does not hold
 its own reference ranges. A patient sees a result only after the doctor who
 ordered it signs it off with a message in plain words.
@@ -270,8 +291,14 @@ pnpm --filter @ilera/calls test   # call passes
   done, so they do not count towards missed or kept. The bed forecast does
   not guess new admissions, and the expected day home cannot be changed
   after admission. Stock has no supplier delivery times or expiry in the
-  forecast. Forecasts are not yet logged or compared with what happened
-  (Phase 3).
+  forecast.
+- Prediction log: bed nights are only measured if the log runs that
+  evening; a night it misses stays unmeasured. NEWS2 readings saved before
+  the log existed are not in it. No model is trained yet: the Python service,
+  model tracking and shadow mode come next.
+- De-identified copy: no check yet for rare details that could still point to
+  one person (small groups), no separate database login for training, and no
+  automatic rebuild; an admin rebuilds it from the Models page.
 - Behind nginx the audit log records nginx's address, not the computer's.
   Setting `server.forward-headers-strategy=native` fixes that once the proxy
   is trusted.

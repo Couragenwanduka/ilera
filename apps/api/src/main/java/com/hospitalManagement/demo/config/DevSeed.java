@@ -272,6 +272,7 @@ public class DevSeed implements CommandLineRunner {
 		seedAmbulance();
 		seedMessages();
 		seedForecastHistory();
+		seedTrainingConsent();
 		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
@@ -369,6 +370,25 @@ public class DevSeed implements CommandLineRunner {
 	 * bookings for the coming week. Development data only. The dispensing rows do not change the
 	 * shelf counts. Added once.
 	 */
+	/**
+	 * Most made-up patients say yes to model training, two say no, so the de-identified copy has
+	 * something to hold and something to leave out. Runs once.
+	 */
+	private void seedTrainingConsent() {
+		Integer done = jdbc.queryForObject("SELECT count(*) FROM patient_consent WHERE kind = 'MODEL_TRAINING'",
+				Integer.class);
+		if (done != null && done > 0) {
+			return;
+		}
+		java.util.List<java.util.UUID> ids = jdbc.queryForList("SELECT id FROM patients ORDER BY email",
+				java.util.UUID.class);
+		for (int i = 0; i < ids.size(); i++) {
+			jdbc.update("INSERT INTO patient_consent (id, patient_id, kind, granted, wording, recorded_by)"
+					+ " VALUES (?, ?, 'MODEL_TRAINING', ?, 'dev-v1', ?)", java.util.UUID.randomUUID(), ids.get(i),
+					i % 5 != 4, ids.get(i));
+		}
+	}
+
 	private void seedForecastHistory() throws Exception {
 		Integer old = jdbc.queryForObject("SELECT count(*) FROM stock_movement WHERE done_at < now() - interval '20 days'",
 				Integer.class);

@@ -242,3 +242,13 @@ export type CallPass = { token: string; url: string; expiresAt: string }
 export type OnlineVisit = {
   appointmentId: string; time: string; patient: Contact | null; reason: string | null; status: string; waiting: boolean; call: CallInfo | null
 }
+
+// ---- Phase 3: models and the de-identified copy --------------------------------------------
+export type ModelCard = {
+  model: string; version: string; name: string; kind: string; mode: 'LIVE' | 'SHADOW'; what: string; measuredBy: string; limits: string
+}
+export type ModelLine = { label: string; value: string }
+export type ModelReport = { card: ModelCard; logged: number; measured: number; lines: ModelLine[] }
+export type ResearchBuild = { builtAt: string; patients: number; leftOut: number; appointments: number; readings: number; stays: number }
+export type ModelsOverview = { models: ModelReport[]; research: ResearchBuild | null }
+export type ModelRun = { logged: number; outcomes: number }

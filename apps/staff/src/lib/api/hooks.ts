@@ -23,6 +23,16 @@ export const useMarkMissed = () => useFloorMutation(api.markMissed)
 export const useMissedForecast = () => useQuery({ queryKey: [...FLOOR, 'forecast', 'missed'], queryFn: api.missedForecast, refetchInterval: 60_000 })
 export const useBedForecast = () => useQuery({ queryKey: ['beds', 'forecast'], queryFn: api.bedForecast, refetchInterval: 60_000 })
 export const useStockForecast = () => useQuery({ queryKey: ['rx', 'forecast'], queryFn: api.stockForecast, refetchInterval: 60_000 })
+// ---- Models (admin) ------------------------------------------------------------------------
+const MODELS = ['models'] as const
+export const useModels = () => useQuery({ queryKey: MODELS, queryFn: api.models })
+const useModelsMutation = <A, R>(fn: (a: A) => Promise<R>) => {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: MODELS }) })
+}
+export const useRunModels = () => useModelsMutation(api.runModels)
+export const useRebuildResearch = () => useModelsMutation(api.rebuildResearch)
+
 export const useWalkIn = () => useFloorMutation((w: WalkIn) => api.walkIn(w))
 export const useRecordVitals = () => useFloorMutation(({ id, reading }: { id: string; reading: NewReading }) => api.recordVitals(id, reading))
 export const useStartVisit = () => useFloorMutation(api.startVisit)

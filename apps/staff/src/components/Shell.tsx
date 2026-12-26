@@ -55,6 +55,7 @@ const NAV: Record<DeskRole, NavItem[]> = {
     { to: '/admin/visits', label: 'All visits', icon: 'schedule', badge: '2', hot: true },
     { to: '/admin/stock', label: 'Stock and orders', icon: 'stock', badge: '2', hot: true },
     { to: '/admin/alerts', label: 'Alerts', icon: 'alerts' },
+    { to: '/admin/models', label: 'Models', icon: 'vitals' },
     { to: '/admin/partners', label: 'Partners', icon: 'partners', badge: '1', hot: true },
     { to: '/admin/fleet', label: 'Ambulances', icon: 'ambulance', badge: '1', hot: true },
     { to: '/admin/roles', label: 'Roles and access', icon: 'roles' },
