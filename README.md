@@ -285,6 +285,38 @@ pnpm build:api    # API jar
 pnpm --filter @ilera/calls test   # call passes
 ```
 
+## Frontend layout
+
+The patient app (`apps/web`) and the staff app (`apps/staff`) are organised by
+domain, the same way as the chimis-v2 client:
+
+```text
+src/
+├── app/router.tsx      # routes only; imports each module's barrel
+├── components/         # app UI with no domain meaning (shell, buttons, empty states)
+├── lib/                # the HTTP client, config, session, time and date helpers
+└── modules/<domain>/   # ward, pharmacy, theatre, booking, billing, ...
+    ├── components/     # one file per screen; a folder when the screen has parts
+    ├── hooks/          # TanStack Query hooks for this domain
+    ├── lib/            # labels and helpers for this domain
+    ├── api.ts          # this domain's endpoints
+    ├── types.ts        # this domain's API shapes
+    └── index.ts        # the public API: nothing outside imports deeper
+```
+
+The rules:
+- **Names:** files are kebab-case. A screen with its own parts gets a folder,
+  and its main file is named after the folder (`ward/ward.tsx`).
+- **Live and demo:** a screen's live version sits next to it (`ward-live.tsx`).
+  The main file shows the demo or the live one depending on `VITE_API_MODE`.
+- **Imports:**
+  - Inside a module, use relative paths.
+  - From another module, import only its barrel (`@/modules/ward`).
+  - For anything else, use `@/components/...` or `@/lib/...`.
+- **Roles:** a screen used by several roles lives once, in its domain. The
+  staff app's per-role screens of a shared view (`doctor-messages`,
+  `nurse-messages`) sit together in that domain's module.
+
 ## API ready, screen not wired yet
 
 These endpoints are built and tested, but the screens still show demo data.
