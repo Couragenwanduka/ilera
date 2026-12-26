@@ -98,7 +98,13 @@ public class StaffPinService {
 		p.setFailedAttempts(0);
 		p.setLockedUntil(null);
 		repository.save(p);
-		return users.loadById(p.getAccountRole(), p.getAccountId());
+		try {
+			return users.loadById(p.getAccountRole(), p.getAccountId());
+		}
+		catch (org.springframework.security.core.userdetails.UsernameNotFoundException e) {
+			// Only reached with the right PIN, so saying why does not help a guesser.
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "This account is turned off. Ask the admin.");
+		}
 	}
 
 	private static ResponseStatusException wrong() {

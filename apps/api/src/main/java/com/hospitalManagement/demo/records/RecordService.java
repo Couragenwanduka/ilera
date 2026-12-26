@@ -195,7 +195,7 @@ public class RecordService {
 	}
 
 	/** The last two digits only. */
-	static String phoneEnd(String phone) {
+	public static String phoneEnd(String phone) {
 		if (phone == null) {
 			return null;
 		}

@@ -304,10 +304,35 @@ These endpoints are built and tested, but the screens still show demo data.
 - The doctor's week: `GET /api/schedule/week?day=`, and
   `POST` / `DELETE /api/schedule/time-off`. Patients cannot book into time off:
   those slots come back as taken from `/api/appointments/doctor/{id}/booked`.
+- Admin (ADMIN only):
+  - `GET /api/admin/overview`: today's bookings and arrivals by hour, each
+    clinic's bookings against its 30-minute slots, and what needs a person
+    (booking clashes, bookings inside time off, staff without a PIN, results
+    waiting over a day for sign-off).
+  - `GET /api/admin/visits?day=` lists every booking, flagging clashes, time off
+    and patients worth a reminder; it leaves out the reason for the visit.
+    `POST /api/admin/appointments/{id}/move` moves a booking to a doctor in
+    the same clinic.
+  - `GET /api/admin/people` lists all staff in one place.
+    `POST /api/admin/people` adds a nurse, pharmacist, crew member or lab staff
+    member.
+  - `POST /api/admin/people/{role}/{id}/setup-code` gives a one-time code
+    (72 hours; five wrong tries cancel it). The person then chooses their own
+    PIN with `POST /api/auth/staff-setup`. `/api/admin/people/staff/{id}/off`
+    and `/on` turn an account off or back on.
+  - `GET /api/admin/activity?day=&kind=&patientId=` reads the audit log in plain
+    words. `/api/admin/activity.csv` downloads a whole day.
+  - `GET /api/admin/accounts?q=` lists patient accounts without records,
+    showing the last two digits of the phone.
+  - `GET /api/admin/roles` shows who can do what. It is read only: changing
+    access is a code change.
+  - The admin can no longer read a patient's lab results
+    (`/api/patients/{id}/results`).
 
 ## Known gaps
 
 - Patients cannot sign up yet: creating a patient needs an admin.
+- Setup codes are shown to the admin to pass on by hand; there is no SMS.
 - The doctor list sends every field to patients, including staff phone
   numbers and licence numbers. It needs a smaller public shape.
 - Emails go to the stored (encrypted) address, so they would not arrive

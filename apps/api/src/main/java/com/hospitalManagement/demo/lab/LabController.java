@@ -101,6 +101,9 @@ public class LabController {
 	/** Under /api/patients so the patient's own app can read it; patients get signed results only. */
 	@GetMapping("/patients/{patientId}/results")
 	public List<LabViews.PatientResult> forPatient(@PathVariable UUID patientId) {
+		if (currentUser.signedIn().getRole() == Role.ADMIN) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "The admin sees accounts, not results.");
+		}
 		currentUser.requireAccessToPatient(patientId);
 		return service.forPatient(patientId, currentUser.signedIn().getRole() == Role.PATIENT);
 	}
