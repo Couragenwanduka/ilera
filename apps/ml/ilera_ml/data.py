@@ -8,6 +8,10 @@ import numpy as np
 import pandas as pd
 
 
+NO_SCHEMA = ("The research schema does not exist yet. Start the API once so its migrations run, then build "
+             "the de-identified copy from the admin's Models page.")
+
+
 def from_research(url: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Reads research.patient and research.appointment. Nothing outside the research schema."""
     import psycopg
@@ -15,11 +19,14 @@ def from_research(url: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     url = url or os.environ.get("ML_DATABASE_URL")
     if not url:
         raise SystemExit("ML_DATABASE_URL is not set. See apps/ml/.env.example.")
-    with psycopg.connect(url) as conn:
-        patients = pd.read_sql("SELECT pid, age_band, gender FROM research.patient", conn)
-        appointments = pd.read_sql(
-            "SELECT pid, day, weekday, hour, lead_days, specialty, status FROM research.appointment", conn
-        )
+    try:
+        with psycopg.connect(url) as conn:
+            patients = pd.read_sql("SELECT pid, age_band, gender FROM research.patient", conn)
+            appointments = pd.read_sql(
+                "SELECT pid, day, weekday, hour, lead_days, specialty, status FROM research.appointment", conn
+            )
+    except psycopg.errors.UndefinedTable:
+        raise SystemExit(NO_SCHEMA) from None
     return appointments, patients
 
 

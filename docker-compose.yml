@@ -1,4 +1,5 @@
-# The whole stack: Postgres, the Spring Boot API, the patient app, the staff app and the website.
+# The whole stack: Postgres, the Spring Boot API, the model service, the patient app, the staff app
+# and the website.
 # Copy .env.example to .env (git ignores it) and fill in the secrets, then:
 #   docker compose up --build
 services:
@@ -30,7 +31,23 @@ services:
       CALLS_SECRET: ${CALLS_SECRET:-}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      RESEARCH_SECRET: ${RESEARCH_SECRET:-}
+      # The model service is asked only when ML_SECRET is set.
+      ML_URL: ${ML_SECRET:+http://ml:8090}
+      ML_SECRET: ${ML_SECRET:-}
     ports: ["8080:8080"]
+
+  # The model service (apps/ml). Not published on any port: only the API talks to it.
+  # MLflow's runs and models live in the ml-data volume. Train inside it (make docker-ml-train),
+  # never on the host, so the paths MLflow records match.
+  ml:
+    build: ./apps/ml
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ML_SECRET: ${ML_SECRET:-}
+      # Training reads only the research schema. Swap in a login limited to it once one exists.
+      ML_DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD}@db:5432/hospital
+    volumes: [ml-data:/data]
 
   # Voice and video calls (mediasoup). Browsers send media straight to it over UDP 40000-40100,
   # so CALLS_ANNOUNCED_ADDRESS must be an address they can reach (the server's public IP).
@@ -68,3 +85,4 @@ services:
 
 volumes:
   db-data:
+  ml-data:

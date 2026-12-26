@@ -240,7 +240,8 @@ real mail.
 
 ## Run it with Docker
 
-Needs only Docker. This runs Postgres, the API, both apps and the website together.
+Needs only Docker. This runs Postgres, the API, the model service, both apps and the website
+together.
 
 ```bash
 cp .env.example .env
@@ -262,6 +263,17 @@ docker compose up --build
 The patient app uses demo data unless `.env` has `WEB_API_MODE=live`; it is
 baked in at build time, so rebuild after changing it. The database is kept in
 the `db-data` volume; `docker compose down -v` deletes it.
+
+The model service (`ml`) is reachable only by the API, never from outside.
+Set `ML_SECRET` and `RESEARCH_SECRET` in `.env` to turn it on; with
+`ML_SECRET` empty the API never asks it. Its image is large (about 2.3 GB,
+mostly MLflow). MLflow's runs and models live in the `ml-data` volume. Train
+inside Docker, not on the host, so the paths MLflow records still work:
+- `make docker-ml-train` trains both models on the de-identified copy (build
+  the copy first from the admin's Models page) and restarts the service so it
+  loads them.
+- `make docker-ml-synthea` trains the deterioration model on Synthea's CSVs
+  in `apps/ml/.synthea/out/csv` (see the Synthea note above).
 
 ## Checks
 
@@ -331,8 +343,7 @@ pnpm --filter @ilera/calls test   # call passes
   forecast.
 - Prediction log: bed nights are only measured if the log runs that
   evening; a night it misses stays unmeasured. NEWS2 readings saved before
-  the log existed are not in it. No model is trained yet: the Python service,
-  model tracking and shadow mode come next.
+  the log existed are not in it.
 - De-identified copy: no check yet for rare details that could still point to
   one person (small groups), no separate database login for training, and no
   automatic rebuild; an admin rebuilds it from the Models page.
@@ -341,7 +352,8 @@ pnpm --filter @ilera/calls test   # call passes
   used only for the deterioration model; it has no missed bookings. Synthea
   has no consciousness or oxygen readings, so that model learns nothing about
   them until it is trained on the de-identified copy. No model can go live: that needs a person's
-  decision and a code change, on purpose. The service is not in Docker yet,
+  decision and a code change, on purpose. In Docker, training reads the
+  database with the main login until a research-only login exists. The service
   reloads its model only on start or `POST /reload`, and the live features
   count past bookings up to today while training counts those before the
   booking day (close, not identical).

@@ -1,0 +1,11 @@
+# Only the code and the lock file go into the image.
+.venv
+.pytest_cache
+.synthea
+mlflow.db
+mlruns
+mlartifacts
+tests
+**/__pycache__
+.env
+.env.*

@@ -131,14 +131,23 @@ def from_research(url: str | None = None) -> pd.DataFrame:
     url = url or os.environ.get("ML_DATABASE_URL")
     if not url:
         raise SystemExit("ML_DATABASE_URL is not set. See apps/ml/.env.example.")
-    with psycopg.connect(url) as conn:
-        return pd.read_sql(
-            """SELECT v.taken_on AS day, v.systolic, v.diastolic, v.pulse, v.resp_rate, v.temperature, v.spo2,
-                      v.on_oxygen, v.consciousness, v.news2, p.age_band, p.gender,
-                      v.admitted_within_2_days::int AS admitted
-               FROM research.vitals v JOIN research.patient p USING (pid)""",
-            conn,
-        )
+    from .data import NO_SCHEMA
+
+    try:
+        conn = psycopg.connect(url)
+    except psycopg.OperationalError as e:
+        raise SystemExit(f"Could not reach the database: {e.__class__.__name__}") from None
+    try:
+        with conn:
+            return pd.read_sql(
+                """SELECT v.taken_on AS day, v.systolic, v.diastolic, v.pulse, v.resp_rate, v.temperature, v.spo2,
+                          v.on_oxygen, v.consciousness, v.news2, p.age_band, p.gender,
+                          v.admitted_within_2_days::int AS admitted
+                   FROM research.vitals v JOIN research.patient p USING (pid)""",
+                conn,
+            )
+    except psycopg.errors.UndefinedTable:
+        raise SystemExit(NO_SCHEMA) from None
 
 
 # ---- Training ------------------------------------------------------------------------------

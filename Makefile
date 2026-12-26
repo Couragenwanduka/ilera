@@ -7,7 +7,7 @@ SITE  := http://localhost:5170
 OPEN  := $(shell command -v open || command -v xdg-open)
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev open web staff site api ml ml-train ml-worse ml-synthea ml-test check up down logs
+.PHONY: help install dev open web staff site api ml ml-train ml-worse ml-synthea ml-test check up down logs docker-ml-train docker-ml-synthea
 
 help: ## Show these commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
@@ -67,3 +67,12 @@ down: ## Stop the Docker stack
 
 logs: ## Follow the Docker logs
 	docker compose logs -f
+
+docker-ml-train: ## In Docker: train both models on the de-identified copy, then restart the model service
+	docker compose run --rm ml python -m ilera_ml.train --source research
+	docker compose run --rm ml python -m ilera_ml.deterioration --source research
+	docker compose restart ml
+
+docker-ml-synthea: ## In Docker: train the deterioration model on Synthea's CSVs (apps/ml/.synthea/out/csv), then restart
+	docker compose run --rm -v "$(CURDIR)/apps/ml/.synthea/out/csv:/synthea:ro" ml python -m ilera_ml.deterioration --source synthea --dir /synthea
+	docker compose restart ml
