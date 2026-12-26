@@ -4,5 +4,7 @@ public enum AppointmentStatus {
     PENDING,
     CONFIRMED,
     CANCELLED,
-    COMPLETED
+    COMPLETED,
+    /** The patient did not come. Marked by the front desk. */
+    MISSED
 }

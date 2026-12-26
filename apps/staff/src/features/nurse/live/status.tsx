@@ -6,6 +6,7 @@ export const StatusPill = ({ status, priority, arrivedAt }: { status: VisitStatu
   if (priority === 'FIRST' && (status === 'WAITING' || status === 'READY')) return <Pill tone="alarm">! See first</Pill>
   switch (status) {
     case 'NOT_ARRIVED': return <Pill tone="muted">Not here yet</Pill>
+    case 'MISSED': return <Pill tone="kola">Didn't come</Pill>
     case 'WAITING': return <Pill tone="safe">Arrived {arrivedAt ? lagosTime(arrivedAt) : ''}</Pill>
     case 'READY': return <Pill tone="safe">Vitals done</Pill>
     case 'WITH_DOCTOR': return <Pill tone="indigo">With doctor</Pill>

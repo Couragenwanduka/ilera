@@ -39,7 +39,8 @@ public final class WardViews {
 	}
 
 	public record NewAdmission(@NotNull UUID patientId, UUID visitId, @NotNull UUID wardId,
-			@NotBlank @Size(max = 500) String reason, @Size(max = 12) List<@NotBlank @Size(max = 80) String> carePlan) {
+			@NotBlank @Size(max = 500) String reason, @Size(max = 12) List<@NotBlank @Size(max = 80) String> carePlan,
+			java.time.LocalDate expectedDischarge) {
 	}
 
 	public record GiveBed(@NotNull UUID bedId) {

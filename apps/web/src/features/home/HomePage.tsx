@@ -32,7 +32,7 @@ const HomePage = () => {
   const visits = usePatientAppointments(me.id)
   const today = lagosToday()
   const next = (demo.freshAccount ? [] : visits.data ?? [])
-    .filter((v) => v.status !== 'CANCELLED' && v.status !== 'COMPLETED' && v.appointmentDate >= today)
+    .filter((v) => v.status !== 'CANCELLED' && v.status !== 'COMPLETED' && v.status !== 'MISSED' && v.appointmentDate >= today)
     .sort((a, b) => (a.appointmentDate + a.appointmentTime).localeCompare(b.appointmentDate + b.appointmentTime))[0]
   const newResults = demo.freshAccount ? 0 : RESULTS.filter((r) => r.isNew).length
   const due = BILL_DUE.reduce((t, i) => t + i.full - i.hmo, 0)

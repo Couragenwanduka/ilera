@@ -128,6 +128,14 @@ public class WardService {
 		List<String> plan = in.carePlan() == null ? List.of()
 				: in.carePlan().stream().map(String::trim).filter(s -> !s.isEmpty()).distinct().toList();
 		a.setCarePlan(plan.isEmpty() ? null : String.join("\n", plan));
+		if (in.expectedDischarge() != null) {
+			java.time.LocalDate today = java.time.LocalDate.now(clock.withZone(ClockConfig.LAGOS));
+			if (in.expectedDischarge().isBefore(today) || in.expectedDischarge().isAfter(today.plusDays(365))) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"The expected day home should be from today to a year ahead.");
+			}
+			a.setExpectedDischarge(in.expectedDischarge());
+		}
 		a.setRequestedBy(doctors.getReferenceById(doctorId));
 		a.setRequestedAt(OffsetDateTime.now(clock));
 		return view(admissions.saveAndFlush(a), false);

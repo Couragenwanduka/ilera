@@ -17,6 +17,12 @@ const useFloorMutation = <A, R>(fn: (a: A) => Promise<R>) => {
 }
 
 export const useCheckIn = () => useFloorMutation(api.checkIn)
+export const useMarkMissed = () => useFloorMutation(api.markMissed)
+
+// ---- Ops forecasts. They move slowly, so a minute between refreshes is plenty. ----------
+export const useMissedForecast = () => useQuery({ queryKey: [...FLOOR, 'forecast', 'missed'], queryFn: api.missedForecast, refetchInterval: 60_000 })
+export const useBedForecast = () => useQuery({ queryKey: ['beds', 'forecast'], queryFn: api.bedForecast, refetchInterval: 60_000 })
+export const useStockForecast = () => useQuery({ queryKey: ['rx', 'forecast'], queryFn: api.stockForecast, refetchInterval: 60_000 })
 export const useWalkIn = () => useFloorMutation((w: WalkIn) => api.walkIn(w))
 export const useRecordVitals = () => useFloorMutation(({ id, reading }: { id: string; reading: NewReading }) => api.recordVitals(id, reading))
 export const useStartVisit = () => useFloorMutation(api.startVisit)

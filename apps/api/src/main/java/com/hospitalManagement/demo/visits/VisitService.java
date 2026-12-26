@@ -117,6 +117,12 @@ public class VisitService {
 		if (a.getStatus() == AppointmentStatus.CANCELLED) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "That booking was cancelled.");
 		}
+		// Marked as missed, then they came after all: the booking counts as kept.
+		if (a.getStatus() == AppointmentStatus.MISSED) {
+			a.setStatus(AppointmentStatus.CONFIRMED);
+			a.setMissedBy(null);
+			a.setMissedAt(null);
+		}
 		// Checking in twice (two desks, a double tap) keeps the first arrival time.
 		Visit v = visits.findByAppointmentId(appointmentId).orElseGet(() -> {
 			Visit n = new Visit();
@@ -156,6 +162,33 @@ public class VisitService {
 		visits.save(v);
 		billing.charge(p.getId(), Charge.Kind.VISIT, "CLINIC", "Clinic visit", 1, "VISIT", v.getId());
 		return row(null, v, Map.of());
+	}
+
+	/**
+	 * The patient did not come. Only after the booking time, and only if they were not checked in.
+	 * Checking them in later puts the booking back.
+	 */
+	@Transactional
+	public DeskRow markMissed(UUID appointmentId, UUID by) {
+		Appointment a = appointments.findById(appointmentId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that booking."));
+		if (a.getStatus() == AppointmentStatus.MISSED) {
+			return row(a, null, allergyNames(Set.of(a.getPatient().getId())));
+		}
+		if (a.getStatus() != AppointmentStatus.PENDING && a.getStatus() != AppointmentStatus.CONFIRMED) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only an open booking can be marked as missed.");
+		}
+		if (visits.findByAppointmentId(appointmentId).isPresent()) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "This patient was checked in.");
+		}
+		java.time.LocalDateTime starts = a.getAppointmentDate().atTime(a.getAppointmentTime());
+		if (starts.isAfter(java.time.LocalDateTime.now(clock.withZone(ClockConfig.LAGOS)))) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "The booking time has not come yet.");
+		}
+		a.setStatus(AppointmentStatus.MISSED);
+		a.setMissedBy(by);
+		a.setMissedAt(now());
+		return row(a, null, allergyNames(Set.of(a.getPatient().getId())));
 	}
 
 	// ---- Vitals -------------------------------------------------------------------------
@@ -223,7 +256,7 @@ public class VisitService {
 		List<Appointment> mine = appointments
 			.findByAppointmentDateAndStatusNotOrderByAppointmentTime(today(), AppointmentStatus.CANCELLED)
 			.stream()
-			.filter(a -> a.getDoctor().getId().equals(doctorId))
+			.filter(a -> a.getDoctor().getId().equals(doctorId) && a.getStatus() != AppointmentStatus.MISSED)
 			.toList();
 		List<Visit> todays = visitsToday();
 		Map<UUID, Visit> byAppointment = todays.stream()
@@ -353,7 +386,7 @@ public class VisitService {
 				a == null ? null : a.getAppointmentTime().format(HH_MM), summary, doctorName(d),
 				v == null ? Visit.Kind.BOOKED.name() : v.getKind().name(),
 				v == null ? Visit.Priority.ROUTINE.name() : v.getPriority().name(),
-				v == null ? "NOT_ARRIVED" : v.getStatus().name(), v == null ? null : v.getArrivedAt(),
+				v != null ? v.getStatus().name() : a.getStatus() == AppointmentStatus.MISSED ? "MISSED" : "NOT_ARRIVED", v == null ? null : v.getArrivedAt(),
 				v != null ? v.getReason() : a.getReason(), last == null ? null : News2.score(last, summary.age()));
 	}
 

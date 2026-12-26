@@ -39,6 +39,10 @@ export const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() 
 export const lagosDay = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short' }).format(new Date(iso))
 
+/** "Mon 28 Dec" for a plain date such as 2026-12-28. */
+export const shortDate = (date: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00Z`))
+
 type Tone = 'alarm' | 'kola' | 'safe' | 'muted' | 'indigo'
 
 export const FLAG: Record<Flag, { text: string; tone: Tone }> = {

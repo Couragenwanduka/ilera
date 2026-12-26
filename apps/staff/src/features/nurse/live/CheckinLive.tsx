@@ -1,10 +1,14 @@
-import { ErrorCard, Loading } from '@ilera/ui'
+import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn, inputCls } from '../../../components/styles'
 import { Choice, PageHead, Panel, Title } from '../../../components/ui'
-import { useCheckIn, useFrontDesk, useWalkIn, type Priority } from '../../../lib/api'
+import { useCheckIn, useFrontDesk, useMarkMissed, useWalkIn, type Priority } from '../../../lib/api'
+import ReminderList from './ReminderList'
 import { useStaff } from '../../../lib/session'
 import { AllergyPills, StatusPill } from './status'
+
+/** "14:05" now in Lagos, to compare with booking times. */
+const lagosNow = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())
 
 const HINT: Record<Priority, string> = { ROUTINE: 'Joins the end of the queue.', SOON: 'Goes after the patient being seen now.', FIRST: 'Goes to the top. Tell the doctor now.' }
 
@@ -13,6 +17,9 @@ const CheckinLive = () => {
   const staff = useStaff()
   const desk = useFrontDesk()
   const checkIn = useCheckIn()
+  const missed = useMarkMissed()
+  const confirm = useConfirm()
+  const now = lagosNow()
   const walkIn = useWalkIn()
   const [find, setFind] = useState('')
   const [walk, setWalk] = useState({ name: '', phone: '', why: '' })
@@ -43,7 +50,7 @@ const CheckinLive = () => {
           {desk.isPending && <Loading label="Loading today's bookings" />}
           {desk.isError && <ErrorCard title="We could not load today's bookings." body={desk.error.message}
             action={<button type="button" className={btn.secondary} onClick={() => { void desk.refetch() }}>Try again</button>} />}
-          {checkIn.isError && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{checkIn.error.message}</p>}
+          {(checkIn.isError || missed.isError) && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{(checkIn.error ?? missed.error)?.message}</p>}
           {desk.data && (
             <div className="panel overflow-x-auto">
               <p className="px-5 pt-4 text-[15px] font-semibold">Today · {desk.data.length}</p>
@@ -60,9 +67,15 @@ const CheckinLive = () => {
                           <span className="flex flex-wrap items-center gap-2">
                             <StatusPill status={r.status} priority={r.priority} arrivedAt={r.arrivedAt} />
                             <AllergyPills allergies={r.patient.allergies} />
-                            {r.status === 'NOT_ARRIVED' && r.appointmentId && (
+                            {(r.status === 'NOT_ARRIVED' || r.status === 'MISSED') && r.appointmentId && (
                               <button type="button" className="text-xs font-semibold text-teal disabled:opacity-50" disabled={checkIn.isPending}
-                                onClick={() => checkIn.mutate(r.appointmentId!)}>Check in</button>
+                                onClick={() => checkIn.mutate(r.appointmentId!)}>{r.status === 'MISSED' ? 'Came after all · check in' : 'Check in'}</button>
+                            )}
+                            {r.status === 'NOT_ARRIVED' && r.appointmentId && r.time && r.time <= now && (
+                              <button type="button" className="sub text-xs font-semibold disabled:opacity-50" disabled={missed.isPending}
+                                onClick={async () => {
+                                  if (await confirm({ title: `${r.patient.name} didn't come?`, body: `Marks the ${r.time} booking as missed. If they turn up later, check them in as usual.`, yes: "Didn't come" })) missed.mutate(r.appointmentId!)
+                                }}>Didn't come</button>
                             )}
                           </span>
                         </td>
@@ -74,7 +87,8 @@ const CheckinLive = () => {
             </div>
           )}
         </div>
-        <Panel label="Walk-in" className="self-start">
+        <div className="flex flex-col gap-5 self-start">
+        <Panel label="Walk-in">
           <Title>Walk-in</Title>
           <p className="sub text-sm">No booking. Takes about a minute. They get a hospital number now.</p>
           <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); add() }}>
@@ -89,6 +103,8 @@ const CheckinLive = () => {
             {done && <p role="status" className="text-sm font-semibold text-teal">✓ {done}</p>}
           </form>
         </Panel>
+        <ReminderList />
+        </div>
       </div>
     </>
   )

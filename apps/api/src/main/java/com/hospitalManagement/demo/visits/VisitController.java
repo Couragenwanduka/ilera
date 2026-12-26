@@ -50,6 +50,18 @@ public class VisitController {
 		return row;
 	}
 
+	/** The front desk marks a booking the patient did not come to. */
+	@PostMapping("/appointments/{appointmentId}/missed")
+	public DeskRow missed(@PathVariable UUID appointmentId) {
+		SignedInUser me = currentUser.signedIn();
+		if (me.getRole() != Role.NURSE && me.getRole() != Role.ADMIN) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "The front desk marks missed bookings.");
+		}
+		DeskRow row = service.markMissed(appointmentId, me.getId());
+		AuditFilter.markPatient(row.patient().id());
+		return row;
+	}
+
 	@PostMapping("/walk-in")
 	@ResponseStatus(HttpStatus.CREATED)
 	public DeskRow walkIn(@RequestBody @Valid VisitViews.WalkIn in) {

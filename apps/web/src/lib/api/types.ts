@@ -28,7 +28,7 @@ export type Doctor = {
   profilePictureUrl?: string | null
 }
 
-export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED'
+export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'MISSED'
 
 export type Appointment = {
   id: string

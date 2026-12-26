@@ -8,7 +8,7 @@ export type StaffLoginResponse = {
 }
 
 export type Priority = 'ROUTINE' | 'SOON' | 'FIRST'
-export type VisitStatus = 'NOT_ARRIVED' | 'WAITING' | 'READY' | 'WITH_DOCTOR' | 'DONE' | 'LEFT'
+export type VisitStatus = 'NOT_ARRIVED' | 'MISSED' | 'WAITING' | 'READY' | 'WITH_DOCTOR' | 'DONE' | 'LEFT'
 
 export type PatientSummary = {
   id: string
@@ -155,7 +155,26 @@ export type Admission = {
   admittedAt: string | null; day: number; dischargedBy: string | null; dischargedAt: string | null
   dischargeSummary: string | null; freeBeds: Array<{ id: string; label: string }>
 }
-export type NewAdmission = { patientId: string; visitId?: string; wardId: string; reason: string; carePlan: string[] }
+export type NewAdmission = { patientId: string; visitId?: string; wardId: string; reason: string; carePlan: string[]; expectedDischarge?: string }
+
+// ---- Ops forecasts: plain counts from past records, each with how it was worked out --------
+export type StockStatus = 'ORDER_NOW' | 'ORDER_SOON' | 'OK' | 'NO_RECENT_USE' | 'NOT_ENOUGH_HISTORY'
+export type StockLine = {
+  medicineId: string; name: string; strength: string; form: string; inStock: number; reorderLevel: number
+  usedLast28Days: number; perDay: number | null; daysLeft: number | null; runsOutOn: string | null; status: StockStatus
+}
+export type StockForecast = { medicines: StockLine[]; basis: string }
+export type BedDay = { date: string; inUse: number; free: number }
+export type WardOutlook = {
+  wardId: string; name: string; beds: number; inUse: number; waiting: number; days: BedDay[]
+  fromDoctor: number; fromHistory: number; unknown: number; usualStayDays: number | null
+}
+export type BedForecast = { wards: WardOutlook[]; basis: string }
+export type ForecastBooking = {
+  appointmentId: string; date: string; time: string; patientId: string; patient: string; hospitalNumber: string
+  doctor: string; missedBefore: number; keptBefore: number; chance: number | null; remind: boolean
+}
+export type MissedForecast = { bookings: ForecastBooking[]; usualRate: number | null; bookingsInHistory: number; basis: string }
 
 export type CheckKey = 'CONSENT' | 'FASTING' | 'BLOOD' | 'ALLERGY_BAND' | 'ANAESTHETIST' | 'SITE_MARKED'
 export type Urgency = 'TODAY' | 'WEEK' | 'PLANNED'

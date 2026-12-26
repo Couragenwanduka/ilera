@@ -1,5 +1,5 @@
 import { staffSession } from '../session'
-import { ApiError, type CallInfo, type CallPass, type Contact, type ConversationSummary, type OnlineVisit, type Thread, type ThreadItem, type AmbulanceBoard, type AmbulanceJob, type CrewView, type Handover, type JobPriority, type NewCall, type NewVitals, type Van, type VanState, type Bill, type Money, type PayMethod, type Prices, type Receipt, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
+import { ApiError, type CallInfo, type CallPass, type Contact, type ConversationSummary, type OnlineVisit, type Thread, type ThreadItem, type AmbulanceBoard, type AmbulanceJob, type CrewView, type Handover, type JobPriority, type NewCall, type NewVitals, type Van, type VanState, type Bill, type Money, type PayMethod, type Prices, type Receipt, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn, type StockForecast, type BedForecast, type MissedForecast } from './types'
 
 // Talks to the Spring Boot API through the dev proxy (or nginx in Docker) at /api.
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -37,6 +37,10 @@ export const api = {
   staffLogin: (staffNumber: string, pin: string) => post<StaffLoginResponse>('/auth/staff-login', { staffNumber, pin }),
   frontDesk: () => request<DeskRow[]>('/visits/front-desk'),
   checkIn: (appointmentId: string) => post<DeskRow>('/visits/check-in', { appointmentId }),
+  markMissed: (appointmentId: string) => post<DeskRow>(`/visits/appointments/${appointmentId}/missed`),
+  stockForecast: () => request<StockForecast>('/forecasts/stock'),
+  bedForecast: () => request<BedForecast>('/forecasts/beds'),
+  missedForecast: () => request<MissedForecast>('/forecasts/missed'),
   walkIn: (w: WalkIn) => post<DeskRow>('/visits/walk-in', w),
   queue: () => request<QueueItem[]>('/visits/queue'),
   visit: (id: string) => request<VisitDetail>(`/visits/${id}`),

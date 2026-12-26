@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { btn } from '../../../components/styles'
 import { Note, PageHead, Panel } from '../../../components/ui'
 import { lagosTime, patientLine, useGiveBed, useWaitingForBeds, useWards } from '../../../lib/api'
+import BedOutlook from '../../shared/live/BedOutlook'
 
 // Every ward, and who is waiting for a bed. The bed manager gives the bed. Real data.
 const BedsLive = () => {
@@ -74,6 +75,7 @@ const BedsLive = () => {
           </>
         )}
       </Panel>
+      <BedOutlook />
     </>
   )
 }

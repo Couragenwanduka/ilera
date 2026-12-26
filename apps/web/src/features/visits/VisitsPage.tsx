@@ -17,6 +17,7 @@ const STATUS: Record<Appointment['status'], [string, string]> = {
   CONFIRMED: ['Confirmed', 'bg-safe text-safe-ink'],
   CANCELLED: ['Cancelled', 'bg-mist text-muted'],
   COMPLETED: ['Done', 'bg-mist text-indigo'],
+  MISSED: ['Missed', 'bg-mist text-muted'],
 }
 
 const Row = ({ v }: { v: Appointment }) => {
@@ -47,7 +48,7 @@ const VisitsPage = () => {
   const [tab, setTab] = useState<'next' | 'past'>('next')
   const today = lagosToday()
   const all = [...(freshAccount ? [] : visits.data ?? [])].sort((a, b) => (a.appointmentDate + a.appointmentTime).localeCompare(b.appointmentDate + b.appointmentTime))
-  const upcoming = all.filter((v) => v.appointmentDate >= today && v.status !== 'CANCELLED' && v.status !== 'COMPLETED')
+  const upcoming = all.filter((v) => v.appointmentDate >= today && v.status !== 'CANCELLED' && v.status !== 'COMPLETED' && v.status !== 'MISSED')
   const past = all.filter((v) => !upcoming.includes(v)).reverse()
   const list = tab === 'next' ? upcoming : past
 

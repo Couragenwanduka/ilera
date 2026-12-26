@@ -52,6 +52,12 @@ public class Appointment {
     @Column(nullable = false)
     private AppointmentStatus status;
 
+    /** Who marked the booking as missed, and when. Both null unless the status is MISSED. */
+    @Column(columnDefinition = "uuid")
+    private UUID missedBy;
+
+    private java.time.OffsetDateTime missedAt;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

@@ -2,7 +2,20 @@ import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn, inputCls } from '../../../components/styles'
 import { PageHead, Panel, Pill } from '../../../components/ui'
-import { useCountMedicine, useMedicines, type Medicine } from '../../../lib/api'
+import { shortDate, useCountMedicine, useMedicines, useStockForecast, type Medicine, type StockLine, type StockStatus } from '../../../lib/api'
+
+const STATUS: Record<StockStatus, { text: string; tone: 'alarm' | 'kola' | 'safe' | 'muted' }> = {
+  ORDER_NOW: { text: '! Order now', tone: 'alarm' },
+  ORDER_SOON: { text: 'Order soon', tone: 'kola' },
+  OK: { text: 'OK', tone: 'safe' },
+  NO_RECENT_USE: { text: 'No use in 4 weeks', tone: 'muted' },
+  NOT_ENOUGH_HISTORY: { text: 'Too new to guess', tone: 'muted' },
+}
+
+/** "About 12 days · to Thu 7 Jan", from the last four weeks of use. */
+const lasts = (f: StockLine | undefined) =>
+  !f || f.daysLeft == null ? <span className="sub">–</span>
+    : <span className="flex flex-col"><span className="font-semibold">About {f.daysLeft} {f.daysLeft === 1 ? 'day' : 'days'}</span><span className="sub text-xs">to {shortDate(f.runsOutOn!)} · {f.perDay} a day</span></span>
 
 const CountCell = ({ m }: { m: Medicine }) => {
   const confirm = useConfirm()
@@ -29,20 +42,24 @@ const CountCell = ({ m }: { m: Medicine }) => {
 // What is on the shelves, drawn against the reorder line. Real data.
 const StockLive = () => {
   const medicines = useMedicines()
+  const forecast = useStockForecast()
+  const byId = new Map((forecast.data?.medicines ?? []).map((f) => [f.medicineId, f]))
   if (medicines.isPending) return <Loading label="Loading stock" />
   if (medicines.isError) return <ErrorCard title="We could not load the stock." body={medicines.error.message} />
   const low = medicines.data.filter((m) => m.low).length
+  const orderNow = forecast.data?.medicines.filter((f) => f.status === 'ORDER_NOW').length
   return (
     <>
       <PageHead kicker="Counts change as medicines are marked ready" title="Stock" />
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="panel p-4"><dd className="font-display text-[28px] font-bold">{medicines.data.length}</dd><dt className="sub text-sm">medicines on the list</dt></div>
         <div className="panel p-4"><dd className={`font-display text-[28px] font-bold ${low ? 'text-[#8A3F0E]' : ''}`}>{low}</dd><dt className="sub text-sm">below reorder line</dt></div>
+        {orderNow != null && <div className="panel p-4"><dd className={`font-display text-[28px] font-bold ${orderNow ? 'text-alarm' : ''}`}>{orderNow}</dd><dt className="sub text-sm">to order now, by the forecast</dt></div>}
       </dl>
       <Panel label="Medicines" className="p-0! overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-sm">
-            <thead><tr className="sub bg-desk/70 text-left text-xs">{['Medicine', 'Shelf', 'In stock', 'Level · line is reorder point', 'Status', ''].map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
+          <table className="w-full min-w-[960px] border-collapse text-sm">
+            <thead><tr className="sub bg-desk/70 text-left text-xs">{['Medicine', 'Shelf', 'In stock', 'Level · line is reorder point', 'Lasts', 'Status', ''].map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
             <tbody>
               {medicines.data.map((m) => {
                 const max = Math.max(m.reorderLevel * 3, m.inStock, 1)
@@ -57,7 +74,9 @@ const StockLive = () => {
                         <span aria-hidden="true" className="absolute -top-1 -bottom-1 w-0.5 bg-ink" style={{ left: `${(m.reorderLevel / max) * 100}%` }} />
                       </div>
                     </td>
-                    <td className="px-4 py-3">{m.low ? <Pill tone="kola">Low · reorder</Pill> : <Pill tone="safe">OK</Pill>}</td>
+                    <td className="px-4 py-3">{lasts(byId.get(m.id))}</td>
+                    <td className="px-4 py-3">{byId.get(m.id) ? <Pill tone={STATUS[byId.get(m.id)!.status].tone}>{STATUS[byId.get(m.id)!.status].text}</Pill>
+                      : m.low ? <Pill tone="kola">Low · reorder</Pill> : <Pill tone="safe">OK</Pill>}</td>
                     <td className="px-4 py-3"><CountCell m={m} /></td>
                   </tr>
                 )
@@ -66,6 +85,8 @@ const StockLive = () => {
           </table>
         </div>
       </Panel>
+      {forecast.data && <p className="sub text-xs">{forecast.data.basis}</p>}
+      {forecast.isError && <p className="sub text-xs">The forecast could not load: {forecast.error.message} The counts above are still right.</p>}
     </>
   )
 }

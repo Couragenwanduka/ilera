@@ -8,6 +8,7 @@ const STATUS: Record<Appointment['status'], string> = {
   CONFIRMED: 'Confirmed',
   CANCELLED: 'Cancelled',
   COMPLETED: 'Done',
+  MISSED: 'Missed',
 }
 
 // The indigo ticket used on home and on the confirmation screen.

@@ -67,6 +67,9 @@ public class SecurityConfig {
 				.requestMatchers("/api/medicines/**", "/api/prescriptions/**", "/api/pharmacy/**")
 				.hasAnyRole("DOCTOR", "NURSE", "PHARMACIST", "ADMIN")
 
+				// Ops forecasts. The controller narrows each one to the people who plan with it.
+				.requestMatchers("/api/forecasts/**").hasAnyRole("NURSE", "DOCTOR", "PHARMACIST", "ADMIN")
+
 				// Wards, beds and theatre. The controllers narrow each action to its role.
 				.requestMatchers("/api/wards/**", "/api/beds/**", "/api/admissions/**", "/api/theatres/**",
 						"/api/surgeries/**")

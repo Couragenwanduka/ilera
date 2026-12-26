@@ -271,6 +271,7 @@ public class DevSeed implements CommandLineRunner {
 		seedBilling();
 		seedAmbulance();
 		seedMessages();
+		seedForecastHistory();
 		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
@@ -359,6 +360,88 @@ public class DevSeed implements CommandLineRunner {
 			book(patientByEmail("femi.patient@demo.ilera.ng"), ude, today, "11:15", "Heart check");
 			book(patientByEmail("ibrahim.patient@demo.ilera.ng"), okafor, today, "11:30", "Diabetes and heart review");
 			book(patientByEmail("danjuma.patient@demo.ilera.ng"), ude, today, "11:45", "Chest pain review");
+		}
+	}
+
+	/**
+	 * Made-up past records so the ops forecasts have something to work from: four weeks of
+	 * medicines given out, three months of kept and missed bookings, a few past ward stays, and
+	 * bookings for the coming week. Development data only. The dispensing rows do not change the
+	 * shelf counts. Added once.
+	 */
+	private void seedForecastHistory() throws Exception {
+		Integer old = jdbc.queryForObject("SELECT count(*) FROM stock_movement WHERE done_at < now() - interval '20 days'",
+				Integer.class);
+		if (old != null && old > 0) {
+			return;
+		}
+		java.time.OffsetDateTime now = java.time.OffsetDateTime.now(clock);
+		LocalDate today = LocalDate.now(clock);
+
+		// Stock: spread so some medicines need ordering now, some soon, some are fine.
+		int[] lastsDays = { 5, 12, 18, 30, 60, 120 };
+		List<java.util.Map<String, Object>> meds = jdbc
+			.queryForList("SELECT id, in_stock FROM medicine WHERE in_stock > 0 ORDER BY name, strength LIMIT 6");
+		for (int i = 0; i < meds.size(); i++) {
+			int inStock = ((Number) meds.get(i).get("in_stock")).intValue();
+			double perDay = (double) inStock / lastsDays[i];
+			for (int d = 27; d >= 1; d -= 3) {
+				int used = (int) Math.max(1, Math.round(perDay * 3 * (0.8 + 0.4 * ((d * 7 + i) % 5) / 4.0)));
+				jdbc.update("INSERT INTO stock_movement (medicine_id, change, reason, done_at) VALUES (?, ?, 'DISPENSED', ?)",
+						meds.get(i).get("id"), -used, now.minusDays(d));
+			}
+		}
+
+		// Bookings: three months of history, then next week's.
+		var okafor = doctorRepository.findByEmailHash(encryptService.hash("adaeze.okafor@demo.ilera.ng")).orElseThrow();
+		var ude = doctorRepository.findByEmailHash(encryptService.hash("nnamdi.ude@demo.ilera.ng")).orElseThrow();
+		java.util.UUID desk = jdbc.queryForObject("SELECT id FROM staff WHERE staff_number = 'ENU-0233'",
+				java.util.UUID.class);
+		record Past(String email, int daysAgo, boolean missed) {
+		}
+		List<Past> past = new java.util.ArrayList<>();
+		String[] kept = { PATIENT_EMAIL, "bola.patient@demo.ilera.ng", "ibrahim.patient@demo.ilera.ng",
+				"rukayat.patient@demo.ilera.ng", "tunde.patient@demo.ilera.ng" };
+		for (String e : kept) {
+			for (int k = 0; k < 4; k++) {
+				past.add(new Past(e, 12 + k * 21 + e.length() % 5, false));
+			}
+		}
+		past.add(new Past("femi.patient@demo.ilera.ng", 20, true));
+		past.add(new Past("femi.patient@demo.ilera.ng", 48, true));
+		past.add(new Past("femi.patient@demo.ilera.ng", 75, false));
+		past.add(new Past("danjuma.patient@demo.ilera.ng", 30, true));
+		past.add(new Past("danjuma.patient@demo.ilera.ng", 60, false));
+		past.add(new Past("danjuma.patient@demo.ilera.ng", 85, false));
+		past.add(new Past("ibrahim.patient@demo.ilera.ng", 40, true));
+		for (Past x : past) {
+			Patient p = patientByEmail(x.email());
+			var doc = x.email().startsWith("femi") || x.email().startsWith("danjuma") ? ude : okafor;
+			LocalDate day = today.minusDays(x.daysAgo());
+			jdbc.update("INSERT INTO appointment (id, appointment_date, appointment_time, reason, status, doctors_id,"
+					+ " patient_id, created_at, missed_by, missed_at)"
+					+ " VALUES (gen_random_uuid(), ?, '10:00', 'Follow-up', ?, ?, ?, now(), ?, ?)", day,
+					x.missed() ? "MISSED" : "COMPLETED", doc.getId(), p.getId(), x.missed() ? desk : null,
+					x.missed() ? day.atTime(16, 0).atZone(ClockConfig.LAGOS).toOffsetDateTime() : null);
+		}
+		book(patientByEmail("femi.patient@demo.ilera.ng"), ude, today.plusDays(1), "09:00", "Heart check results");
+		book(patientByEmail("danjuma.patient@demo.ilera.ng"), ude, today.plusDays(2), "10:30", "Chest pain follow-up");
+		book(patientByEmail("ibrahim.patient@demo.ilera.ng"), okafor, today.plusDays(3), "11:00", "Diabetes review");
+		book(patientByEmail(PATIENT_EMAIL), okafor, today.plusDays(4), "09:30", "Blood pressure check");
+		book(patientByEmail("bola.patient@demo.ilera.ng"), okafor, today.plusDays(5), "14:00", "Cough review");
+
+		// Past ward stays, so the bed forecast knows the usual length of stay.
+		int[] stayDays = { 3, 4, 4, 5, 6, 7 };
+		String[] who = { "bola.patient@demo.ilera.ng", "femi.patient@demo.ilera.ng", "danjuma.patient@demo.ilera.ng",
+				"tunde.patient@demo.ilera.ng", "ibrahim.patient@demo.ilera.ng", PATIENT_EMAIL };
+		for (int i = 0; i < who.length; i++) {
+			java.time.OffsetDateTime in = now.minusDays(15 + i * 8L);
+			jdbc.update("INSERT INTO admission (id, patient_id, ward_id, status, reason, requested_by, requested_at,"
+					+ " admitted_at, discharged_at, discharge_summary)"
+					+ " VALUES (gen_random_uuid(), ?, (SELECT id FROM ward WHERE code = ?), 'DISCHARGED', 'Observation',"
+					+ " ?, ?, ?, ?, 'Development data: a past stay for the bed forecast.')",
+					patientByEmail(who[i]).getId(), i % 2 == 0 ? "W2" : "W1", okafor.getId(), in, in,
+					in.plusDays(stayDays[i]));
 		}
 	}
 

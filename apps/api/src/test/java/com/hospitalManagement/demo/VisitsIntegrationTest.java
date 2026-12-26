@@ -204,6 +204,61 @@ class VisitsIntegrationTest {
 	}
 
 	@Test
+	void theDeskMarksAMissedBookingAndTheRemindersListUsesIt() throws Exception {
+		Patient kemi = patient("Kemi");
+		Appointment early = bookToday(kemi, "00:01");
+		Appointment late = bookToday(patient("Late"), "23:59");
+
+		call(post("/api/visits/appointments/" + early.getId() + "/missed"), doctorToken, null, 403);
+		call(post("/api/visits/appointments/" + late.getId() + "/missed"), nurseToken, null, 409);
+		JsonNode row = call(post("/api/visits/appointments/" + early.getId() + "/missed"), nurseToken, null, 200);
+		assertThat(row.get("status").asString()).isEqualTo("MISSED");
+		assertThat(appointments.findById(early.getId()).orElseThrow().getMissedBy()).isNotNull();
+
+		// It leaves the doctor's list, and stays on the desk as missed.
+		JsonNode day = call(get("/api/visits/doctor/today"), doctorToken, null, 200);
+		for (JsonNode u : day.get("upNext")) {
+			assertThat(u.get("appointmentId").asString()).isNotEqualTo(early.getId().toString());
+		}
+		boolean onDesk = false;
+		for (JsonNode r : call(get("/api/visits/front-desk"), nurseToken, null, 200)) {
+			if (early.getId().toString().equals(r.get("appointmentId").asString())) {
+				onDesk = true;
+				assertThat(r.get("status").asString()).isEqualTo("MISSED");
+			}
+		}
+		assertThat(onDesk).isTrue();
+
+		// Next week's booking for the same patient is worth a reminder call.
+		Appointment next = bookToday(kemi, "10:00");
+		next.setAppointmentDate(LocalDate.now(ClockConfig.LAGOS).plusDays(2));
+		appointments.save(next);
+		call(get("/api/forecasts/missed"), doctorToken, null, 403);
+		JsonNode missed = call(get("/api/forecasts/missed"), nurseToken, null, 200);
+		JsonNode mine = null;
+		for (JsonNode b : missed.get("bookings")) {
+			if (next.getId().toString().equals(b.get("appointmentId").asString())) {
+				mine = b;
+			}
+		}
+		assertThat(mine).isNotNull();
+		assertThat(mine.get("missedBefore").asInt()).isEqualTo(1);
+		assertThat(mine.get("remind").asBoolean()).isTrue();
+		assertThat(missed.get("basis").asString()).contains("never a reason to treat anyone differently");
+
+		// They came late after all: checking in puts the booking back.
+		call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", early.getId()), 200);
+		Appointment back = appointments.findById(early.getId()).orElseThrow();
+		assertThat(back.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
+		assertThat(back.getMissedBy()).isNull();
+
+		// The bed forecast is for clinical staff; the stock forecast is not.
+		JsonNode beds = call(get("/api/forecasts/beds"), doctorToken, null, 200);
+		assertThat(beds.get("wards").get(0).get("days")).hasSize(7);
+		call(get("/api/forecasts/stock"), nurseToken, null, 403);
+	}
+
+	@Test
 	void vitalsAreCheckedThenSentAndTheDoctorSeesThemThroughTheirDay() throws Exception {
 		Patient ada = patient("Ada");
 		Appointment a = bookToday(ada, "09:00");

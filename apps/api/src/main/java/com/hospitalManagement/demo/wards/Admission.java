@@ -82,4 +82,7 @@ public class Admission {
 
 	private OffsetDateTime cancelledAt;
 
+	/** The doctor's guess at admission of when the patient goes home. Optional; used by the bed forecast. */
+	private java.time.LocalDate expectedDischarge;
+
 }

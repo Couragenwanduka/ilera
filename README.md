@@ -151,6 +151,26 @@ changes no priority and decides nothing. The thresholds follow the published
 NEWS2 chart and are in `visits/News2.java`; a clinical lead must check them
 and the response lines before real use.
 
+Ops forecasts (Phase 2): plain counts from the hospital's own records, no
+trained model yet, and none of them changes anything by itself. Each screen
+says how its numbers are worked out.
+- Missed bookings: the check-in desk marks "Didn't come" once a booking's time
+  has passed; checking the patient in later puts it back. The desk's "Worth a
+  reminder call" list covers the next 7 days and pulls each patient's missed
+  and kept bookings towards the usual rate (with fewer than 20 past bookings,
+  only patients who missed before are listed). It is for planning calls,
+  never a reason to treat anyone differently.
+- Beds: the admin's Beds page shows free beds on each ward for the next 7
+  nights, from the doctor's expected day home (a new, optional field when
+  admitting) or else the ward's usual stay over the last 180 days.
+- Stock: the pharmacy's Stock page shows how long each medicine lasts at the
+  last 4 weeks' rate, and says order now (7 days or less, or below the reorder
+  line) or order soon (21 days or less). Those day limits are placeholders
+  until supplier delivery times are recorded.
+The dev seed adds made-up history (dispensing, past bookings, past ward stays)
+so these screens have something to show; its dispensing rows do not change the
+shelf counts.
+
 Lab results carry the range and flag the lab reports; the app does not hold
 its own reference ranges. A patient sees a result only after the doctor who
 ordered it signs it off with a message in plain words.
@@ -245,6 +265,13 @@ pnpm --filter @ilera/calls test   # call passes
   them. The vitals fields' quick hints ("Normal", "A bit fast") are older,
   looser checks and can disagree with the score (BP 98 shows "Normal" but
   scores 2).
+- Ops forecasts: nobody can send a reminder from the app yet (no SMS), so
+  the desk calls from the record. Online visits never mark their booking as
+  done, so they do not count towards missed or kept. The bed forecast does
+  not guess new admissions, and the expected day home cannot be changed
+  after admission. Stock has no supplier delivery times or expiry in the
+  forecast. Forecasts are not yet logged or compared with what happened
+  (Phase 3).
 - Behind nginx the audit log records nginx's address, not the computer's.
   Setting `server.forward-headers-strategy=native` fixes that once the proxy
   is trusted.

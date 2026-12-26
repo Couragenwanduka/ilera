@@ -21,6 +21,8 @@ const AdmitLive = () => {
   const [ward, setWard] = useState<string | null>(null)
   const [plan, setPlan] = useState<string[]>([])
   const [extra, setExtra] = useState('')
+  const [home, setHome] = useState('')
+  const [todayIso] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()))
   const flip = (x: string) => setPlan((ps) => (ps.includes(x) ? ps.filter((y) => y !== x) : [...ps, x]))
   const chosen = wards.data?.find((w) => w.id === ward)
   const first = patient?.name.split(' ')[0]
@@ -58,6 +60,9 @@ const AdmitLive = () => {
             <label className="flex flex-col gap-1.5 text-sm font-semibold">Anything else <span className="sub font-normal">optional</span>
               <input className={inputCls} value={extra} onChange={(e) => setExtra(e.target.value)} maxLength={80} />
             </label>
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">Expected to go home <span className="sub font-normal">optional, your best guess · helps the bed manager plan</span>
+              <input type="date" className={`${inputCls} sm:w-56`} min={todayIso} value={home} onChange={(e) => setHome(e.target.value)} />
+            </label>
           </Panel>
         </div>
         <Panel label="Ward" className="self-start">
@@ -76,7 +81,7 @@ const AdmitLive = () => {
             onClick={async () => {
               if (!patient || !ward) return
               if (await confirm({ title: `Admit ${first}?`, body: `The bed manager is asked for a bed on ${chosen?.name}.`, yes: 'Admit' })) {
-                request.mutate({ patientId: patient.id, visitId, wardId: ward, reason: why.trim(), carePlan: care })
+                request.mutate({ patientId: patient.id, visitId, wardId: ward, reason: why.trim(), carePlan: care, expectedDischarge: home || undefined })
               }
             }}>
             {request.isPending ? 'Sending…' : patient ? `Admit ${first}` : 'Pick a patient first'}
