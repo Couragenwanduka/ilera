@@ -58,6 +58,8 @@ staff screen still shows demo data:
 - sign-in, the check-in desk, vitals, the nurse's Ward and beds, and the
   ambulance control room
 - the crew's van phone
+- Messages and calls for doctors, nurses and pharmacists, and the doctor's
+  Online visits
 - the doctor's Today (prescribing, admitting, patients on the ward), Orders,
   Results, Admit, Discharge, Theatre and Book a surgery
 - the pharmacy's Prescriptions, Collection desk (with the patient's bill) and Stock
@@ -93,6 +95,33 @@ is on one job at a time, and a patient who asks twice gets the same job. No
 step asks for money or for "are you sure". ENU-0527 Chidi rides AMB-2 and
 ENU-0526 Ike rides AMB-1. In live mode the patient app's Ambulance screen asks
 for one and follows it.
+
+Messages and calls: staff message any doctor, nurse or pharmacist; a patient
+and a doctor message each other once the patient has booked with that doctor.
+Messages are kept as written (the database refuses edits). Staff start voice
+or video calls from a conversation; the other person sees a ringing banner on
+any screen, and a call nobody answers in 45 seconds is marked missed. Online
+visits: the patient opens the waiting room from their visit on the day, and
+the doctor lets them in, with video or voice only. Calls carry microphone,
+camera and screen sharing, are not recorded, and work with the camera off on a
+weak signal. In live mode the patient app's Messages (under Me) and online
+visit are real too.
+
+Calls go through `apps/calls`, a small mediasoup service. The API decides who
+may join a call and hands out a pass that lasts two minutes, signed with
+`CALLS_SECRET`; the calls service accepts only those passes. Run it with the
+same secret in `apps/api/.env` and `apps/calls/.env`:
+
+```bash
+cp apps/calls/.env.example apps/calls/.env   # set CALLS_SECRET (openssl rand -hex 32)
+pnpm dev:calls                               # :4443; the dev servers forward /calls to it
+```
+
+Installing builds mediasoup's media worker from source on machines with no
+prebuilt one (Intel Macs): it needs Python 3 and a C++ compiler and takes a
+few minutes. If Python cannot verify certificates, install with
+`SSL_CERT_FILE=/etc/ssl/cert.pem pnpm install`. Without the calls service,
+messages still work and calls say they cannot connect.
 
 Billing: a line goes on the patient's bill when a visit is checked in, a test or
 medicine is ordered, or a surgery is booked; ward nights are added at
@@ -153,6 +182,7 @@ pnpm typecheck
 pnpm lint
 pnpm build        # patient and staff apps
 pnpm build:api    # API jar
+pnpm --filter @ilera/calls test   # call passes
 ```
 
 ## Known gaps
@@ -178,6 +208,13 @@ pnpm build:api    # API jar
   The Paystack flow is tested against a stand-in for Paystack, not the real
   service; try it with a test key before going live. The check-in desk does
   not take payment yet (the API allows it).
+- Calls: one-to-one only (no adding a third person yet), and there is no TURN
+  server, so a phone behind a strict network may not connect; production needs
+  one (for example coturn) and `CALLS_ANNOUNCED_ADDRESS` set to the server's
+  public address. The staff call's "share part of a record" and "add the call
+  note to the record" are still demo screens, and nothing ties a call to a
+  patient. Messages have no attachments, push notifications or SMS alerts; the
+  apps check for new ones every few seconds.
 - Ambulances: there is no map, travel time or route advice; the location is
   the caller's words and, from the app, an optional phone pin. Planned trips,
   ambulance fees, crew rotas, the call transcript and CPR coach, partners

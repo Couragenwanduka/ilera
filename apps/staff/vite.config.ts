@@ -11,7 +11,9 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       port: 5190,
-      proxy: { '/api': { target: env.API_TARGET ?? 'http://localhost:8080', changeOrigin: true } },
+      proxy: { '/api': { target: env.API_TARGET ?? 'http://localhost:8080', changeOrigin: true },
+        // Call signalling (WebSocket) goes to the calls service.
+        '/calls': { target: env.CALLS_TARGET ?? 'http://localhost:4443', ws: true } },
     },
   }
 })

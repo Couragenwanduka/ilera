@@ -76,6 +76,10 @@ public class SecurityConfig {
 				// controller narrows each action to its role.
 				.requestMatchers("/api/ambulance/**").hasAnyRole("PATIENT", "NURSE", "DOCTOR", "ADMIN", "CREW")
 				.requestMatchers("/api/crew/**").hasRole("CREW")
+				// Messages and calls: the services check who may talk to whom. Admins do not use them.
+				.requestMatchers("/api/messages/**", "/api/calls/**")
+				.hasAnyRole("PATIENT", "DOCTOR", "NURSE", "PHARMACIST", "CREW", "LAB")
+				.requestMatchers("/api/online-visits/**").hasAnyRole("PATIENT", "DOCTOR")
 
 				// Bills and payments. Paystack's webhook proves itself with a signature, not a token.
 				.requestMatchers(HttpMethod.POST, "/api/billing/paystack/webhook").permitAll()

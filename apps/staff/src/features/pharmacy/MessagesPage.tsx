@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { btn } from '../../components/styles'
 import type { Person, Thread } from '../../lib/demo/data'
 import MessagesView from '../shared/MessagesView'
+import { isLive } from '../../lib/config'
+import MessagesLive from '../shared/live/MessagesLive'
 
 const THREADS: Thread[] = [
   { id: 'okafor', kind: 'doctor', ini: 'AO', name: 'Dr Adaeze Okafor', role: 'Doctor · Heart clinic', at: '11:29', preview: 'Switch to azithromycin 500 mg', unread: true },
@@ -32,7 +34,7 @@ const Changed = () => {
   )
 }
 
-const MessagesPage = () => (
+const MessagesPageDemo = () => (
   <MessagesView m={{
     kicker: 'Doctors, nurses and the store',
     team: THREADS,
@@ -50,5 +52,7 @@ const MessagesPage = () => (
     callTo: '/pharmacy/messages/call',
   }} />
 )
+
+const MessagesPage = () => (isLive ? <MessagesLive base="/pharmacy/messages" kicker="Your team" /> : <MessagesPageDemo />)
 
 export default MessagesPage

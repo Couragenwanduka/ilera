@@ -27,16 +27,28 @@ services:
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
       PATIENT_APP_URL: ${PATIENT_APP_URL:-http://localhost:5180}
+      CALLS_SECRET: ${CALLS_SECRET:-}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
     ports: ["8080:8080"]
+
+  # Voice and video calls (mediasoup). Browsers send media straight to it over UDP 40000-40100,
+  # so CALLS_ANNOUNCED_ADDRESS must be an address they can reach (the server's public IP).
+  calls:
+    build:
+      context: .
+      dockerfile: docker/calls.Dockerfile
+    environment:
+      CALLS_SECRET: ${CALLS_SECRET:?Set CALLS_SECRET in .env}
+      CALLS_ANNOUNCED_ADDRESS: ${CALLS_ANNOUNCED_ADDRESS:-127.0.0.1}
+    ports: ["40000-40100:40000-40100/udp", "40000-40100:40000-40100/tcp"]
 
   web:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
       args: { APP: web, VITE_API_MODE: "${WEB_API_MODE:-demo}" }
-    depends_on: [api]
+    depends_on: [api, calls]
     ports: ["5180:80"]
 
   staff:
@@ -44,7 +56,7 @@ services:
       context: .
       dockerfile: docker/frontend.Dockerfile
       args: { APP: staff, VITE_API_MODE: "${STAFF_API_MODE:-demo}" }
-    depends_on: [api]
+    depends_on: [api, calls]
     ports: ["5190:80"]
 
   site:

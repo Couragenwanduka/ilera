@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { btn } from '../../components/styles'
 import { DIRECTORY, PATIENT_THREADS, TEAM_THREADS } from '../../lib/demo/data'
 import MessagesView from '../shared/MessagesView'
+import { isLive } from '../../lib/config'
+import MessagesLive from '../shared/live/MessagesLive'
 
 const ChangePrescription = () => {
   const confirm = useConfirm()
@@ -16,7 +18,7 @@ const ChangePrescription = () => {
   )
 }
 
-const MessagesPage = () => (
+const MessagesPageDemo = () => (
   <MessagesView m={{
     kicker: 'Your team and your patients',
     team: TEAM_THREADS,
@@ -39,5 +41,7 @@ const MessagesPage = () => (
     callTo: '/messages/call',
   }} />
 )
+
+const MessagesPage = () => (isLive ? <MessagesLive base="/messages" kicker="Your team and your patients" /> : <MessagesPageDemo />)
 
 export default MessagesPage

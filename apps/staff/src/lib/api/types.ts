@@ -181,3 +181,24 @@ export type AmbulanceBoard = { vans: Van[]; live: AmbulanceJob[]; recent: Ambula
 export type CrewView = { van: Van; job: AmbulanceJob | null }
 export type NewCall = { priority: JobPriority; complaint: string; patientDescription?: string; callerName?: string; callerPhone?: string; locationText: string }
 export type NewVitals = { pulse?: number; bpSys?: number; bpDia?: number; spo2?: number; respRate?: number }
+
+// ---- Messages and calls ------------------------------------------------------------------
+export type Contact = { id: string; name: string; role: string; sub: string }
+export type ConversationSummary = {
+  id: string; kind: 'STAFF' | 'PATIENT'; with: Contact | null
+  last: { text: string; at: string; mine: boolean } | null; unread: number; openCallId: string | null
+}
+export type CallStatus = 'RINGING' | 'LIVE' | 'ENDED' | 'MISSED' | 'DECLINED'
+export type ThreadItem = {
+  type: 'MESSAGE' | 'CALL'; id: number; callId: string | null; mine: boolean; text: string | null; at: string
+  callStatus: CallStatus | null; video: boolean | null; seconds: number | null
+}
+export type Thread = { conversation: ConversationSummary; items: ThreadItem[] }
+export type CallInfo = {
+  id: string; status: CallStatus; video: boolean; startedByMe: boolean; with: Contact | null
+  conversationId: string | null; appointmentId: string | null; createdAt: string; answeredAt: string | null; endedAt: string | null
+}
+export type CallPass = { token: string; url: string; expiresAt: string }
+export type OnlineVisit = {
+  appointmentId: string; time: string; patient: Contact | null; reason: string | null; status: string; waiting: boolean; call: CallInfo | null
+}

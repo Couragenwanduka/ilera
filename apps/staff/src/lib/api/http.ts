@@ -1,5 +1,5 @@
 import { staffSession } from '../session'
-import { ApiError, type AmbulanceBoard, type AmbulanceJob, type CrewView, type Handover, type JobPriority, type NewCall, type NewVitals, type Van, type VanState, type Bill, type Money, type PayMethod, type Prices, type Receipt, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
+import { ApiError, type CallInfo, type CallPass, type Contact, type ConversationSummary, type OnlineVisit, type Thread, type ThreadItem, type AmbulanceBoard, type AmbulanceJob, type CrewView, type Handover, type JobPriority, type NewCall, type NewVitals, type Van, type VanState, type Bill, type Money, type PayMethod, type Prices, type Receipt, type Admission, type NewAdmission, type NewSurgery, type Slot, type Surgery, type TheatreDay, type WardDetail, type WardSummary, type CheckKey, type Urgency, type Medicine, type NewPrescription, type PharmacyQueue, type Prescription, type DeskRow, type LabOrder, type LabResult, type LabTest, type NewOrder, type PatientSummary, type ResultSummary, type DoctorDay, type NewReading, type QueueItem, type StaffLoginResponse, type VisitDetail, type WalkIn } from './types'
 
 // Talks to the Spring Boot API through the dev proxy (or nginx in Docker) at /api.
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -101,4 +101,18 @@ export const api = {
   crewVitals: (v: NewVitals) => post<AmbulanceJob>('/crew/job/vitals', v),
   crewHandover: (h: Handover) => post<AmbulanceJob>('/crew/job/handover', h),
   crewVanReady: () => post<Van>('/crew/van/ready'),
+  conversations: () => request<ConversationSummary[]>('/messages'),
+  unreadMessages: () => request<{ count: number }>('/messages/unread'),
+  contacts: () => request<Contact[]>('/messages/contacts'),
+  conversationWith: (userId: string) => post<ConversationSummary>(`/messages/with/${userId}`),
+  thread: (id: string) => request<Thread>(`/messages/${id}`),
+  sendMessage: (id: string, text: string) => post<ThreadItem>(`/messages/${id}`, { text }),
+  startCall: (conversationId: string, video: boolean) => post<CallInfo>('/calls', { conversationId, video }),
+  incomingCalls: () => request<CallInfo[]>('/calls/incoming'),
+  callInfo: (id: string) => request<CallInfo>(`/calls/${id}`),
+  answerCall: (id: string) => post<CallInfo>(`/calls/${id}/answer`),
+  endCall: (id: string) => post<CallInfo>(`/calls/${id}/end`),
+  callPass: (id: string) => post<CallPass>(`/calls/${id}/pass`),
+  onlineToday: () => request<OnlineVisit[]>('/online-visits/today'),
+  letIn: (appointmentId: string, video: boolean) => post<CallInfo>(`/online-visits/${appointmentId}/let-in`, { video }),
 }

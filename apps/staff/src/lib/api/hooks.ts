@@ -121,3 +121,36 @@ export const useCrewAction = () => useInvalidating(AMB, api.crewAction)
 export const useCrewVitals = () => useInvalidating(AMB, (v: NewVitals) => api.crewVitals(v))
 export const useCrewHandover = () => useInvalidating(AMB, (h: Handover) => api.crewHandover(h))
 export const useCrewVanReady = () => useInvalidating(AMB, api.crewVanReady)
+
+// ---- Messages and calls ------------------------------------------------------------------
+const MSG = ['messages'] as const
+const CALLS = ['calls'] as const
+
+export const useConversations = () => useQuery({ queryKey: [...MSG, 'list'], queryFn: api.conversations, refetchInterval: 8_000 })
+export const useUnreadMessages = (enabled: boolean) => useQuery({ queryKey: [...MSG, 'unread'], queryFn: api.unreadMessages, enabled, refetchInterval: 15_000 })
+export const useContacts = () => useQuery({ queryKey: [...MSG, 'contacts'], queryFn: api.contacts, staleTime: 5 * 60_000, refetchInterval: false })
+export const useThread = (id: string | null) =>
+  useQuery({ queryKey: [...MSG, 'thread', id], queryFn: () => api.thread(id!), enabled: !!id, refetchInterval: 4_000 })
+
+const useMsgMutation = <A, R>(fn: (a: A) => Promise<R>) => {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: MSG }) })
+}
+export const useConversationWith = () => useMsgMutation(api.conversationWith)
+export const useSendMessage = () => useMsgMutation(({ id, text }: { id: string; text: string }) => api.sendMessage(id, text))
+
+/** Calls ringing for me. The shell checks every 4 seconds so a call is never missed. */
+export const useIncomingCalls = (enabled: boolean) =>
+  useQuery({ queryKey: [...CALLS, 'incoming'], queryFn: api.incomingCalls, enabled, refetchInterval: 4_000, refetchIntervalInBackground: true })
+export const useCallInfo = (id: string) => useQuery({ queryKey: [...CALLS, id], queryFn: () => api.callInfo(id), refetchInterval: 3_000 })
+
+const useCallMutation = <A, R>(fn: (a: A) => Promise<R>) => {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSuccess: () => { qc.invalidateQueries({ queryKey: CALLS }); qc.invalidateQueries({ queryKey: MSG }); qc.invalidateQueries({ queryKey: ['online'] }) } })
+}
+export const useStartCall = () => useCallMutation(({ conversationId, video }: { conversationId: string; video: boolean }) => api.startCall(conversationId, video))
+export const useAnswerCall = () => useCallMutation(api.answerCall)
+export const useEndCall = () => useCallMutation(api.endCall)
+
+export const useOnlineToday = () => useQuery({ queryKey: ['online', 'today'], queryFn: api.onlineToday, refetchInterval: 5_000 })
+export const useLetIn = () => useCallMutation(({ appointmentId, video }: { appointmentId: string; video: boolean }) => api.letIn(appointmentId, video))

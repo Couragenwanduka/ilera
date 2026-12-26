@@ -120,6 +120,8 @@ public class DevSeed implements CommandLineRunner {
 
 	private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+	private final com.hospitalManagement.demo.messages.MessageService messageService;
+
 	private final com.hospitalManagement.demo.billing.BillingService billing;
 
 	public DevSeed(DepartmentService departmentService, DepartmentRepository departmentRepository,
@@ -132,6 +134,7 @@ public class DevSeed implements CommandLineRunner {
 			MedicineRepository medicines, PrescriptionRepository prescriptions, WardRepository wards,
 			BedRepository beds, AdmissionRepository admissions, TheatreRepository theatres,
 			SurgeryRepository surgeries, org.springframework.jdbc.core.JdbcTemplate jdbc,
+			com.hospitalManagement.demo.messages.MessageService messageService,
 			com.hospitalManagement.demo.billing.BillingService billing) {
 		this.billing = billing;
 		this.wards = wards;
@@ -140,6 +143,7 @@ public class DevSeed implements CommandLineRunner {
 		this.theatres = theatres;
 		this.surgeries = surgeries;
 		this.jdbc = jdbc;
+		this.messageService = messageService;
 		this.medicines = medicines;
 		this.prescriptions = prescriptions;
 		this.labOrders = labOrders;
@@ -266,6 +270,7 @@ public class DevSeed implements CommandLineRunner {
 		seedWardsAndTheatre();
 		seedBilling();
 		seedAmbulance();
+		seedMessages();
 		System.out.println("Dev seed ready. Staff app PIN for every staff number: " + STAFF_PIN);
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
@@ -355,6 +360,24 @@ public class DevSeed implements CommandLineRunner {
 			book(patientByEmail("ibrahim.patient@demo.ilera.ng"), okafor, today, "11:30", "Diabetes and heart review");
 			book(patientByEmail("danjuma.patient@demo.ilera.ng"), ude, today, "11:45", "Chest pain review");
 		}
+	}
+
+	/**
+	 * A short thread between Nurse Funke and Dr Okafor, and a question from Chiamaka, so the
+	 * messages screens have something in them. Added once.
+	 */
+	private void seedMessages() throws Exception {
+		var okafor = doctorRepository.findByEmailHash(encryptService.hash("adaeze.okafor@demo.ilera.ng")).orElseThrow();
+		var funke = staffRepository.findByEmailHashAndActiveTrue(encryptService.hash("funke.ade@demo.ilera.ng")).orElseThrow();
+		Patient chiamaka = patientByEmail(PATIENT_EMAIL);
+		var team = messageService.with(funke.getId(), okafor.getId());
+		if (team.last() != null) {
+			return;
+		}
+		messageService.send(team.id(), funke.getId(), "Kelechi is here with chest tightness. Vitals done, ECG on the way. Can you see him before 11:00?");
+		messageService.send(team.id(), okafor.getId(), "Yes, send him in after the ECG.");
+		var question = messageService.with(chiamaka.getId(), okafor.getId());
+		messageService.send(question.id(), chiamaka.getId(), "Can I take the blood pressure tablet at night instead of the morning?");
 	}
 
 	private void pin(String staffNumber, Role role, java.util.UUID accountId) {

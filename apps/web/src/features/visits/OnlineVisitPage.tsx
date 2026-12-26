@@ -6,6 +6,8 @@ import { useAppointment } from '../booking/queries'
 import { drName } from '../booking/names'
 import { dayParts, hhmm } from '../../lib/time'
 import { useSession } from '../auth/session'
+import { API_MODE } from '../../lib/config'
+import OnlineVisitLive from './live/OnlineVisitLive'
 
 // The waiting room before an online visit. Calls are not wired up yet:
 // the join buttons only show what would happen.
@@ -18,7 +20,7 @@ const Toggle = ({ on, label, onClick, path }: { on: boolean; label: string; onCl
   </button>
 )
 
-const OnlineVisitPage = () => {
+const OnlineVisitDemo = () => {
   const { id } = useParams()
   const me = useSession()!.me
   const visit = useAppointment(id)
@@ -64,5 +66,7 @@ const OnlineVisitPage = () => {
     </Screen>
   )
 }
+
+const OnlineVisitPage = () => (API_MODE === 'live' ? <OnlineVisitLive /> : <OnlineVisitDemo />)
 
 export default OnlineVisitPage

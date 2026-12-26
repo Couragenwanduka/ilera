@@ -6,6 +6,9 @@ import { toggleNight, useNight } from '../lib/night'
 import { type DeskRole, staffSession, useStaff } from '../lib/session'
 import Icon, { type IconName } from './icons'
 import { Avatar } from './ui'
+import IncomingCall from '../features/shared/live/IncomingCall'
+import { isLive } from '../lib/config'
+import { useUnreadMessages } from '../lib/api'
 
 type NavItem = { to: string; label: string; icon: IconName; badge?: string; hot?: boolean }
 const NAV: Record<DeskRole, NavItem[]> = {
@@ -78,6 +81,9 @@ const Shell = () => {
   const night = useNight()
   const navigate = useNavigate()
   const role: DeskRole = staff?.role && staff.role !== 'Crew' ? staff.role : 'Doctor'
+  const unread = useUnreadMessages(isLive && role !== 'Admin').data?.count ?? 0
+  // Live: the messages badge is the real unread count. Other badges are still demo numbers.
+  const badge = (n: NavItem) => (isLive && n.icon === 'messages' ? (unread > 0 ? String(unread) : undefined) : n.badge)
   const look = LOOK[role]
 
   useEffect(() => {
@@ -105,7 +111,7 @@ const Shell = () => {
                 <>
                   <Icon name={n.icon} />{n.label}
                   {isActive ? <span aria-hidden="true" className="ml-auto h-2 w-2 rounded-full bg-kola" />
-                    : n.badge && <span className={`ml-auto rounded-full px-2 text-xs font-semibold ${n.hot ? 'bg-kola text-[#12142B]' : 'bg-white/14 text-white'}`}><span className="sr-only">, </span>{n.badge}</span>}
+                    : badge(n) && <span className={`ml-auto rounded-full px-2 text-xs font-semibold ${n.hot ? 'bg-kola text-[#12142B]' : 'bg-white/14 text-white'}`}><span className="sr-only">, </span>{badge(n)}</span>}
                 </>
               )}
             </NavLink>
@@ -138,6 +144,7 @@ const Shell = () => {
         </div>
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-5 p-5 lg:p-8">
+        <IncomingCall />
         <Outlet />
       </main>
     </div>

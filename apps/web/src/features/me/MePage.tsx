@@ -65,6 +65,14 @@ const MePage = () => {
         <input type="checkbox" role="switch" checked={sms} onChange={() => setSms(!sms)} className="h-6 w-6 accent-indigo" />
       </label>
 
+      <Link to="/messages" className="flex items-center justify-between rounded-3xl bg-white p-4 text-ink no-underline">
+        <span className="flex flex-col">
+          <span className="text-[15px] font-semibold">Messages</span>
+          <span className="text-[13px] text-muted">Write to a doctor you have booked with</span>
+        </span>
+        <span aria-hidden="true" className="text-xl">›</span>
+      </Link>
+
       <Label>Moments from the design</Label>
       <Link to="/moments/after-a-death" className="flex items-center justify-between rounded-3xl bg-white p-4 text-ink no-underline">
         <span className="flex flex-col">

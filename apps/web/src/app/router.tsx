@@ -25,6 +25,8 @@ import NoInternetPage from '../features/offline/NoInternetPage'
 import OnlineGate from '../features/offline/OnlineGate'
 import OnlineVisitPage from '../features/visits/OnlineVisitPage'
 import VisitsPage from '../features/visits/VisitsPage'
+import MessagesPage from '../features/messages/MessagesPage'
+import ThreadPage from '../features/messages/ThreadPage'
 import NotFound from './NotFound'
 
 const signedIn = (path: string, element: ReactNode) => ({ path, element: <RequireAuth><OnlineGate>{element}</OnlineGate></RequireAuth> })
@@ -35,6 +37,8 @@ export const router = createBrowserRouter([
   signedIn('/book', <BookDepartmentPage />),
   signedIn('/book/:departmentId', <BookTimePage />),
   signedIn('/visits', <VisitsPage />),
+  signedIn('/messages', <MessagesPage />),
+  signedIn('/messages/:id', <ThreadPage />),
   signedIn('/visits/:id', <VisitPage />),
   signedIn('/visits/:id/online', <OnlineVisitPage />),
   signedIn('/visits/:id/on-the-way', <OnTheWayPage />),

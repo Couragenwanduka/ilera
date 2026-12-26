@@ -7,6 +7,7 @@
     "dev:staff": "pnpm --filter @ilera/staff dev",
     "dev:site": "pnpm --filter @ilera/site dev",
     "dev:api": "pnpm --filter @ilera/api dev",
+    "dev:calls": "pnpm --filter @ilera/calls dev",
     "build": "pnpm -r --filter !@ilera/api build",
     "build:api": "pnpm --filter @ilera/api build",
     "typecheck": "pnpm -r typecheck",

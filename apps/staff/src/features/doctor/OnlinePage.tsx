@@ -5,6 +5,8 @@ import Icon from '../../components/icons'
 import { Avatar, Note, Panel, Pill, Title } from '../../components/ui'
 import { btn, inputCls } from '../../components/styles'
 import { dayLabel, NOW } from '../../lib/time'
+import { isLive } from '../../lib/config'
+import OnlineLive from './live/OnlineLive'
 
 // Today's online visits. Opens on the list; the call starts only when the doctor lets the patient in.
 // Demo only: no real call is made.
@@ -13,7 +15,7 @@ const VISITS = [
   { id: 'yemi', at: '14:30', name: 'Yemi Ogunleye', ini: 'YO', why: 'Chest pain, new', state: <Pill>Not joined yet</Pill>, note: 'Gets a text 10 minutes before.', ready: false },
 ]
 
-const OnlinePage = () => {
+const OnlinePageDemo = () => {
   const confirm = useConfirm()
   const [inCall, setInCall] = useState(false)
   const [started, setStarted] = useState('')
@@ -115,5 +117,7 @@ const OnlinePage = () => {
     </>
   )
 }
+
+const OnlinePage = () => (isLive ? <OnlineLive /> : <OnlinePageDemo />)
 
 export default OnlinePage

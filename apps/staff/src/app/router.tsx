@@ -5,6 +5,7 @@ import SignInPage from '../features/auth/SignInPage'
 import AdmitPage from '../features/doctor/AdmitPage'
 import BookSurgeryPage from '../features/doctor/BookSurgeryPage'
 import CallPage from '../features/doctor/CallPage'
+import CallLive from '../features/shared/live/CallLive'
 import DeathPage from '../features/doctor/DeathPage'
 import DischargePage from '../features/doctor/DischargePage'
 import EmergencyPage from '../features/doctor/EmergencyPage'
@@ -84,6 +85,7 @@ export const router = createBrowserRouter([
       { path: '/referrals', element: <ReferralsPage /> },
       { path: '/messages', element: <MessagesPage /> },
       { path: '/messages/call', element: <CallPage /> },
+      { path: '/messages/call/:callId', element: <CallLive /> },
       { path: '/emergency', element: <EmergencyPage /> },
       { path: '/emergency/paged', element: <PagedPage /> },
       { path: '/emergency/van', element: <VanLinkPage /> },
@@ -107,6 +109,7 @@ export const router = createBrowserRouter([
       { path: 'handover', element: <NurseHandoverPage /> },
       { path: 'messages', element: <NurseMessagesPage /> },
       { path: 'messages/call', element: <NurseCallPage /> },
+      { path: 'messages/call/:callId', element: <CallLive /> },
       { path: 'emergency', element: <NurseEmergencyPage /> },
       { path: 'emergency/new', element: <NurseNewEmergencyPage /> },
       { path: 'theatre-prep', element: <NurseTheatrePrepPage /> },
@@ -129,6 +132,7 @@ export const router = createBrowserRouter([
       { path: 'expiry', element: <PharmacyExpiryPage /> },
       { path: 'messages', element: <PharmacyMessagesPage /> },
       { path: 'messages/call', element: <PharmacyCallPage /> },
+      { path: 'messages/call/:callId', element: <CallLive /> },
       { path: '*', element: <NotFound /> },
     ],
   },

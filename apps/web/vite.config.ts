@@ -10,6 +10,8 @@ export default defineConfig({
     port: 5180,
     proxy: {
       '/api': { target: process.env.API_TARGET ?? 'http://localhost:8080', changeOrigin: true },
+      // Call signalling (WebSocket) goes to the calls service.
+      '/calls': { target: process.env.CALLS_TARGET ?? 'http://localhost:4443', ws: true },
     },
   },
 })

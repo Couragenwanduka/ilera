@@ -1,0 +1,23 @@
+{
+  "name": "@ilera/calls",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch --experimental-strip-types --no-warnings=ExperimentalWarning src/server.ts",
+    "start": "node --env-file-if-exists=.env --experimental-strip-types --no-warnings=ExperimentalWarning src/server.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint src",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test src/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "oxlint": "^1.99.0",
+    "typescript": "~7.1.2"
+  },
+  "dependencies": {
+    "mediasoup": "^3.40.0",
+    "ws": "^8.23.4"
+  }
+}
