@@ -12,6 +12,9 @@ public interface VitalSignsRepository extends JpaRepository<VitalSigns, UUID> {
 
 	Optional<VitalSigns> findFirstByVisitIdOrderByRecordedAtDesc(UUID visitId);
 
+	/** The latest reading and the one before it. */
+	List<VitalSigns> findFirst2ByVisitIdOrderByRecordedAtDesc(UUID visitId);
+
 	List<VitalSigns> findByVisitIdIn(Collection<UUID> visitIds);
 
 }

@@ -230,6 +230,21 @@ class VisitsIntegrationTest {
 		assertThat(day.get("withYou").get("vitals").get("systolic").asInt()).isEqualTo(134);
 		assertThat(day.get("visitsLeft").asInt()).isZero();
 
+		// NEWS2: the first reading left out breathing, oxygen and alertness, so its score is a minimum.
+		JsonNode first = day.get("withYou").get("vitals").get("news2");
+		assertThat(first.get("complete").asBoolean()).isFalse();
+		assertThat(first.get("missing")).hasSize(3);
+		// A full, worrying reading scores high and shows it was lower before.
+		JsonNode worse = call(post("/api/visits/" + visitId + "/vitals"), nurseToken,
+				java.util.Map.of("systolic", 98, "diastolic", 60, "pulse", 118, "temperature", 38.4, "spo2", 92,
+						"respRate", 26, "onOxygen", true, "consciousness", "ALERT", "send", true),
+				200)
+			.get("vitals");
+		assertThat(worse.get("news2").get("score").asInt()).isEqualTo(12);
+		assertThat(worse.get("news2").get("band").asString()).isEqualTo("HIGH");
+		assertThat(worse.get("previousScore").asInt()).isZero();
+		call(post("/api/visits/" + visitId + "/vitals"), nurseToken, java.util.Map.of("consciousness", "SLEEPY", "send", true), 400);
+
 		call(post("/api/visits/" + visitId + "/finish"), doctorToken, null, 200);
 		assertThat(appointments.findById(a.getId()).orElseThrow().getStatus()).isEqualTo(AppointmentStatus.COMPLETED);
 

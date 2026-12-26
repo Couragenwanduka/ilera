@@ -2,9 +2,18 @@ import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn, inputCls } from '../../../components/styles'
 import { Avatar, Note, PageHead, Panel, Pill } from '../../../components/ui'
-import { initials, lagosTime, minutesSince, patientLine, useQueue, useRecordVitals, useVisit, type NewReading, type Reading, type VisitDetail } from '../../../lib/api'
+import { initials, lagosTime, minutesSince, patientLine, useQueue, useRecordVitals, useVisit, type Consciousness, type NewReading, type Reading, type VisitDetail } from '../../../lib/api'
+import { News2Card, News2Pill, News2SentNote } from '../../shared/live/News2'
 import { FIELDS, num, type VitalKey } from '../vitalFields'
 import { StatusPill } from './status'
+
+const ALERTNESS: [Consciousness, string][] = [
+  ['ALERT', 'Alert'],
+  ['NEW_CONFUSION', 'New confusion'],
+  ['VOICE', 'Responds to voice'],
+  ['PAIN', 'Responds to pain'],
+  ['UNRESPONSIVE', 'Unresponsive'],
+]
 
 const blank = (): Record<VitalKey, string> => ({ bp: '', pulse: '', temp: '', ox: '', breath: '', weight: '' })
 
@@ -22,8 +31,8 @@ const fromReading = (r: Reading | null): Record<VitalKey, string> => {
 }
 
 /** Turns the typed values into a reading, or says which one is not a number. */
-const toReading = (v: Record<VitalKey, string>, note: string, send: boolean): NewReading | string => {
-  const r: NewReading = { send, note: note.trim() || undefined }
+const toReading = (v: Record<VitalKey, string>, extra: Pick<NewReading, 'onOxygen' | 'consciousness'>, note: string, send: boolean): NewReading | string => {
+  const r: NewReading = { send, note: note.trim() || undefined, ...extra }
   if (v.bp.trim()) {
     const m = v.bp.trim().match(/^(\d{2,3})\s*\/\s*(\d{2,3})$/)
     if (!m) return 'Write blood pressure as two numbers, like 122/78.'
@@ -53,13 +62,15 @@ const VitalsForm = ({ visit }: { visit: VisitDetail }) => {
   const [vals, setVals] = useState(() => fromReading(visit.vitals))
   const [shown, setShown] = useState<Record<string, boolean>>(() => Object.fromEntries(FIELDS.map((f) => [f.key, true])))
   const [note, setNote] = useState(visit.vitals?.note ?? '')
+  const [onOxygen, setOnOxygen] = useState<boolean | undefined>(visit.vitals?.onOxygen ?? undefined)
+  const [alertness, setAlertness] = useState<Consciousness | undefined>(visit.vitals?.consciousness ?? undefined)
   const [problem, setProblem] = useState<string | null>(null)
   const [result, setResult] = useState<'saved' | 'sent' | null>(visit.vitals?.sent ? 'sent' : null)
   const p = visit.patient
   const doctor = visit.doctorName ?? 'the doctor'
 
   const save = async (send: boolean) => {
-    const reading = toReading(vals, note, send)
+    const reading = toReading(vals, { onOxygen, consciousness: alertness }, note, send)
     if (typeof reading === 'string') { setProblem(reading); return }
     if (send && !(await confirm({ title: `Send these readings to ${doctor}?`, body: 'They see them straight away.', yes: 'Send' }))) return
     setProblem(null)
@@ -96,6 +107,23 @@ const VitalsForm = ({ visit }: { visit: VisitDetail }) => {
           )
         })}
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <fieldset className="flex flex-col gap-1.5 rounded-2xl bg-desk p-3.5">
+          <legend className="float-left mb-1 text-[13px] font-semibold">Breathing air or oxygen?</legend>
+          <span className="flex gap-2">
+            {([[false, 'Air'], [true, 'On oxygen']] as const).map(([v, label]) => (
+              <button key={label} type="button" aria-pressed={onOxygen === v} onClick={() => { setOnOxygen(v); setResult(null) }}
+                className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold ${onOxygen === v ? 'bg-teal text-white' : 'bg-white'}`}>{label}</button>
+            ))}
+          </span>
+        </fieldset>
+        <label className="flex flex-col gap-1.5 rounded-2xl bg-desk p-3.5 text-[13px] font-semibold">Alertness
+          <select className={inputCls} value={alertness ?? ''} onChange={(e) => { setAlertness((e.target.value || undefined) as Consciousness | undefined); setResult(null) }}>
+            <option value="">Choose</option>
+            {ALERTNESS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          </select>
+        </label>
+      </div>
       <label className="flex flex-col gap-1.5 text-sm font-semibold">Note for the doctor <span className="sub font-normal">short, what you saw</span>
         <textarea rows={3} className={inputCls} value={note} onChange={(e) => { setNote(e.target.value); setResult(null) }} />
       </label>
@@ -106,6 +134,8 @@ const VitalsForm = ({ visit }: { visit: VisitDetail }) => {
           {record.isPending ? 'Saving…' : result === 'sent' ? `✓ Sent · ${doctor} can see it` : `Send to ${doctor}`}
         </button>
       </div>
+      {visit.vitals && <News2Card reading={visit.vitals} />}
+      {result === 'sent' && visit.vitals && <News2SentNote news2={visit.vitals.news2} doctor={doctor} />}
       {visit.vitals && <p className="sub text-[13px]">Last reading {lagosTime(visit.vitals.recordedAt)}{visit.vitals.recordedBy ? ` by ${visit.vitals.recordedBy}` : ''}{visit.vitals.sent ? '' : ' · draft'}</p>}
     </Panel>
   )
@@ -134,7 +164,7 @@ const VitalsLive = () => {
               <li key={q.visitId}>
                 <button type="button" onClick={() => setPicked(q.visitId)} aria-current={q.visitId === selected}
                   className={`panel flex w-full flex-col gap-1 p-3.5 text-left ${q.visitId === selected ? 'ring-2 ring-teal' : ''}`}>
-                  <span className="flex items-center justify-between gap-2"><span className="font-semibold">{q.patient.name}</span>
+                  <span className="flex items-center justify-between gap-2"><span className="flex flex-wrap items-center gap-1.5 font-semibold">{q.patient.name}<News2Pill news2={q.news2} /></span>
                     {q.hasVitals && q.status !== 'WAITING' ? <Pill tone="safe">Vitals done</Pill> : <StatusPill status={q.status} priority={q.priority} arrivedAt={q.arrivedAt} />}</span>
                   <span className="sub text-[13px]"><span className="font-mono">{lagosTime(q.arrivedAt)}</span> · {q.appointmentTime ? `For ${q.doctorName} at ${q.appointmentTime}` : `Walk-in${q.reason ? ` · ${q.reason}` : ''}`} · {minutesSince(q.arrivedAt)} min</span>
                 </button>

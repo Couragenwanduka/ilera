@@ -165,16 +165,15 @@ public class VisitService {
 	public List<QueueItem> queue() {
 		List<Visit> open = visits.findByArrivedAtBetweenAndStatusIn(startOfToday(), startOfToday().plusDays(1), OPEN);
 		open.sort(Comparator.comparing((Visit v) -> -v.getPriority().ordinal()).thenComparing(Visit::getArrivedAt));
-		Set<UUID> withVitals = vitals.findByVisitIdIn(open.stream().map(Visit::getId).toList())
-			.stream()
-			.map(VitalSigns::getVisitId)
-			.collect(Collectors.toSet());
+		Map<UUID, VitalSigns> latest = latestByVisit(open.stream().map(Visit::getId).toList());
 		Map<UUID, List<String>> allergyNames = allergyNames(patientIds(List.of(), open));
-		return open.stream()
-			.map(v -> new QueueItem(v.getId(), summary(v.getPatient(), allergyNames), doctorName(v.getDoctor()),
-					appointmentTime(v), v.getReason(), v.getPriority().name(), v.getStatus().name(), v.getArrivedAt(),
-					withVitals.contains(v.getId())))
-			.toList();
+		return open.stream().map(v -> {
+			PatientSummary p = summary(v.getPatient(), allergyNames);
+			VitalSigns last = latest.get(v.getId());
+			return new QueueItem(v.getId(), p, doctorName(v.getDoctor()), appointmentTime(v), v.getReason(),
+					v.getPriority().name(), v.getStatus().name(), v.getArrivedAt(), last != null,
+					last == null ? null : News2.score(last, p.age()));
+		}).toList();
 	}
 
 	@Transactional(readOnly = true)
@@ -201,6 +200,8 @@ public class VisitService {
 		s.setTemperature(r.temperature());
 		s.setSpo2(r.spo2());
 		s.setRespRate(r.respRate());
+		s.setOnOxygen(r.onOxygen());
+		s.setConsciousness(r.consciousness());
 		s.setWeightKg(r.weightKg());
 		s.setNote(r.note() == null || r.note().isBlank() ? null : r.note().trim());
 		s.setSent(r.send());
@@ -229,6 +230,7 @@ public class VisitService {
 			.filter(v -> v.getAppointment() != null)
 			.collect(Collectors.toMap(v -> v.getAppointment().getId(), Function.identity()));
 		Map<UUID, List<String>> allergyNames = allergyNames(patientIds(mine, todays));
+		Map<UUID, VitalSigns> latest = latestByVisit(todays.stream().map(Visit::getId).toList());
 
 		Visit withYou = todays.stream()
 			.filter(v -> v.getStatus() == Visit.Status.WITH_DOCTOR && v.getDoctor() != null
@@ -242,17 +244,17 @@ public class VisitService {
 			if (v != null && (v == withYou || !OPEN.contains(v.getStatus()))) {
 				continue;
 			}
-			upNext.add(row(a, v, allergyNames));
+			upNext.add(row(a, v, allergyNames, latest));
 		}
 		// Walk-ins nobody has taken yet, "See first" ones before the bookings.
 		todays.stream()
 			.filter(v -> v.getKind() == Visit.Kind.WALK_IN && v.getDoctor() == null && OPEN.contains(v.getStatus()))
 			.forEach(v -> {
 				if (v.getPriority() == Visit.Priority.FIRST) {
-					upNext.add(0, row(null, v, allergyNames));
+					upNext.add(0, row(null, v, allergyNames, latest));
 				}
 				else {
-					upNext.add(row(null, v, allergyNames));
+					upNext.add(row(null, v, allergyNames, latest));
 				}
 			});
 		return new DoctorDay(doctorName(me), withYou == null ? null : detail(withYou), upNext, upNext.size());
@@ -309,27 +311,50 @@ public class VisitService {
 	}
 
 	private VisitDetail detail(Visit v) {
-		Reading reading = vitals.findFirstByVisitIdOrderByRecordedAtDesc(v.getId()).map(this::reading).orElse(null);
 		Map<UUID, List<String>> allergyNames = allergyNames(Set.of(v.getPatient().getId()));
-		return new VisitDetail(v.getId(), summary(v.getPatient(), allergyNames), doctorName(v.getDoctor()),
+		PatientSummary p = summary(v.getPatient(), allergyNames);
+		List<VitalSigns> lastTwo = vitals.findFirst2ByVisitIdOrderByRecordedAtDesc(v.getId());
+		Reading reading = lastTwo.isEmpty() ? null
+				: reading(lastTwo.get(0), lastTwo.size() > 1 ? lastTwo.get(1) : null, p.age());
+		return new VisitDetail(v.getId(), p, doctorName(v.getDoctor()),
 				appointmentTime(v), v.getReason(), v.getKind().name(), v.getPriority().name(), v.getStatus().name(),
 				v.getArrivedAt(), v.getSeenAt(), reading);
 	}
 
-	private Reading reading(VitalSigns s) {
+	private Reading reading(VitalSigns s, VitalSigns before, Integer age) {
+		News2.Result news2 = News2.score(s, age);
+		Integer previous = before == null ? null : News2.score(before, age).score();
 		return new Reading(s.getSystolic(), s.getDiastolic(), s.getPulse(), s.getTemperature(), s.getSpo2(),
-				s.getRespRate(), s.getWeightKg(), s.getNote(), s.isSent(), s.getRecordedAt(), staffNames.of(s.getRecordedBy()));
+				s.getRespRate(), s.getOnOxygen(), s.getConsciousness(), s.getWeightKg(), s.getNote(), s.isSent(),
+				s.getRecordedAt(), staffNames.of(s.getRecordedBy()), news2, previous);
+	}
+
+	/** The latest reading of each visit. */
+	private Map<UUID, VitalSigns> latestByVisit(List<UUID> visitIds) {
+		if (visitIds.isEmpty()) {
+			return Map.of();
+		}
+		return vitals.findByVisitIdIn(visitIds)
+			.stream()
+			.collect(Collectors.toMap(VitalSigns::getVisitId, Function.identity(),
+					(a, b) -> a.getRecordedAt().isAfter(b.getRecordedAt()) ? a : b));
 	}
 
 	private DeskRow row(Appointment a, Visit v, Map<UUID, List<String>> allergyNames) {
+		return row(a, v, allergyNames, Map.of());
+	}
+
+	private DeskRow row(Appointment a, Visit v, Map<UUID, List<String>> allergyNames, Map<UUID, VitalSigns> latest) {
 		Patient p = v != null ? v.getPatient() : a.getPatient();
 		Doctor d = v != null && v.getDoctor() != null ? v.getDoctor() : a != null ? a.getDoctor() : null;
+		PatientSummary summary = summary(p, allergyNames);
+		VitalSigns last = v == null ? null : latest.get(v.getId());
 		return new DeskRow(a == null ? null : a.getId(), v == null ? null : v.getId(),
-				a == null ? null : a.getAppointmentTime().format(HH_MM), summary(p, allergyNames), doctorName(d),
+				a == null ? null : a.getAppointmentTime().format(HH_MM), summary, doctorName(d),
 				v == null ? Visit.Kind.BOOKED.name() : v.getKind().name(),
 				v == null ? Visit.Priority.ROUTINE.name() : v.getPriority().name(),
 				v == null ? "NOT_ARRIVED" : v.getStatus().name(), v == null ? null : v.getArrivedAt(),
-				v != null ? v.getReason() : a.getReason());
+				v != null ? v.getReason() : a.getReason(), last == null ? null : News2.score(last, summary.age()));
 	}
 
 	private static PatientSummary summary(Patient p, Map<UUID, List<String>> allergyNames) {

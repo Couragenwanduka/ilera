@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -45,6 +47,14 @@ public class VitalSigns {
 
 	private Integer respRate;
 
+	/** Breathing supplemental oxygen while the reading was taken. Null: not asked. */
+	private Boolean onOxygen;
+
+	/** ACVPU. Null: not asked. */
+	@Enumerated(EnumType.STRING)
+	@Column(length = 20)
+	private Consciousness consciousness;
+
 	@Column(name = "weight_kg", precision = 5, scale = 1)
 	private BigDecimal weightKg;
 
@@ -61,5 +71,12 @@ public class VitalSigns {
 
 	@Column(nullable = false, updatable = false)
 	private OffsetDateTime recordedAt;
+
+	/** ACVPU: alert, new confusion, responds to voice, responds to pain, unresponsive. */
+	public enum Consciousness {
+
+		ALERT, NEW_CONFUSION, VOICE, PAIN, UNRESPONSIVE
+
+	}
 
 }

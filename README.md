@@ -141,6 +141,16 @@ the count when it is marked ready, and every change is kept in `stock_movement`.
 A doctor cannot prescribe a medicine that matches one of the patient's recorded
 allergies (by name, or by its group, such as penicillin).
 
+Early-warning score (Phase 2): each set of vitals gets a NEWS2 score, worked
+out by the API from breathing, oxygen level, oxygen or air, blood pressure,
+pulse, alertness and temperature. The nurse's form asks for oxygen or air and
+alertness; the score shows under the reading, as a tag in the nurse's queue and
+on the doctor's list, with whether it went up. A missing reading makes the
+score a minimum ("≥ 3"); children under 16 are not scored. It is a prompt: it
+changes no priority and decides nothing. The thresholds follow the published
+NEWS2 chart and are in `visits/News2.java`; a clinical lead must check them
+and the response lines before real use.
+
 Lab results carry the range and flag the lab reports; the app does not hold
 its own reference ranges. A patient sees a result only after the doctor who
 ordered it signs it off with a message in plain words.
@@ -227,6 +237,14 @@ pnpm --filter @ilera/calls test   # call passes
   closures or staff rotas yet.
 - There is no lab bench screen yet, and the patient app does not show
   results yet (the API has `GET /api/patients/{id}/results`).
+- NEWS2 uses oxygen scale 1 only: there is no way yet to mark a patient for
+  scale 2 (lower oxygen target), so those patients score too high. It is not
+  validated in pregnancy, and pregnancy is not recorded. Scores show only for
+  clinic visits; ward observations and the ambulance crew's readings are not
+  scored yet. Nothing alerts the doctor by itself: the nurse is told to tell
+  them. The vitals fields' quick hints ("Normal", "A bit fast") are older,
+  looser checks and can disagree with the score (BP 98 shows "Normal" but
+  scores 2).
 - Behind nginx the audit log records nginx's address, not the computer's.
   Setting `server.forward-headers-strategy=native` fixes that once the proxy
   is trusted.

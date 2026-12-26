@@ -19,6 +19,20 @@ export type PatientSummary = {
   allergies: string[]
 }
 
+export type Consciousness = 'ALERT' | 'NEW_CONFUSION' | 'VOICE' | 'PAIN' | 'UNRESPONSIVE'
+export type News2Band = 'LOW' | 'LOW_MEDIUM' | 'MEDIUM' | 'HIGH'
+/** The NEWS2 early-warning score, worked out by the API. score is null when it does not apply (see notFor). */
+export type News2 = {
+  score: number | null
+  band: News2Band | null
+  complete: boolean
+  missing: string[]
+  red: string[]
+  response: string | null
+  notFor: string | null
+  rule: string
+}
+
 export type Reading = {
   systolic: number | null
   diastolic: number | null
@@ -26,11 +40,15 @@ export type Reading = {
   temperature: number | null
   spo2: number | null
   respRate: number | null
+  onOxygen: boolean | null
+  consciousness: Consciousness | null
   weightKg: number | null
   note: string | null
   sent: boolean
   recordedAt: string
   recordedBy: string | null
+  news2: News2
+  previousScore: number | null
 }
 
 export type DeskRow = {
@@ -44,6 +62,7 @@ export type DeskRow = {
   status: VisitStatus
   arrivedAt: string | null
   reason: string | null
+  news2: News2 | null
 }
 
 export type QueueItem = {
@@ -56,6 +75,7 @@ export type QueueItem = {
   status: VisitStatus
   arrivedAt: string
   hasVitals: boolean
+  news2: News2 | null
 }
 
 export type VisitDetail = {
@@ -76,7 +96,8 @@ export type DoctorDay = { doctorName: string; withYou: VisitDetail | null; upNex
 
 export type NewReading = {
   systolic?: number; diastolic?: number; pulse?: number; temperature?: number
-  spo2?: number; respRate?: number; weightKg?: number; note?: string; send: boolean
+  spo2?: number; respRate?: number; onOxygen?: boolean; consciousness?: Consciousness
+  weightKg?: number; note?: string; send: boolean
 }
 
 export type WalkIn = { name: string; phone?: string; reason?: string; priority: Priority }

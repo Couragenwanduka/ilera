@@ -8,6 +8,7 @@ import { useNight } from '../../../lib/night'
 import { dayLabel } from '../../../lib/time'
 import { useStaff } from '../../../lib/session'
 import { AllergyPills, StatusPill } from '../../nurse/live/status'
+import { News2Card, News2Pill } from '../../shared/live/News2'
 
 type Tile = { label: string; value: string; unit?: string; note: string; warn: boolean }
 
@@ -74,6 +75,7 @@ const TodayLive = () => {
                         </div>
                       ))}
                     </dl>
+                    <News2Card reading={now.vitals} />
                     {now.vitals.note && <p className="rounded-xl bg-desk px-3.5 py-2.5 text-[15px]">“{now.vitals.note}”</p>}
                     <p className="sub text-[13px]">Vitals{now.vitals.recordedBy ? ` by ${now.vitals.recordedBy}` : ''} at {lagosTime(now.vitals.recordedAt)}{now.vitals.sent ? '' : ' · draft, not sent yet'}</p>
                   </>
@@ -106,6 +108,7 @@ const TodayLive = () => {
                       <span className="w-16 font-mono text-sm whitespace-nowrap">{u.time ?? 'Walk-in'}</span>
                       <span className="flex flex-1 flex-col"><span className="text-[15px] font-semibold">{u.patient.name}</span>{u.reason && <span className="sub text-[13px]">{u.reason}</span>}</span>
                       <AllergyPills allergies={u.patient.allergies} />
+                      <News2Pill news2={u.news2} />
                       <StatusPill status={u.status} priority={u.priority} arrivedAt={u.arrivedAt} />
                       {u.visitId && (
                         <button type="button" className="text-sm font-semibold text-indigo disabled:opacity-40" disabled={!!now || start.isPending}

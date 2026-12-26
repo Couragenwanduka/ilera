@@ -23,18 +23,25 @@ public final class VisitViews {
 			List<String> allergies) {
 	}
 
+	/**
+	 * One set of readings. news2 is the early-warning score worked out from it; previousScore is the
+	 * score of the reading before it on the same visit, so screens can show whether it is rising.
+	 */
 	public record Reading(Integer systolic, Integer diastolic, Integer pulse, BigDecimal temperature, Integer spo2,
-			Integer respRate, BigDecimal weightKg, String note, boolean sent, OffsetDateTime recordedAt,
-			String recordedBy) {
+			Integer respRate, Boolean onOxygen, VitalSigns.Consciousness consciousness, BigDecimal weightKg,
+			String note, boolean sent, OffsetDateTime recordedAt, String recordedBy, News2.Result news2,
+			Integer previousScore) {
 	}
 
 	/** A line on the front desk list: a booking (maybe not here yet) or a walk-in. */
 	public record DeskRow(UUID appointmentId, UUID visitId, String time, PatientSummary patient, String doctorName,
-			String kind, String priority, String status, OffsetDateTime arrivedAt, String reason) {
+			String kind, String priority, String status, OffsetDateTime arrivedAt, String reason,
+			News2.Result news2) {
 	}
 
 	public record QueueItem(UUID visitId, PatientSummary patient, String doctorName, String appointmentTime,
-			String reason, String priority, String status, OffsetDateTime arrivedAt, boolean hasVitals) {
+			String reason, String priority, String status, OffsetDateTime arrivedAt, boolean hasVitals,
+			News2.Result news2) {
 	}
 
 	public record VisitDetail(UUID id, PatientSummary patient, String doctorName, String appointmentTime,
@@ -55,8 +62,8 @@ public final class VisitViews {
 	/** Ranges match the database checks: anything outside is a typo, not a reading. */
 	public record NewReading(@Min(40) @Max(300) Integer systolic, @Min(20) @Max(200) Integer diastolic,
 			@Min(20) @Max(250) Integer pulse, @DecimalMin("30") @DecimalMax("45") BigDecimal temperature,
-			@Min(50) @Max(100) Integer spo2, @Min(4) @Max(80) Integer respRate,
-			@DecimalMin("0.5") @DecimalMax("400") BigDecimal weightKg, @Size(max = 2000) String note,
+			@Min(50) @Max(100) Integer spo2, @Min(4) @Max(80) Integer respRate, Boolean onOxygen,
+			VitalSigns.Consciousness consciousness, @DecimalMin("0.5") @DecimalMax("400") BigDecimal weightKg, @Size(max = 2000) String note,
 			boolean send) {
 	}
 
