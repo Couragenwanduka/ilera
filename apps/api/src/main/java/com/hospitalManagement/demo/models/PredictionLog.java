@@ -149,7 +149,7 @@ public class PredictionLog {
 			out.put("status", l.status());
 			n += insert(ModelCards.STOCK, "MEDICINE", l.medicineId(), today().plusDays(7), l.perDay() * 7, in, out);
 		}
-		return n + shadowMissed();
+		return n + shadowMissed() + shadowDeterioration();
 	}
 
 	/**
@@ -208,6 +208,61 @@ public class PredictionLog {
 		for (int i = 0; i < ids.size(); i++) {
 			n += insert(ModelCards.MISSED_ML.model(), s.version(), "SHADOW", "APPOINTMENT", ids.get(i),
 					days.get(i), s.scores().get(i), rows.get(i), Map.of("data", s.data()));
+		}
+		return n;
+	}
+
+	/**
+	 * Asks the trained deterioration model about readings from the last day that it has not seen,
+	 * only for patients who said yes to model training, and logs its answers as SHADOW. It never
+	 * slows the nurse down: this runs here, not when the reading is saved.
+	 */
+	int shadowDeterioration() {
+		if (!ml.enabled()) {
+			return 0;
+		}
+		LocalDate today = today();
+		List<UUID> ids = new ArrayList<>();
+		List<Map<String, Object>> rows = new ArrayList<>();
+		jdbc.query("""
+				SELECT v.id, v.resp_rate, v.spo2, v.on_oxygen, v.systolic, v.diastolic, v.pulse, v.temperature,
+				       v.consciousness, p.date_of_birth, p.gender
+				FROM vital_signs v
+				JOIN patients p ON p.id = v.patient_id
+				JOIN LATERAL (SELECT granted FROM patient_consent c
+				              WHERE c.patient_id = p.id AND c.kind = 'MODEL_TRAINING'
+				              ORDER BY recorded_at DESC LIMIT 1) consent ON consent.granted
+				WHERE v.sent AND v.recorded_at >= ?
+				  AND NOT EXISTS (SELECT 1 FROM prediction x WHERE x.model = 'deterioration-ml' AND x.subject_id = v.id)
+				ORDER BY v.recorded_at
+				LIMIT 500
+				""", rs -> {
+			LocalDate born = rs.getObject("date_of_birth", LocalDate.class);
+			Map<String, Object> f = new LinkedHashMap<>();
+			f.put("resp_rate", rs.getObject("resp_rate"));
+			f.put("spo2", rs.getObject("spo2"));
+			f.put("on_oxygen", rs.getObject("on_oxygen"));
+			f.put("systolic", rs.getObject("systolic"));
+			f.put("diastolic", rs.getObject("diastolic"));
+			f.put("pulse", rs.getObject("pulse"));
+			f.put("temperature", rs.getObject("temperature"));
+			f.put("consciousness", rs.getString("consciousness"));
+			f.put("age_band", DeidentifiedCopy.band(born == null ? null : java.time.Period.between(born, today).getYears()));
+			f.put("gender", rs.getString("gender"));
+			ids.add(UUID.fromString(rs.getString("id")));
+			rows.add(f);
+		}, OffsetDateTime.now(clock).minusDays(1));
+		if (rows.isEmpty()) {
+			return 0;
+		}
+		MlClient.Scores s = ml.deterioration(rows);
+		if (s == null) {
+			return 0;
+		}
+		int n = 0;
+		for (int i = 0; i < ids.size(); i++) {
+			n += insert(ModelCards.DETERIORATION_ML.model(), s.version(), "SHADOW", "VITALS", ids.get(i), null,
+					s.scores().get(i), rows.get(i), Map.of("data", s.data()));
 		}
 		return n;
 	}
@@ -275,12 +330,14 @@ public class PredictionLog {
 		n += jdbc.update("""
 				UPDATE prediction p
 				SET outcome = CASE WHEN EXISTS (
-				        SELECT 1 FROM admission a JOIN vital_signs v ON v.id = p.subject_id
+				        SELECT 1 FROM admission a
 				        WHERE a.patient_id = v.patient_id AND a.status <> 'CANCELLED'
-				          AND a.requested_at >= p.made_at AND a.requested_at < p.made_at + interval '2 days')
+				          AND a.requested_at >= v.recorded_at AND a.requested_at < v.recorded_at + interval '2 days')
 				    THEN 1 ELSE 0 END,
 				    outcome_note = 'after 2 days', outcome_at = ?
-				WHERE p.model = 'news2' AND p.outcome_at IS NULL AND p.made_at <= ?
+				FROM vital_signs v
+				WHERE p.model IN ('news2', 'deterioration-ml') AND p.outcome_at IS NULL AND v.id = p.subject_id
+				  AND v.recorded_at <= ?
 				""", now, now.minusDays(2));
 		return n;
 	}

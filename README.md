@@ -211,6 +211,23 @@ and answers it quietly next to the counting rule.
   `ML_URL` in the API's. Leave them empty and nothing is asked.
 - `make ml-test` runs the Python tests. Run `uv sync` in `apps/ml` once first.
 - MLflow's own pages: `cd apps/ml && uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+- Deterioration model (`make ml-worse`): from one set of vitals, the age band
+  and gender, the chance of being admitted to a ward within 2 days, the same
+  outcome NEWS2 is measured against. Gradient boosting, so missing vitals
+  are fine. It reads `research.vitals` and needs at least 500 readings and
+  30 admissions. The API asks it within the hour after each reading of a
+  patient who said yes to model training (never while the nurse is saving),
+  logs the answer as SHADOW, and the Models page compares it with NEWS2 on
+  the same readings. It never replaces NEWS2 and staff never see it.
+- Synthea, to test the setup: download `synthea-with-dependencies.jar` from
+  github.com/synthetichealth/synthea/releases into `apps/ml/.synthea/`
+  (not committed; check its sha256 against the release page), run
+  `make ml-synthea`, then `make ml-worse SOURCE=synthea`. Only ids, birth
+  dates, gender, vital signs and visit types are read. Synthea's patients
+  are American and made up, and they are admitted for reasons unrelated to
+  their vitals, so the result only proves the pipeline works. On 1,500
+  patients only 0.3% of readings were followed by admission, and just 2 in
+  the test set, so its scores mean nothing; the Models page says so.
 
 Lab results carry the range and flag the lab reports; the app does not hold
 its own reference ranges. A patient sees a result only after the doctor who
@@ -319,9 +336,11 @@ pnpm --filter @ilera/calls test   # call passes
 - De-identified copy: no check yet for rare details that could still point to
   one person (small groups), no separate database login for training, and no
   automatic rebuild; an admin rebuilds it from the Models page.
-- Model service: only the missed-booking model so far. Synthea was left out:
-  its synthetic records have no missed bookings, so it suits a later
-  deterioration model better. No model can go live: that needs a person's
+- Model service: two models, missed bookings and deterioration. Neither is
+  trained on real patients yet (the local copy is far too small). Synthea is
+  used only for the deterioration model; it has no missed bookings. Synthea
+  has no consciousness or oxygen readings, so that model learns nothing about
+  them until it is trained on the de-identified copy. No model can go live: that needs a person's
   decision and a code change, on purpose. The service is not in Docker yet,
   reloads its model only on start or `POST /reload`, and the live features
   count past bookings up to today while training counts those before the

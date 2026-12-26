@@ -45,6 +45,16 @@ public final class ModelCards {
 			"Staff never see it. It goes live only after a person decides so and the code changes; nothing here "
 					+ "makes it live. A model trained on made-up data says nothing about real patients.");
 
-	public static final List<Card> ALL = List.of(NEWS2, MISSED, MISSED_ML, BEDS, STOCK);
+	/** The trained deterioration model, every version together. Asked quietly about new readings. */
+	public static final Card DETERIORATION_ML = new Card("deterioration-ml", "*", "Getting worse, trained model",
+			"Trained model (gradient boosting)", "SHADOW",
+			"From one set of vitals, the age band and gender: the chance of being admitted to a ward within 2 days. "
+					+ "Asked within the hour after a reading, only for patients who said yes to model training.",
+			"The same as the NEWS2 score, on the same readings, so the two can be compared.",
+			"Staff never see it and it never replaces NEWS2. Admission is a rough stand-in for getting worse. "
+					+ "Synthea's made-up patients are admitted for reasons unrelated to their vitals, so a model "
+					+ "trained on them only tests the setup. Needs clinical review before anything else.");
+
+	public static final List<Card> ALL = List.of(NEWS2, DETERIORATION_ML, MISSED, MISSED_ML, BEDS, STOCK);
 
 }

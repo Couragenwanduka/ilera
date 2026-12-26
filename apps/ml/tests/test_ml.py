@@ -59,7 +59,7 @@ def test_training_beats_nothing_and_registers_a_shadow_model(tmp_path, monkeypat
     assert 0 < out["scores"][0] < 1
     bad = dict(row, weekday=9)
     assert client.post("/predict/missed", json={"rows": [bad]}, headers={"X-Ml-Secret": "test-secret-0123456789"}).status_code == 422
-    assert client.get("/health").json() == {"ok": True, "model": True}
+    assert client.get("/health").json()["model"] is True
 
 
 def test_too_little_data_is_refused():

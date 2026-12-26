@@ -11,12 +11,14 @@ import hmac
 import os
 import threading
 from contextlib import asynccontextmanager
+from typing import Literal
 
 import mlflow
 from fastapi import Depends, FastAPI, Header, HTTPException
 from mlflow.tracking import MlflowClient
 from pydantic import BaseModel, Field
 
+from . import deterioration
 from .features import FEATURE_VERSION, frame
 from .train import MODEL_NAME
 
@@ -38,10 +40,28 @@ class MissedRequest(BaseModel):
     rows: list[Booking] = Field(max_length=MAX_ROWS)
 
 
-class Loaded:
-    """The current shadow model, swapped in whole on reload."""
+class Reading(BaseModel):
+    resp_rate: int | None = Field(default=None, ge=0, le=80)
+    spo2: int | None = Field(default=None, ge=0, le=100)
+    on_oxygen: bool | None = None
+    systolic: int | None = Field(default=None, ge=0, le=300)
+    diastolic: int | None = Field(default=None, ge=0, le=200)
+    pulse: int | None = Field(default=None, ge=0, le=250)
+    temperature: float | None = Field(default=None, ge=25, le=45)
+    consciousness: Literal["ALERT", "NEW_CONFUSION", "VOICE", "PAIN", "UNRESPONSIVE"] | None = None
+    age_band: str | None = Field(default=None, max_length=8)
+    gender: str | None = Field(default=None, max_length=10)
 
-    def __init__(self) -> None:
+
+class DeteriorationRequest(BaseModel):
+    rows: list[Reading] = Field(max_length=MAX_ROWS)
+
+
+class Loaded:
+    """One model's current shadow version, swapped in whole on reload."""
+
+    def __init__(self, name: str, features: str, metrics: dict[str, str]) -> None:
+        self.name, self.features, self.metrics = name, features, metrics
         self.lock = threading.Lock()
         self.model = None
         self.info: dict | None = None
@@ -50,16 +70,15 @@ class Loaded:
     def load(self) -> None:
         try:
             mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
-            mv = MlflowClient().get_model_version_by_alias(MODEL_NAME, "shadow")
-            model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@shadow")
+            mv = MlflowClient().get_model_version_by_alias(self.name, "shadow")
+            model = mlflow.sklearn.load_model(f"models:/{self.name}@shadow")
             info = {
-                "model": MODEL_NAME,
+                "model": self.name,
                 "version": str(mv.version),
                 "mode": "SHADOW",
                 "data": mv.tags.get("data", "unknown"),
-                "brier": _float(mv.tags.get("brier")),
-                "ruleBrier": _float(mv.tags.get("rule_brier")),
-                "features": FEATURE_VERSION,
+                "features": self.features,
+                **{key: _float(mv.tags.get(tag)) for key, tag in self.metrics.items()},
             }
             with self.lock:
                 self.model, self.info, self.error = model, info, None
@@ -67,17 +86,31 @@ class Loaded:
             with self.lock:
                 self.model, self.info, self.error = None, None, f"No shadow model loaded: {type(e).__name__}"
 
+    def current(self):
+        with self.lock:
+            if self.model is None or self.info is None:
+                raise HTTPException(503, self.error or "No shadow model loaded.")
+            return self.model, self.info
+
 
 def _float(v: str | None) -> float | None:
     return float(v) if v else None
 
 
-loaded = Loaded()
+missed = Loaded(MODEL_NAME, FEATURE_VERSION, {"brier": "brier", "ruleBrier": "rule_brier"})
+worse = Loaded(deterioration.MODEL_NAME, deterioration.FEATURE_VERSION, {"auc": "auc", "brier": "brier", "news2Auc": "news2_auc", "testAdmitted": "test_admitted"})
+# Kept for older callers and tests.
+loaded = missed
+
+
+def load_all() -> None:
+    missed.load()
+    worse.load()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    loaded.load()
+    load_all()
     yield
 
 
@@ -92,29 +125,39 @@ def check_secret(x_ml_secret: str | None = Header(default=None)) -> None:
         raise HTTPException(401, "Wrong or missing X-Ml-Secret.")
 
 
+def _status() -> dict:
+    return {"missed": missed.info, "deterioration": worse.info, "error": missed.error or worse.error}
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "model": loaded.info is not None}
+    return {"ok": True, "model": missed.info is not None, "deterioration": worse.info is not None}
 
 
 @app.get("/models", dependencies=[Depends(check_secret)])
 def models() -> dict:
-    return {"missed": loaded.info, "error": loaded.error}
+    return _status()
 
 
 @app.post("/reload", dependencies=[Depends(check_secret)])
 def reload() -> dict:
-    loaded.load()
-    return {"missed": loaded.info, "error": loaded.error}
+    load_all()
+    return _status()
 
 
 @app.post("/predict/missed", dependencies=[Depends(check_secret)])
 def predict_missed(req: MissedRequest) -> dict:
-    with loaded.lock:
-        model, info = loaded.model, loaded.info
-    if model is None or info is None:
-        raise HTTPException(503, loaded.error or "No shadow model loaded.")
+    model, info = missed.current()
     if not req.rows:
         return {**info, "scores": []}
     scores = model.predict_proba(frame([r.model_dump() for r in req.rows]))[:, 1]
+    return {**info, "scores": [round(float(s), 4) for s in scores]}
+
+
+@app.post("/predict/deterioration", dependencies=[Depends(check_secret)])
+def predict_deterioration(req: DeteriorationRequest) -> dict:
+    model, info = worse.current()
+    if not req.rows:
+        return {**info, "scores": []}
+    scores = model.predict_proba(deterioration.frame([r.model_dump() for r in req.rows]))[:, 1]
     return {**info, "scores": [round(float(s), 4) for s in scores]}

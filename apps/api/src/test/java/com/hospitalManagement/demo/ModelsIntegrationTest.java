@@ -199,8 +199,8 @@ class ModelsIntegrationTest {
 			.hasMessageContaining("kept");
 
 		JsonNode models = call(get("/api/admin/models"), adminToken, 200).get("models");
-		assertThat(models).hasSize(5);
-		JsonNode missed = models.get(1);
+		assertThat(models).hasSize(6);
+		JsonNode missed = models.get(2);
 		assertThat(missed.get("card").get("model").asString()).isEqualTo("missed");
 		assertThat(missed.get("measured").asInt()).isPositive();
 	}
@@ -312,6 +312,75 @@ class ModelsIntegrationTest {
 		new com.hospitalManagement.demo.models.PredictionLog(jdbc, forecasts, json, clock, false, down).run();
 		assertThat(down.status().state()).isEqualTo("DOWN");
 		assertThat(call(get("/api/admin/models"), adminToken, 200).get("ml").get("state").asString()).isEqualTo("OFF");
+	}
+
+	private UUID reading(Patient p, int respRate, String note) {
+		UUID visit = UUID.randomUUID();
+		jdbc.update("INSERT INTO visit (id, patient_id, kind, priority, status, checked_in_by) VALUES (?, ?, 'WALK_IN', 'ROUTINE', 'READY', ?)",
+				visit, p.getId(), UUID.randomUUID());
+		UUID id = UUID.randomUUID();
+		jdbc.update("INSERT INTO vital_signs (id, visit_id, patient_id, resp_rate, pulse, spo2, consciousness, on_oxygen, note,"
+				+ " sent, recorded_by, recorded_at) VALUES (?, ?, ?, ?, 96, 95, 'ALERT', false, ?, true, ?, now() - interval '3 hours')",
+				id, visit, p.getId(), respRate, note, UUID.randomUUID());
+		return id;
+	}
+
+	@Test
+	void theDeteriorationModelIsAskedQuietlyAboutNewReadingsOfConsentingPatients() throws Exception {
+		Patient yes = patient("Tobi", LocalDate.of(1960, 2, 2));
+		Patient no = patient("Ngozi", LocalDate.of(1960, 2, 2));
+		consents.record(yes.getId(), ConsentKind.MODEL_TRAINING, true, "v1", yes.getId());
+		UUID yesReading = reading(yes, 26, "Private note " + run);
+		UUID noReading = reading(no, 26, "Private note " + run);
+
+		java.util.List<String> bodies = new java.util.concurrent.CopyOnWriteArrayList<>();
+		com.sun.net.httpserver.HttpServer stub = com.sun.net.httpserver.HttpServer
+			.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+		stub.createContext("/predict/", ex -> {
+			String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+			boolean worse = ex.getRequestURI().getPath().endsWith("/deterioration");
+			if (worse) {
+				bodies.add(body);
+			}
+			int n = json.readTree(body).get("rows").size();
+			String scores = String.join(",", java.util.Collections.nCopies(n, worse ? "0.31" : "0.2"));
+			byte[] out = ("{\"model\":\"x\",\"version\":\"2\",\"data\":\"synthea\",\"scores\":[" + scores + "]}")
+				.getBytes(StandardCharsets.UTF_8);
+			ex.getResponseHeaders().add("Content-Type", "application/json");
+			ex.sendResponseHeaders(200, out.length);
+			ex.getResponseBody().write(out);
+			ex.close();
+		});
+		stub.start();
+		try {
+			var ml = new com.hospitalManagement.demo.models.MlClient("http://127.0.0.1:" + stub.getAddress().getPort(),
+					"stub-secret-0123456789");
+			var log = new com.hospitalManagement.demo.models.PredictionLog(jdbc, forecasts, json, clock, false, ml);
+			log.run();
+			log.run(); // a reading is asked about once
+		}
+		finally {
+			stub.stop(0);
+		}
+
+		var rows = jdbc.queryForList("SELECT subject_id, mode, version FROM prediction WHERE model = 'deterioration-ml'"
+				+ " AND subject_id IN (?, ?)", yesReading, noReading);
+		assertThat(rows).hasSize(1);
+		assertThat(rows.get(0).get("subject_id")).isEqualTo(yesReading);
+		assertThat(rows.get(0).get("mode")).isEqualTo("SHADOW");
+		String sent = String.join(" ", bodies);
+		assertThat(sent).contains("\"resp_rate\":26", "\"age_band\":\"65-69\"")
+			.doesNotContain("Tobi", "Ngozi", "Private note", yesReading.toString(), yes.getId().toString());
+
+		// Two days after the reading, the outcome is filled in from the reading's time: not admitted.
+		jdbc.update("UPDATE vital_signs SET recorded_at = now() - interval '3 days' WHERE id = ?", yesReading);
+		call(post("/api/admin/models/run"), adminToken, 200);
+		assertThat(jdbc.queryForObject("SELECT outcome FROM prediction WHERE model = 'deterioration-ml' AND subject_id = ?",
+				Integer.class, yesReading))
+			.isZero();
+		JsonNode card = call(get("/api/admin/models"), adminToken, 200).get("models").get(1);
+		assertThat(card.get("card").get("model").asString()).isEqualTo("deterioration-ml");
+		assertThat(card.get("measured").asInt()).isPositive();
 	}
 
 }

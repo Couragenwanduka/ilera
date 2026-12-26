@@ -55,12 +55,21 @@ public class MlClient {
 
 	/** Null when the service is off, down, or has no model. */
 	public Scores missed(List<Map<String, Object>> rows) {
+		return score("/predict/missed", rows);
+	}
+
+	/** Null when the service is off, down, or has no model. */
+	public Scores deterioration(List<Map<String, Object>> rows) {
+		return score("/predict/deterioration", rows);
+	}
+
+	private Scores score(String path, List<Map<String, Object>> rows) {
 		if (!enabled()) {
 			return null;
 		}
 		try {
 			JsonNode out = http.post()
-				.uri("/predict/missed")
+				.uri(path)
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(Map.of("rows", rows))
 				.retrieve()
@@ -80,26 +89,40 @@ public class MlClient {
 		}
 	}
 
-	/** What the model service has loaded, for the admin's Models page. */
-	public record Status(String state, String version, String data, Double brier, Double ruleBrier) {
+	/** One loaded model: its version, what it learnt from, and its test numbers. */
+	public record Loaded(String version, String data, Map<String, Double> metrics) {
+	}
+
+	/** What the model service has loaded, for the admin's Models page. state: OFF, DOWN or UP. */
+	public record Status(String state, Loaded missed, Loaded deterioration) {
 	}
 
 	public Status status() {
 		if (!enabled()) {
-			return new Status("OFF", null, null, null, null);
+			return new Status("OFF", null, null);
 		}
 		try {
 			JsonNode out = http.get().uri("/models").retrieve().body(JsonNode.class);
-			JsonNode m = out == null ? null : out.path("missed");
-			if (m == null || m.isNull() || m.isMissingNode()) {
-				return new Status("NO_MODEL", null, null, null, null);
-			}
-			return new Status("READY", m.path("version").asString(), m.path("data").asString(), number(m.path("brier")),
-					number(m.path("ruleBrier")));
+			return out == null ? new Status("DOWN", null, null)
+					: new Status("UP", loaded(out.path("missed")), loaded(out.path("deterioration")));
 		}
 		catch (RestClientException e) {
-			return new Status("DOWN", null, null, null, null);
+			return new Status("DOWN", null, null);
 		}
+	}
+
+	private static Loaded loaded(JsonNode m) {
+		if (m == null || m.isNull() || m.isMissingNode()) {
+			return null;
+		}
+		Map<String, Double> metrics = new java.util.LinkedHashMap<>();
+		for (String k : List.of("brier", "ruleBrier", "auc", "news2Auc", "testAdmitted")) {
+			Double v = number(m.path(k));
+			if (v != null) {
+				metrics.put(k, v);
+			}
+		}
+		return new Loaded(m.path("version").asString(), m.path("data").asString(), metrics);
 	}
 
 	private static Double number(JsonNode n) {

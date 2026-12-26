@@ -37,6 +37,7 @@ public class ModelReports {
 			case "news2" -> news2(c);
 			case "missed" -> missed(c);
 			case "missed-ml" -> withRule(missed(c), c);
+			case "deterioration-ml" -> deterioration(c);
 			case "beds" -> beds(c);
 			case "stock" -> stock(c);
 			default -> List.of();
@@ -111,6 +112,37 @@ public class ModelReports {
 				out.add(new Line("Against the rule", String.format(Locale.ROOT,
 						"Brier %.3f for the model, %.3f for the rule, on the same %d bookings (lower is better)",
 						rs.getDouble("ml_brier"), rs.getDouble("rule_brier"), n)));
+			}
+		}, c.model(), c.version(), c.version());
+		return out;
+	}
+
+	/** Average chance given to readings that were followed by admission, and NEWS2 on the same readings. */
+	private List<Line> deterioration(ModelCards.Card c) {
+		List<Line> out = new ArrayList<>();
+		jdbc.query("""
+				SELECT count(*) AS n, sum(ml.outcome) AS admitted,
+				       avg(power(ml.score - ml.outcome, 2)) AS brier,
+				       avg(ml.score) FILTER (WHERE ml.outcome = 1) AS chance_admitted,
+				       avg(ml.score) FILTER (WHERE ml.outcome = 0) AS chance_other,
+				       count(*) FILTER (WHERE ml.outcome = 1 AND r.output->>'band' IN ('MEDIUM', 'HIGH')) AS news2_caught
+				FROM prediction ml
+				LEFT JOIN prediction r ON r.model = 'news2' AND r.subject_id = ml.subject_id
+				WHERE ml.model = ? AND (? = '*' OR ml.version = ?) AND ml.outcome IS NOT NULL
+				""", rs -> {
+			long n = rs.getLong("n");
+			if (n == 0) {
+				return;
+			}
+			long admitted = rs.getLong("admitted");
+			out.add(new Line("Readings measured", n + ", " + admitted + " followed by admission"));
+			out.add(new Line("Brier score", String.format(Locale.ROOT, "%.3f", rs.getDouble("brier"))));
+			if (admitted > 0 && admitted < n) {
+				out.add(new Line("Average chance given", String.format(Locale.ROOT,
+						"%s before an admission, %s otherwise", percent(rs.getDouble("chance_admitted")),
+						percent(rs.getDouble("chance_other")))));
+				out.add(new Line("NEWS2 on the same readings",
+						rs.getLong("news2_caught") + " of " + admitted + " admissions had a medium or high score"));
 			}
 		}, c.model(), c.version(), c.version());
 		return out;
