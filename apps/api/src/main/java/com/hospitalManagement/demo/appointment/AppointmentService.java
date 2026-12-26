@@ -24,11 +24,14 @@ public class AppointmentService {
     private  final PatientRepository patientRepository;
     private  final AppointmentRepository appointmentRepository;
     private EmailSender emailSender;
+    private final com.hospitalManagement.demo.schedule.ScheduleService schedule;
 
     public AppointmentService(EmailSender emailSender, DoctorRepository doctorRepository,
-                               PatientRepository patientRepository, AppointmentRepository appointmentRepository){
+                               PatientRepository patientRepository, AppointmentRepository appointmentRepository,
+                               com.hospitalManagement.demo.schedule.ScheduleService schedule){
 
         this.emailSender = emailSender;
+        this.schedule = schedule;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
         this.appointmentRepository = appointmentRepository;
@@ -49,6 +52,9 @@ public class AppointmentService {
         if (dto.getAppointmentTime().isBefore(doctor.getStartTime()) || !dto.getAppointmentTime().isBefore(doctor.getEndTime())) {
             throw new IllegalArgumentException("Appointment time is outside doctor working hours " +
                     doctor.getStartTime() + " - " + doctor.getEndTime());
+        }
+        if (schedule.isOff(doctor.getId(), dto.getAppointmentDate(), dto.getAppointmentTime())) {
+            throw new IllegalArgumentException("The doctor is away at that time. Please pick another time.");
         }
         Appointment appointment = new Appointment();
         appointment.setPatient(patient);
@@ -157,12 +163,29 @@ public class AppointmentService {
         return  AppointmentMapper.toDTO(appointment);
     }
 
+    /** Times a patient cannot book: taken slots, and every 30-minute slot inside the doctor's time off. */
     public List<BookedSlot> getBookedSlots(UUID doctorId, LocalDate from, LocalDate to) {
-        return appointmentRepository
+        java.util.List<BookedSlot> out = new java.util.ArrayList<>(appointmentRepository
                 .findByDoctorIdAndAppointmentDateBetweenAndStatusNot(doctorId, from, to, AppointmentStatus.CANCELLED)
                 .stream()
                 .map(a -> new BookedSlot(a.getAppointmentDate(), a.getAppointmentTime()))
-                .toList();
+                .toList());
+        var off = schedule.timeOff(doctorId, from, to);
+        if (!off.isEmpty()) {
+            Doctor doctor = doctorRepository.findById(doctorId).orElseThrow();
+            for (var t : off) {
+                for (java.time.LocalTime slot = doctor.getStartTime(); slot.isBefore(doctor.getEndTime()); slot = slot.plusMinutes(30)) {
+                    BookedSlot b = new BookedSlot(t.day(), slot);
+                    if (!slot.isBefore(t.starts()) && slot.isBefore(t.ends()) && !out.contains(b)) {
+                        out.add(b);
+                    }
+                    if (slot.plusMinutes(30).isBefore(slot)) {
+                        break; // wrapped past midnight
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     public Page<AppointmentDTO> getPatientsAppointments (UUID patientId, Pageable pageable){

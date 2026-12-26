@@ -42,6 +42,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.DELETE, "/api/patients/**").hasRole("ADMIN")
 				// Doctors and nurses can read a record and its consents. The controllers also
 				// check that a patient only opens their own (CurrentUserService.requireAccessToPatient).
+				// What the doctor wrote for the patient: the patient and the care team, not the admin.
+				.requestMatchers(HttpMethod.GET, "/api/patients/*/visit-notes").hasAnyRole("PATIENT", "DOCTOR", "NURSE")
 				.requestMatchers(HttpMethod.GET, "/api/patients/*", "/api/patients/*/consents", "/api/patients/*/results")
 				.hasAnyRole("PATIENT", "ADMIN", "DOCTOR", "NURSE")
 				.requestMatchers("/api/patients/**").hasAnyRole("PATIENT", "ADMIN")
@@ -58,6 +60,10 @@ public class SecurityConfig {
 				// The clinic floor: check-in, the queue, vitals and the doctor's day.
 				.requestMatchers("/api/visits/**").hasAnyRole("NURSE", "DOCTOR", "ADMIN")
 				.requestMatchers(HttpMethod.GET, "/api/patient-search").hasAnyRole("NURSE", "DOCTOR", "ADMIN")
+
+				// The patient record, referrals between clinics, and the doctor's week.
+				.requestMatchers("/api/records/**").hasAnyRole("DOCTOR", "NURSE")
+				.requestMatchers("/api/referrals/**", "/api/schedule/**").hasRole("DOCTOR")
 
 				// Lab tests and results. The controller narrows each action to the role that does it.
 				.requestMatchers("/api/lab/**", "/api/orders/**", "/api/results/**")

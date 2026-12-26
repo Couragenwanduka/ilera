@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -33,9 +34,12 @@ public class VisitController {
 
 	private final CurrentUserService currentUser;
 
-	public VisitController(VisitService service, CurrentUserService currentUser) {
+	private final VisitNoteService notes;
+
+	public VisitController(VisitService service, CurrentUserService currentUser, VisitNoteService notes) {
 		this.service = service;
 		this.currentUser = currentUser;
+		this.notes = notes;
 	}
 
 	@GetMapping("/front-desk")
@@ -107,6 +111,26 @@ public class VisitController {
 	public VisitDetail finish(@PathVariable UUID id) {
 		AuditFilter.markPatient(service.patientOf(id));
 		return service.finish(id, doctorId());
+	}
+
+	/** The visit note, or no content when none is written yet. Doctors and nurses read it. */
+	@GetMapping("/{id}/note")
+	public org.springframework.http.ResponseEntity<VisitNoteService.Note> note(@PathVariable UUID id) {
+		SignedInUser me = currentUser.signedIn();
+		if (me.getRole() != Role.NURSE && me.getRole() != Role.DOCTOR) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "The care team reads visit notes.");
+		}
+		AuditFilter.markPatient(service.patientOf(id));
+		VisitNoteService.Note n = notes.get(id);
+		return n == null ? org.springframework.http.ResponseEntity.noContent().build()
+				: org.springframework.http.ResponseEntity.ok(n);
+	}
+
+	/** Saves the draft. The same call is used for every save; finishing the visit locks it. */
+	@PutMapping("/{id}/note")
+	public VisitNoteService.Note saveNote(@PathVariable UUID id, @RequestBody @Valid VisitNoteService.Draft draft) {
+		AuditFilter.markPatient(service.patientOf(id));
+		return notes.save(id, draft, doctorId());
 	}
 
 	private UUID doctorId() {

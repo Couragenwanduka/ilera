@@ -17,4 +17,7 @@ public interface VitalSignsRepository extends JpaRepository<VitalSigns, UUID> {
 
 	List<VitalSigns> findByVisitIdIn(Collection<UUID> visitIds);
 
+	/** The record's latest sent readings, newest first. */
+	List<VitalSigns> findFirst6ByPatientIdAndSentTrueOrderByRecordedAtDesc(UUID patientId);
+
 }

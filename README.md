@@ -285,6 +285,26 @@ pnpm build:api    # API jar
 pnpm --filter @ilera/calls test   # call passes
 ```
 
+## API ready, screen not wired yet
+
+These endpoints are built and tested, but the screens still show demo data.
+
+- Patient record (doctors and nurses): `GET /api/records/{patientId}` (allergies,
+  readings with NEWS2, visits with diagnoses, medicines from the last 180 days,
+  results, stays, and the next of kin with only the last two digits of their
+  phone), `POST /api/records/{patientId}/allergies`, and the doctor's own list
+  `GET /api/records/mine?q=`.
+- Visit notes: `GET` and `PUT /api/visits/{id}/note`. Only the doctor seeing
+  the patient writes it, and it locks when the visit finishes. The patient
+  reads the plain-words part with `GET /api/patients/{id}/visit-notes`; the
+  admin cannot.
+- Referrals between clinics: `GET /api/referrals` (sent and incoming),
+  `POST /api/referrals`, then `/{id}/accept`, `/decline`, `/book` (the doctor
+  who accepted books the patient in with themself), `/letter` and `/cancel`.
+- The doctor's week: `GET /api/schedule/week?day=`, and
+  `POST` / `DELETE /api/schedule/time-off`. Patients cannot book into time off:
+  those slots come back as taken from `/api/appointments/doctor/{id}/booked`.
+
 ## Known gaps
 
 - Patients cannot sign up yet: creating a patient needs an admin.
