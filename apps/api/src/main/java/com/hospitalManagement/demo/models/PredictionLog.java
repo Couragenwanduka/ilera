@@ -232,7 +232,7 @@ public class PredictionLog {
 				JOIN LATERAL (SELECT granted FROM patient_consent c
 				              WHERE c.patient_id = p.id AND c.kind = 'MODEL_TRAINING'
 				              ORDER BY recorded_at DESC LIMIT 1) consent ON consent.granted
-				WHERE v.sent AND v.recorded_at >= ?
+				WHERE v.sent AND v.recorded_at >= ? AND v.visit_id IS NOT NULL -- clinic readings only, not ward obs
 				  AND NOT EXISTS (SELECT 1 FROM prediction x WHERE x.model = 'deterioration-ml' AND x.subject_id = v.id)
 				ORDER BY v.recorded_at
 				LIMIT 500

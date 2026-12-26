@@ -352,6 +352,25 @@ These endpoints are built and tested, but the screens still show demo data.
       anything running low.
   - `GET /api/pharmacy/safety` (pharmacy and doctors) lists each prescription
     the allergy check stopped, and what was prescribed next.
+- Ward care (doctors and nurses only):
+  - Ward obs: `POST` and `GET /api/admissions/{id}/obs`, scored with NEWS2.
+    They show on the patient record, but are not used to train or check the
+    models, which learn from clinic readings.
+  - Medicine orders: the doctor orders a medicine for a stay at set times
+    (`POST /api/admissions/{id}/meds`, checked against recorded allergies) and
+    stops it with `POST /api/ward-meds/{id}/stop`.
+  - The round: `GET /api/wards/{id}/round?time=HH:MM` lists today's doses at
+    that time. With no time, it shows the first round that still has doses
+    left.
+  - A nurse records each dose once (`POST /api/ward-meds/{id}/doses`). Given
+    needs the wristband checked; held or refused needs a reason.
+  - Handover: `GET /api/wards/{id}/handover` shows each patient's latest note
+    and their last NEWS2. `PUT /api/admissions/{id}/handover` writes a new
+    note.
+  - Tasks: `GET` and `POST /api/tasks`, `/done` and `/reopen`.
+  - `GET /api/nurse/shift` gives the nurse's first screen: who is waiting for
+    vitals, who is with a doctor, bed use, the next round and open tasks.
+  - Theatre prep uses `GET /api/surgeries/{id}` and the existing checks.
 
 ## Known gaps
 
@@ -374,6 +393,9 @@ These endpoints are built and tested, but the screens still show demo data.
   yet. Unit costs on restock requests are what the pharmacist types: there is
   no supplier price list or budget yet. Ward supplies (gloves, drips) are not
   stocked, only medicines.
+- Ward doses are not taken off pharmacy stock: the ward cupboard is not
+  tracked yet. Ward medicine times are fixed clock times; there are no
+  "as needed" (PRN) orders yet.
 - Billing has no HMO or NHIA cover, deposits, discounts or refunds yet: a
   refund is flagged on the Money page and done by hand. Ward nights show on the
   bill only at discharge. Prices are development data for finance to replace.

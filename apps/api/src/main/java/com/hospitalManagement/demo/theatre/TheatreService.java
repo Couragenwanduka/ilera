@@ -198,6 +198,15 @@ public class TheatreService {
 
 	// ---- The day of surgery -----------------------------------------------------------------
 
+
+	/** One surgery with its checks, for the nurse getting the patient ready. */
+	@Transactional(readOnly = true)
+	public TheatreViews.SurgeryView one(UUID id) {
+		Surgery s = surgeries.findById(id)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that surgery."));
+		return views(List.of(s)).get(0);
+	}
+
 	@Transactional
 	public TheatreViews.SurgeryView tick(UUID id, Surgery.Check check, boolean done, UUID by) {
 		Surgery s = find(id);

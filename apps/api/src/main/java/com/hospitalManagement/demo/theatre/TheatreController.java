@@ -57,6 +57,13 @@ public class TheatreController {
 		return service.book(doctor, in);
 	}
 
+	@GetMapping("/surgeries/{id}")
+	public TheatreViews.SurgeryView one(@PathVariable UUID id) {
+		require(Role.DOCTOR, Role.NURSE);
+		AuditFilter.markPatient(service.patientOf(id));
+		return service.one(id);
+	}
+
 	@PostMapping("/surgeries/{id}/checks/{check}")
 	public TheatreViews.SurgeryView tick(@PathVariable UUID id, @PathVariable Surgery.Check check,
 			@RequestBody TheatreViews.Tick in) {

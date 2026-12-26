@@ -141,6 +141,7 @@ public class DeidentifiedCopy {
 				               AND a.requested_at < v.recorded_at + interval '2 days') AS admitted
 				FROM vital_signs v
 				WHERE v.sent AND v.patient_id = ANY (?)
+				  AND v.visit_id IS NOT NULL -- the models learn from clinic readings; ward obs are a different group
 				""", rs -> {
 			UUID p = UUID.fromString(rs.getString("patient_id"));
 			ZonedDateTime at = rs.getObject("recorded_at", OffsetDateTime.class).atZoneSameInstant(ClockConfig.LAGOS);

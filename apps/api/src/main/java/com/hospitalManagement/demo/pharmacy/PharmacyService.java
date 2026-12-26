@@ -138,7 +138,7 @@ public class PharmacyService {
 	 * Why this medicine must not be given, or null. Matches the patient's recorded allergies
 	 * against the medicine's name and its allergy group. It only catches what is written down.
 	 */
-	static String clash(Medicine m, List<String> allergies, String firstName) {
+	public static String clash(Medicine m, List<String> allergies, String firstName) {
 		String name = m.getName().toLowerCase();
 		String group = m.getAllergyGroup() == null ? null : m.getAllergyGroup().toLowerCase();
 		for (String raw : allergies) {

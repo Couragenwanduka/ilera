@@ -28,8 +28,12 @@ public class VitalSigns {
 	@Column(columnDefinition = "uuid", updatable = false, nullable = false)
 	private UUID id;
 
-	@Column(nullable = false, updatable = false)
+	/** Set for a clinic reading; null for ward obs, which have admissionId instead. */
+	@Column(updatable = false)
 	private UUID visitId;
+
+	@Column(updatable = false)
+	private UUID admissionId;
 
 	@Column(nullable = false, updatable = false)
 	private UUID patientId;
