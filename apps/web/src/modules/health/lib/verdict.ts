@@ -1,4 +1,4 @@
-import type { Result } from '../../lib/demo/world'
+import type { Result } from '@/lib/demo/world'
 
 export const VERDICT: Record<Result['verdict'], string> = {
   fine: 'bg-safe text-safe-ink',

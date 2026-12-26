@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
-import EmptyState from '../../components/EmptyState'
-import { EmptyArt, primaryCls } from '../../components/emptyArt'
-import Screen from '../../components/Screen'
-import { updateDemo, useDemo } from '../../lib/demo/store'
-import { FAMILY } from '../../lib/demo/world'
+import EmptyState from '@/components/empty-state'
+import { EmptyArt, primaryCls } from '@/components/empty-art'
+import Screen from '@/components/screen'
+import { updateDemo, useDemo } from '@/lib/demo/store'
+import { FAMILY } from '@/lib/demo/world'
 
 const STATUS_TONE = { stay: 'bg-mist text-indigo', ambulance: 'bg-alarm-soft text-alarm' } as const
 const STATUS_LINK = { stay: (id: string) => `/family/${id}/stay`, ambulance: (id: string) => `/family/${id}/ambulance` } as const

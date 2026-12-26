@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { useDemo } from './demo/store'
+import { useDemo } from '@/lib/demo/store'
 
 const subscribe = (l: () => void) => {
   window.addEventListener('online', l)

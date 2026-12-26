@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { readSession, writeSession, type Session } from '../../lib/api/session'
+import { readSession, writeSession, type Session } from '@/lib/api/session'
 
 // A tiny store so every screen sees sign-in and sign-out at once.
 let current = readSession()

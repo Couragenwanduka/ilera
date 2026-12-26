@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ambulance, type NewRequest } from '../../lib/api/ambulance'
+import { ambulance } from '../api'
+import type { NewRequest } from '../types'
 
 const OPEN = ['NEW', 'DISPATCHED', 'ON_SCENE', 'TRANSPORTING']
 

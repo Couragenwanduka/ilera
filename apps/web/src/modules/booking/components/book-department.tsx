@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
-import Screen from '../../components/Screen'
+import Screen from '@/components/screen'
 import { ErrorCard, Loading } from '@ilera/ui'
-import DepartmentIcon from './DepartmentIcon'
-import { useDepartments } from './queries'
+import DepartmentIcon from './department-icon'
+import { useDepartments } from '../hooks/use-booking'
 
 const BookDepartmentPage = () => {
   const departments = useDepartments()

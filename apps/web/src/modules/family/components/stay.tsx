@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import Screen from '../../components/Screen'
-import { FAMILY, STAY } from '../../lib/demo/world'
+import Screen from '@/components/screen'
+import { FAMILY, STAY } from '@/lib/demo/world'
 import { naira, useConfirm } from '@ilera/ui'
 
 const StayPage = () => {

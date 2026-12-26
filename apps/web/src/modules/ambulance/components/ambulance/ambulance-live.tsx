@@ -1,11 +1,11 @@
 import { ErrorCard, Loading } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import Screen from '../../../components/Screen'
-import type { Trip } from '../../../lib/api/ambulance'
-import { HOSPITAL } from '../../../lib/demo/world'
-import { lagosDayTime } from '../../../lib/time'
-import { useAskForAmbulance, useMyTrip } from '../queries'
+import Screen from '@/components/screen'
+import type { Trip } from '../../types'
+import { HOSPITAL } from '@/lib/demo/world'
+import { lagosDayTime } from '@/lib/time'
+import { useAskForAmbulance, useMyTrip } from '../../hooks/use-ambulance'
 
 const WHAT = ['Chest pain', "Can't breathe", 'Bleeding', 'Fainted', 'Accident', 'Baby coming']
 const chip = (on: boolean) => `rounded-xl px-3 text-sm font-semibold ${on ? 'bg-ink text-white' : 'bg-white text-ink'}`

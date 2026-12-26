@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
-import EmptyState from '../../components/EmptyState'
-import { EmptyArt, primaryCls } from '../../components/emptyArt'
-import Screen from '../../components/Screen'
-import { useDemo } from '../../lib/demo/store'
-import { RESULTS } from '../../lib/demo/world'
-import { VERDICT } from './verdict'
+import EmptyState from '@/components/empty-state'
+import { EmptyArt, primaryCls } from '@/components/empty-art'
+import Screen from '@/components/screen'
+import { useDemo } from '@/lib/demo/store'
+import { RESULTS } from '@/lib/demo/world'
+import { VERDICT } from '../lib/verdict'
 
 const ResultsPage = () => {
   const { freshAccount } = useDemo()

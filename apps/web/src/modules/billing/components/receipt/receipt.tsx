@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { API_MODE } from '../../lib/config'
-import ReceiptLive from './live/ReceiptLive'
+import { API_MODE } from '@/lib/config'
+import ReceiptLive from './receipt-live'
 import { useParams } from 'react-router'
 import { Logo, naira } from '@ilera/ui'
-import Screen from '../../components/Screen'
-import { useSession } from '../auth/session'
-import { BILL_DUE, BILL_PAID, HMO, HOSPITAL, PATIENT_NO } from '../../lib/demo/world'
+import Screen from '@/components/screen'
+import { useSession } from '@/modules/auth'
+import { BILL_DUE, BILL_PAID, HMO, HOSPITAL, PATIENT_NO } from '@/lib/demo/world'
 
 const Line = ({ name, amount, strong = false }: { name: string; amount: string; strong?: boolean }) => (
   <div className={`flex justify-between gap-3 ${strong ? 'border-t border-mist pt-3 font-semibold' : ''}`}>

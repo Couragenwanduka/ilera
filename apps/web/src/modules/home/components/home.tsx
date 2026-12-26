@@ -1,13 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Adire, ErrorCard, Loading, naira, useConfirm } from '@ilera/ui'
-import Screen from '../../components/Screen'
-import { BILL_DUE, RESULTS } from '../../lib/demo/world'
-import { useDemo } from '../../lib/demo/store'
-import { lagosToday } from '../../lib/time'
-import { setSession, useSession } from '../auth/session'
-import { usePatientAppointments } from '../booking/queries'
-import VisitCard from '../booking/VisitCard'
+import Screen from '@/components/screen'
+import { BILL_DUE, RESULTS } from '@/lib/demo/world'
+import { useDemo } from '@/lib/demo/store'
+import { lagosToday } from '@/lib/time'
+import { setSession, useSession } from '@/modules/auth'
+import { usePatientAppointments, VisitCard } from '@/modules/booking'
 
 const greeting = () => {
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: 'numeric', hour12: false }).format(new Date()))

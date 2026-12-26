@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
-import { useOnline } from '../../lib/online'
-import NoInternetPage from './NoInternetPage'
-import OfflinePage from './OfflinePage'
+import { useOnline } from '@/lib/online'
+import NoInternetPage from './no-internet'
+import OfflinePage from './offline'
 
 // With no internet, asking for an ambulance falls back to SMS and USSD. Every other page waits.
 const OnlineGate = ({ children }: { children: ReactNode }) => {

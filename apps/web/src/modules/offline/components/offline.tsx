@@ -1,10 +1,10 @@
 import { Logo } from '@ilera/ui'
 import { Link } from 'react-router'
-import EmptyState from '../../components/EmptyState'
-import { EmptyArt, primaryCls } from '../../components/emptyArt'
-import Screen from '../../components/Screen'
-import { updateDemo } from '../../lib/demo/store'
-import { HOSPITAL } from '../../lib/demo/world'
+import EmptyState from '@/components/empty-state'
+import { EmptyArt, primaryCls } from '@/components/empty-art'
+import Screen from '@/components/screen'
+import { updateDemo } from '@/lib/demo/store'
+import { HOSPITAL } from '@/lib/demo/world'
 
 // Shown instead of a page when there is no internet. An emergency still works, by SMS or USSD.
 const OfflinePage = () => (

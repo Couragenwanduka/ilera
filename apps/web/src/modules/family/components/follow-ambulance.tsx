@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import Screen from '../../components/Screen'
-import { HOSPITAL } from '../../lib/demo/world'
+import Screen from '@/components/screen'
+import { HOSPITAL } from '@/lib/demo/world'
 
 const TABS = ['Coming', 'CPR', 'On the way', 'Arrived'] as const
 

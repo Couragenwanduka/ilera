@@ -1,7 +1,7 @@
 import { ErrorCard, Loading, naira } from '@ilera/ui'
 import { Link, Navigate, useSearchParams } from 'react-router'
-import Screen from '../../../components/Screen'
-import { usePaymentCheck } from '../queries'
+import Screen from '@/components/screen'
+import { usePaymentCheck } from '../../hooks/use-billing'
 
 const kobo = (k: number) => naira(k / 100)
 

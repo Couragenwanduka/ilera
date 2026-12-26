@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Adire, Button, Logo } from '@ilera/ui'
-import { api, ApiError } from '../../lib/api'
-import { DEMO_ACCOUNT } from '../../lib/api/demo-data'
-import { API_MODE } from '../../lib/config'
-import { setSession } from './session'
+import { api, ApiError } from '@/lib/api'
+import { DEMO_ACCOUNT } from '@/lib/api/demo-data'
+import { API_MODE } from '@/lib/config'
+import { setSession } from '../hooks/use-session'
 
 const field = 'h-[52px] w-full rounded-2xl border-[1.5px] border-line bg-white px-4 text-base outline-none focus:border-indigo'
 

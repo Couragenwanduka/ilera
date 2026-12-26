@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { Adire } from '@ilera/ui'
-import Screen from '../../components/Screen'
-import { useAppointment } from '../booking/queries'
-import { drName } from '../booking/names'
-import { dayParts, hhmm } from '../../lib/time'
-import { useSession } from '../auth/session'
-import { API_MODE } from '../../lib/config'
-import OnlineVisitLive from './live/OnlineVisitLive'
+import Screen from '@/components/screen'
+import { drName, useAppointment } from '@/modules/booking'
+import { dayParts, hhmm } from '@/lib/time'
+import { useSession } from '@/modules/auth'
+import { API_MODE } from '@/lib/config'
+import OnlineVisitLive from './online-visit-live'
 
 // The waiting room before an online visit. Calls are not wired up yet:
 // the join buttons only show what would happen.

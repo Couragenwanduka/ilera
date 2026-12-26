@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import Screen from '../../components/Screen'
-import Segmented from '../../components/Segmented'
-import { HOSPITAL } from '../../lib/demo/world'
+import Screen from '@/components/screen'
+import Segmented from '@/components/segmented'
+import { HOSPITAL } from '@/lib/demo/world'
 
 const SHORT = HOSPITAL.name.split(' ')[0]
 // What the SMS fallback looks like on the phone. It is free to the caller.

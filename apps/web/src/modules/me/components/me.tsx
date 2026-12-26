@@ -2,12 +2,12 @@ import { useConfirm } from '@ilera/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import Screen from '../../components/Screen'
-import { Label } from '../../components/Section'
-import { API_MODE } from '../../lib/config'
-import { updateDemo, useDemo } from '../../lib/demo/store'
-import { HMO, HOSPITAL, PATIENT_NO } from '../../lib/demo/world'
-import { setSession, useSession } from '../auth/session'
+import Screen from '@/components/screen'
+import { Label } from '@/components/section'
+import { API_MODE } from '@/lib/config'
+import { updateDemo, useDemo } from '@/lib/demo/store'
+import { HMO, HOSPITAL, PATIENT_NO } from '@/lib/demo/world'
+import { setSession, useSession } from '@/modules/auth'
 
 const LANGS = ['English', 'Hausa', 'Yorùbá', 'Igbo']
 

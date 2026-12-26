@@ -1,8 +1,8 @@
 import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
-import Screen from '../../components/Screen'
-import Segmented from '../../components/Segmented'
-import { FAMILY } from '../../lib/demo/world'
+import Screen from '@/components/screen'
+import Segmented from '@/components/segmented'
+import { FAMILY } from '@/lib/demo/world'
 
 const PARTS = [
   { h: 'What happens', t: 'A small device goes under the skin below the left shoulder. She is awake but numb. About 90 minutes.' },

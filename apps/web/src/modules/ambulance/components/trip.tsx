@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import Screen from '../../components/Screen'
-import { FAMILY, HMO, STAY } from '../../lib/demo/world'
+import Screen from '@/components/screen'
+import { FAMILY, HMO, STAY } from '@/lib/demo/world'
 import { naira, useConfirm } from '@ilera/ui'
 
 const KINDS = {

@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import Screen from '../../components/Screen'
-import { useAppointment } from '../booking/queries'
-import { drName } from '../booking/names'
-import { dayParts, hhmm, lagosToday } from '../../lib/time'
-import { HOSPITAL } from '../../lib/demo/world'
+import Screen from '@/components/screen'
+import { drName, useAppointment } from '@/modules/booking'
+import { dayParts, hhmm, lagosToday } from '@/lib/time'
+import { HOSPITAL } from '@/lib/demo/world'
 
 type Opt = 'online' | 'move' | 'keep'
 

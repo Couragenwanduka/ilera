@@ -1,0 +1,5 @@
+export { default as ConsentPage } from './components/consent'
+export { default as FamilyPage } from './components/family'
+export { default as FollowAmbulancePage } from './components/follow-ambulance'
+export { default as LossPage } from './components/loss'
+export { default as StayPage } from './components/stay'

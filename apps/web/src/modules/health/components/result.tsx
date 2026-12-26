@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { ErrorCard, useConfirm } from '@ilera/ui'
-import Screen from '../../components/Screen'
-import { RESULTS } from '../../lib/demo/world'
-import { VERDICT } from './verdict'
+import Screen from '@/components/screen'
+import { RESULTS } from '@/lib/demo/world'
+import { VERDICT } from '../lib/verdict'
 
 const ResultPage = () => {
   const confirm = useConfirm()

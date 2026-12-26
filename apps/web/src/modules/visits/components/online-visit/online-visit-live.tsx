@@ -3,9 +3,9 @@ import { Adire, ErrorCard } from '@ilera/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import Screen from '../../../components/Screen'
-import { calls, type CallInfo } from '../../../lib/api/messages'
-import { useSession } from '../../auth/session'
+import Screen from '@/components/screen'
+import { calls, type CallInfo } from '@/modules/messages'
+import { useSession } from '@/modules/auth'
 
 const Round = ({ on, label, onClick, path }: { on: boolean; label: string; onClick: () => void; path: string }) => (
   <button type="button" aria-pressed={on} aria-label={label} onClick={onClick}

@@ -1,9 +1,9 @@
 import { ErrorCard, Loading } from '@ilera/ui'
 import { Link, useNavigate } from 'react-router'
-import Screen from '../../components/Screen'
-import { API_MODE } from '../../lib/config'
-import { lagosDayTime } from '../../lib/time'
-import { useConversations, useMessageContacts, useOpenWith } from './queries'
+import Screen from '@/components/screen'
+import { API_MODE } from '@/lib/config'
+import { lagosDayTime } from '@/lib/time'
+import { useConversations, useMessageContacts, useOpenWith } from '../hooks/use-messages'
 
 export const NotUrgent = () => (
   <p className="m-0 rounded-2xl bg-amber px-4 py-3 text-sm text-amber-ink">

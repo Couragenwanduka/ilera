@@ -1,6 +1,6 @@
 import { Adire } from '@ilera/ui'
 import { useState } from 'react'
-import Screen from '../../components/Screen'
+import Screen from '@/components/screen'
 
 const STEPS = [
   { label: 'Bring your ID to the front desk', sub: 'Ground floor. Your NIN card or passport.', now: true },

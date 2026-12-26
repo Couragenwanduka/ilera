@@ -1,12 +1,12 @@
 import { ErrorCard, Loading, naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import Screen from '../../../components/Screen'
-import { Label } from '../../../components/Section'
-import { METHOD } from '../../../lib/api/billing'
-import { lagosDayTime } from '../../../lib/time'
-import { useSession } from '../../auth/session'
-import { useBill, usePayOnline } from '../queries'
+import Screen from '@/components/screen'
+import { Label } from '@/components/section'
+import { METHOD } from '../../lib/format'
+import { lagosDayTime } from '@/lib/time'
+import { useSession } from '@/modules/auth'
+import { useBill, usePayOnline } from '../../hooks/use-billing'
 
 const kobo = (k: number) => naira(k / 100)
 

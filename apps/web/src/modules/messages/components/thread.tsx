@@ -1,10 +1,10 @@
 import { ErrorCard, Loading } from '@ilera/ui'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
-import Screen from '../../components/Screen'
-import { lagosDayTime } from '../../lib/time'
-import { NotUrgent } from './MessagesPage'
-import { useSend, useThread } from './queries'
+import Screen from '@/components/screen'
+import { lagosDayTime } from '@/lib/time'
+import { NotUrgent } from './messages'
+import { useSend, useThread } from '../hooks/use-messages'
 
 const ThreadPage = () => {
   const { id } = useParams()

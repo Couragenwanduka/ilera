@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type NewAppointment } from '../../lib/api'
+import { api, type NewAppointment } from '@/lib/api'
 
 export const useDepartments = () => useQuery({ queryKey: ['departments'], queryFn: api.departments, staleTime: 5 * 60_000 })
 

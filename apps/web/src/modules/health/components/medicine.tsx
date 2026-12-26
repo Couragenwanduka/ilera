@@ -1,8 +1,8 @@
-import Screen from '../../components/Screen'
-import { Card, Label } from '../../components/Section'
-import { useDemo, updateDemo } from '../../lib/demo/store'
-import { DOSES, HOSPITAL, REFILL } from '../../lib/demo/world'
-import { lagosToday } from '../../lib/time'
+import Screen from '@/components/screen'
+import { Card, Label } from '@/components/section'
+import { useDemo, updateDemo } from '@/lib/demo/store'
+import { DOSES, HOSPITAL, REFILL } from '@/lib/demo/world'
+import { lagosToday } from '@/lib/time'
 
 const MedicinePage = () => {
   const { taken } = useDemo()

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { billing } from '../../lib/api/billing'
+import { billing } from '../api'
 
 export const useBill = (patientId: string | undefined) =>
   useQuery({ queryKey: ['bill', patientId], queryFn: () => billing.bill(patientId!), enabled: !!patientId })

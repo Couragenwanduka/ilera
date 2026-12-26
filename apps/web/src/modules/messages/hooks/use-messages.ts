@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { messages } from '../../lib/api/messages'
+import { messages } from '../api'
 
 export const useConversations = () => useQuery({ queryKey: ['messages', 'list'], queryFn: messages.list, refetchInterval: 15_000 })
 export const useMessageContacts = () => useQuery({ queryKey: ['messages', 'contacts'], queryFn: messages.contacts })

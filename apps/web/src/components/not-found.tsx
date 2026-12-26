@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import Screen from '../components/Screen'
+import Screen from './screen'
 
 const NotFound = () => (
   <Screen>

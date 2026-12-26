@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { API_MODE } from '../../lib/config'
-import PayLive from './live/PayLive'
+import { API_MODE } from '@/lib/config'
+import PayLive from './pay-live'
 import { Link, Navigate, useLocation } from 'react-router'
-import Screen from '../../components/Screen'
-import Segmented from '../../components/Segmented'
-import { updateDemo, useDemo } from '../../lib/demo/store'
+import Screen from '@/components/screen'
+import Segmented from '@/components/segmented'
+import { updateDemo, useDemo } from '@/lib/demo/store'
 import { naira, useConfirm } from '@ilera/ui'
 
 // Demo only: no money moves. Card payments would finish on Paystack's own

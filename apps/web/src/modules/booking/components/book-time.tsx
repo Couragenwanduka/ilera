@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { Adire, Button, useConfirm } from '@ilera/ui'
-import Screen from '../../components/Screen'
-import { ErrorCard, Loading } from '@ilera/ui'
-import { dayParts, hhmm, nextWeekdays, slotsBetween } from '../../lib/time'
-import { useSession } from '../auth/session'
-import { useBook, useBookedSlots, useDepartments, useDoctors } from './queries'
+import { Adire, Button, ErrorCard, Loading, useConfirm } from '@ilera/ui'
+import Screen from '@/components/screen'
+import { dayParts, hhmm, nextWeekdays, slotsBetween } from '@/lib/time'
+import { useSession } from '@/modules/auth'
+import { useBook, useBookedSlots, useDepartments, useDoctors } from '../hooks/use-booking'
 
 const BookTimePage = () => {
   const confirm = useConfirm()

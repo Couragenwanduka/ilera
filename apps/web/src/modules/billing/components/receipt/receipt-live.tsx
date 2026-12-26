@@ -1,10 +1,10 @@
 import { ErrorCard, Loading, Logo, naira } from '@ilera/ui'
 import { useParams } from 'react-router'
-import Screen from '../../../components/Screen'
-import { METHOD } from '../../../lib/api/billing'
-import { HOSPITAL } from '../../../lib/demo/world'
-import { lagosDayTime } from '../../../lib/time'
-import { useReceipt } from '../queries'
+import Screen from '@/components/screen'
+import { METHOD } from '../../lib/format'
+import { HOSPITAL } from '@/lib/demo/world'
+import { lagosDayTime } from '@/lib/time'
+import { useReceipt } from '../../hooks/use-billing'
 
 const kobo = (k: number) => naira(k / 100)
 

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import Screen from '../../components/Screen'
-import { HOSPITAL } from '../../lib/demo/world'
-import { API_MODE } from '../../lib/config'
-import AmbulanceLive from './live/AmbulanceLive'
+import Screen from '@/components/screen'
+import { HOSPITAL } from '@/lib/demo/world'
+import { API_MODE } from '@/lib/config'
+import AmbulanceLive from './ambulance-live'
 
 const WHAT = ['Chest pain', "Can't breathe", 'Bleeding', 'Fainted', 'Accident', 'Baby coming']
 

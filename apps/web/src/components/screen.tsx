@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import AppTabs from './AppTabs'
+import AppTabs from './app-tabs'
 
 // Phone-first page. On a wide screen it stays phone width, centred.
 type Props = { title?: string; back?: string; right?: ReactNode; children: ReactNode; footer?: ReactNode; tabs?: boolean }

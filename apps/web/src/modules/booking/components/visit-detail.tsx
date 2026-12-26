@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ErrorCard, Loading } from '@ilera/ui'
-import Screen from '../../components/Screen'
-import { useAppointment, useCancel } from './queries'
-import VisitCard from './VisitCard'
+import Screen from '@/components/screen'
+import { useAppointment, useCancel } from '../hooks/use-booking'
+import VisitCard from './visit-card'
 
 // Shown right after booking (?new=1) and when opening a visit.
 const VisitPage = () => {

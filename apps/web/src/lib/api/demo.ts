@@ -1,4 +1,4 @@
-import { nextWeekdays } from '../time'
+import { nextWeekdays } from '@/lib/time'
 import { DEMO_ACCOUNT, DEMO_ME, DEPARTMENTS, DOCTORS, TAKEN } from './demo-data'
 import { ApiError, type Api, type Appointment } from './types'
 

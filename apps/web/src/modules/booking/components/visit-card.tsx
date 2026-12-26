@@ -1,7 +1,7 @@
 import { Adire } from '@ilera/ui'
-import type { Appointment } from '../../lib/api'
-import { dayParts, daysFromNow, hhmm } from '../../lib/time'
-import { drName } from './names'
+import type { Appointment } from '@/lib/api'
+import { dayParts, daysFromNow, hhmm } from '@/lib/time'
+import { drName } from '../lib/names'
 
 const STATUS: Record<Appointment['status'], string> = {
   PENDING: 'Waiting for the clinic to confirm',

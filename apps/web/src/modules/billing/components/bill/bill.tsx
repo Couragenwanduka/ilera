@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { API_MODE } from '../../lib/config'
-import BillLive from './live/BillLive'
+import { API_MODE } from '@/lib/config'
+import BillLive from './bill-live'
 import { Link, useNavigate } from 'react-router'
-import Screen from '../../components/Screen'
-import { Label } from '../../components/Section'
-import { useDemo } from '../../lib/demo/store'
-import { BILL_DUE, BILL_PAID, HMO } from '../../lib/demo/world'
+import Screen from '@/components/screen'
+import { Label } from '@/components/section'
+import { useDemo } from '@/lib/demo/store'
+import { BILL_DUE, BILL_PAID, HMO } from '@/lib/demo/world'
 import { naira } from '@ilera/ui'
 
 const BillDemo = () => {
