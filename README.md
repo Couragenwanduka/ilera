@@ -328,6 +328,30 @@ These endpoints are built and tested, but the screens still show demo data.
     access is a code change.
   - The admin can no longer read a patient's lab results
     (`/api/patients/{id}/results`).
+- Pharmacy stock:
+  - Stock is tracked by batch: `POST /api/pharmacy/batches` (a delivery) and
+    `GET /api/pharmacy/batches?medicineId=`. Medicine leaves the shelf from the
+    batch that runs out of date first.
+  - Out-of-date stock is never given out. A batch is out of date from its
+    expiry day on.
+  - Stock from before batches were tracked has no expiry and is used last.
+  - A shelf count cannot go below what the batches still hold; write the
+    missing stock off first.
+  - `GET /api/pharmacy/expiry?days=90` lists batches running out of date.
+    `POST /api/pharmacy/batches/{id}/write-off` takes out expired, damaged or
+    sent-back stock.
+  - Restock requests:
+    - The pharmacist asks (`POST /api/restock`) and can change (`PUT`) or
+      `cancel` it until the admin decides.
+    - The admin will `approve`, changing amounts if needed, or `send-back`
+      with a reason.
+    - The pharmacist then calls `receive` with each line's batch number and
+      expiry date, which puts it on the shelf.
+    - `GET /api/restock` shows open and recent requests and what was received
+      this month. `GET /api/restock/suggestions` proposes about six weeks of
+      anything running low.
+  - `GET /api/pharmacy/safety` (pharmacy and doctors) lists each prescription
+    the allergy check stopped, and what was prescribed next.
 
 ## Known gaps
 
@@ -346,7 +370,10 @@ These endpoints are built and tested, but the screens still show demo data.
   catches allergies that are written down, and there are no dose or
   drug-interaction checks yet.
 - The pharmacy's Safety checks, Restock and Expiry screens are still demo
-  screens, and the patient app does not show prescriptions yet.
+  screens (the API is ready), and the patient app does not show prescriptions
+  yet. Unit costs on restock requests are what the pharmacist types: there is
+  no supplier price list or budget yet. Ward supplies (gloves, drips) are not
+  stocked, only medicines.
 - Billing has no HMO or NHIA cover, deposits, discounts or refunds yet: a
   refund is flagged on the Money page and done by hand. Ward nights show on the
   bill only at discharge. Prices are development data for finance to replace.

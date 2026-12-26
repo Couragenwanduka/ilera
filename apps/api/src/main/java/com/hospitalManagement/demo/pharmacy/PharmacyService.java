@@ -46,9 +46,16 @@ public class PharmacyService {
 
 	private final Clock clock;
 
+	private final BatchService batches;
+
+	private final HoldLog holds;
+
 	public PharmacyService(PrescriptionRepository prescriptions, MedicineRepository medicines,
 			StockMovementRepository movements, PatientRepository patients, DoctorRepository doctors,
-			PatientSummaries summaries, StaffNames staffNames, BillingService billing, Clock clock) {
+			PatientSummaries summaries, StaffNames staffNames, BillingService billing, Clock clock,
+			BatchService batches, HoldLog holds) {
+		this.batches = batches;
+		this.holds = holds;
 		this.prescriptions = prescriptions;
 		this.medicines = medicines;
 		this.movements = movements;
@@ -71,6 +78,11 @@ public class PharmacyService {
 	public PharmacyViews.MedicineView count(UUID medicineId, int counted, UUID by) {
 		Medicine m = medicines.findById(medicineId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that medicine."));
+		int inBatches = batches.inBatches(medicineId);
+		if (counted < inBatches) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "The batches on record hold " + inBatches + " " + m.label()
+					+ ". Write off the missing stock from its batch on the Expiry screen first.");
+		}
 		int change = counted - m.getInStock();
 		if (change != 0) {
 			move(m, change, StockMovement.Reason.COUNTED, null, by);
@@ -97,6 +109,7 @@ public class PharmacyService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "That medicine is not on our list."));
 			String clash = clash(m, allergies, p.getFirstName());
 			if (clash != null) {
+				holds.record(p.getId(), doctorId, m.getId(), clash);
 				throw new ResponseStatusException(HttpStatus.CONFLICT, clash);
 			}
 			PrescriptionItem i = new PrescriptionItem();
@@ -216,9 +229,15 @@ public class PharmacyService {
 				throw new ResponseStatusException(HttpStatus.CONFLICT, "The stock count shows only " + m.getInStock()
 						+ " " + m.label() + ". Count the shelf on the Stock screen, then try again.");
 			}
+			int expired = batches.expiredLeft(m.getId());
+			if (m.getInStock() - expired < i.getQuantity()) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, expired + " of the " + m.getInStock() + " " + m.label()
+						+ " are out of date and cannot be given. Write them off on the Expiry screen, then restock.");
+			}
 		}
 		for (PrescriptionItem i : rx.getItems()) {
 			move(i.getMedicine(), -i.getQuantity(), StockMovement.Reason.DISPENSED, rx.getId(), by);
+			batches.take(i.getMedicine().getId(), i.getQuantity());
 		}
 		rx.setStatus(Prescription.Status.READY);
 		rx.setCheckedBy(by);

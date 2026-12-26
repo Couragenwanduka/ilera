@@ -64,6 +64,7 @@ public class SecurityConfig {
 				// The patient record, referrals between clinics, and the doctor's week.
 				.requestMatchers("/api/records/**").hasAnyRole("DOCTOR", "NURSE")
 				.requestMatchers("/api/referrals/**", "/api/schedule/**").hasRole("DOCTOR")
+				.requestMatchers("/api/restock/**").hasAnyRole("PHARMACIST", "ADMIN")
 
 				// Lab tests and results. The controller narrows each action to the role that does it.
 				.requestMatchers("/api/lab/**", "/api/orders/**", "/api/results/**")
