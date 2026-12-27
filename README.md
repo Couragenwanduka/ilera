@@ -403,6 +403,47 @@ These endpoints are built and tested, but the screens still show demo data.
   - `GET /api/nurse/shift` gives the nurse's first screen: who is waiting for
     vitals, who is with a doctor, bed use, the next round and open tasks.
   - Theatre prep uses `GET /api/surgeries/{id}` and the existing checks.
+- Emergencies (doctors and nurses; nothing here asks about payment):
+  - `GET /api/er/board`: the bays, who is waiting, and who is on the way
+    (partner notices from the last three hours, and vans coming here).
+  - `POST /api/er/cases` starts a case. Someone not yet known gets a short
+    description ("Unknown man, about 30") in place of a record; the nurse
+    picks the colour. `GET /api/er/cases/{id}`, then `/colour`, `/bay`,
+    `/notes`, `/vitals` (scored with NEWS2), `/seen` (the doctor is with them)
+    and `/close` with the outcome, which also closes the pages.
+    `/link` (also for the admin) links the real record, and the readings move
+    with it.
+  - Paging: `POST /api/pages`, `GET /api/pages/mine`, `GET /api/pages/{id}`,
+    and `POST /api/pages/{id}/reply` with COMING or CANT. CANT passes the page
+    on at once, to the doctor named or the next one free. A page shows each
+    step (alert, call, speakers, next doctor) with when it is due and whether
+    it happened. Every 10 seconds, a page nobody answered goes to the next
+    doctor on duty who is free and was not already paged. If nobody is free,
+    the case says so. Speakers only ever say the doctor's name and the place.
+  - `GET` and `PUT /api/admin/emergency-settings` (admin): the step times,
+    quiet hours, which wards stay quiet at night, voice, languages and the 112
+    listing.
+  - Partners (admin): `GET` and `POST /api/admin/partners`, `/{id}/new-code`,
+    `/off` and `/on`. Each partner's link needs no sign-in:
+    `GET /api/partner-link/{code}` shows only the partner's name, and
+    `POST /api/partner-link/{code}/notices` says what happened, how many of
+    each colour and when they arrive. The team marks a notice seen with
+    `POST /api/er/notices/{id}/seen`. Set the emergency phone line with
+    `ER_LINE`.
+- Ambulance road work:
+  - Crew: `GET /api/crew/job/scene`, `POST /api/crew/job/hold` (with a
+    reason) and `/clear`, and `/sos` (no confirm step).
+  - The control room: `GET /api/ambulance/alerts` lists holds and calls for
+    help still open, `GET /api/ambulance/jobs/{id}/scene`, and
+    `POST /api/ambulance/jobs/{id}/sos-seen` (nurse).
+  - Where the van can go: `GET /api/ambulance/destinations` gives our free
+    beds per ward and the other hospitals. The admin keeps that list with
+    `GET` and `POST /api/admin/hospitals`, and `PUT /api/admin/hospitals/{id}`.
+  - Looking back at a job: `POST /api/ambulance/jobs/{id}/onset` (when
+    symptoms started), and `GET /api/ambulance/jobs/{id}/look-back` (minutes in
+    each leg, from the job's own times). `POST .../lessons` notes what cost
+    time or went right, and `POST /api/ambulance/lessons/{id}/done` marks a
+    step done.
 
 ## Known gaps
 
@@ -483,6 +524,18 @@ These endpoints are built and tested, but the screens still show demo data.
   reloads its model only on start or `POST /reload`, and the live features
   count past bookings up to today while training counts those before the
   booking day (close, not identical).
+- Emergencies:
+  - Nothing really rings a phone, sends an SMS or plays the speakers yet.
+    The API only works out which step is due, for the screens to show.
+  - Speaker lines are English only. Other languages are stored as a setting
+    and are not spoken.
+  - The police are not told about a crew's call for help; the control room
+    sees it and calls.
+  - Someone who came in unknown needs their record linked before medicine
+    orders, an admission or a bill.
+  - There is no live video from the van.
+  - Stepping up picks doctors by their working hours and time off. It does
+    not yet know who is on call at night.
 - Behind nginx the audit log records nginx's address, not the computer's.
   Setting `server.forward-headers-strategy=native` fixes that once the proxy
   is trusted.

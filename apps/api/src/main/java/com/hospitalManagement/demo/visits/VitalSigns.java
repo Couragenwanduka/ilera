@@ -35,7 +35,12 @@ public class VitalSigns {
 	@Column(updatable = false)
 	private UUID admissionId;
 
-	@Column(nullable = false, updatable = false)
+	/** Set for a reading in emergency. */
+	@Column(updatable = false)
+	private UUID erCaseId;
+
+	/** Null only in emergency, for someone not yet known; set when their record is linked. */
+	@Column
 	private UUID patientId;
 
 	private Integer systolic;

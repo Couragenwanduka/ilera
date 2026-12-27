@@ -29,6 +29,8 @@ public class SecurityConfig {
 				// Public
 				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/staff-login", "/api/auth/staff-setup").permitAll()
 				.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**").permitAll()
+				// A partner's link to say who they are bringing in: no sign-in, the code in the link is the key.
+				.requestMatchers("/api/partner-link/**").permitAll()
 				.requestMatchers("/api/auth/me").authenticated()
 
 				.requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -66,6 +68,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/referrals/**", "/api/schedule/**").hasRole("DOCTOR")
 				.requestMatchers("/api/restock/**").hasAnyRole("PHARMACIST", "ADMIN")
 				.requestMatchers("/api/ward-meds/**", "/api/tasks/**", "/api/nurse/**").hasAnyRole("DOCTOR", "NURSE")
+				.requestMatchers("/api/er/**", "/api/pages/**").hasAnyRole("DOCTOR", "NURSE", "ADMIN")
 
 				// Lab tests and results. The controller narrows each action to the role that does it.
 				.requestMatchers("/api/lab/**", "/api/orders/**", "/api/results/**")
