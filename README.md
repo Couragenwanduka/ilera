@@ -537,12 +537,11 @@ no demo data, so they only work with the API.
 ## Known gaps
 
 - Setup codes are shown to the admin to pass on by hand; there is no SMS.
-- The doctor list sends every field to patients, including staff phone
-  numbers and licence numbers. It needs a smaller public shape.
 - Emails go to the stored (encrypted) address, so they would not arrive
   even with `MAIL_ENABLED=true`. The services need to decrypt first.
-- Staff PIN lockout is per staff ID. Guessing across many IDs from one
-  computer is not slowed down yet; that needs a rate limit by address.
+- The sign-in slowdown by address (10 free wrong tries in 15 minutes, then a
+  wait of up to 30 seconds) is kept in memory, so it only works with one API
+  instance and starts again when the API restarts.
 - The staff side menu counts come from `GET /api/menu-counts`, polled every
   30 seconds. The nurse's Medicines and Handover items have no count yet, and
   the pharmacy window hours box is hidden in live mode (the hours are not kept
@@ -649,8 +648,5 @@ no demo data, so they only work with the API.
     asks the surgeon in person.
   - The consent text is English only. Other languages are read aloud by a
     nurse until a checked translation exists.
-- Behind nginx the audit log records nginx's address, not the computer's.
-  Setting `server.forward-headers-strategy=native` fixes that once the proxy
-  is trusted.
 - The API's Spring Java Format check fails on some files, so the API scripts
   skip it for now. Run `./mvnw spring-javaformat:apply` in `apps/api` to fix.

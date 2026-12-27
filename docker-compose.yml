@@ -35,7 +35,12 @@ services:
       # The model service is asked only when ML_SECRET is set.
       ML_URL: ${ML_SECRET:+http://ml:8090}
       ML_SECRET: ${ML_SECRET:-}
-    ports: ["8080:8080"]
+      # Behind nginx: take the computer's address from X-Forwarded-For (set by nginx), so the
+      # audit log and the sign-in slowdown see the real computer, not nginx.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    # Only this machine reaches the API directly; everyone else comes through nginx, which
+    # sets the forwarded address the API trusts.
+    ports: ["127.0.0.1:8080:8080"]
 
   # The model service (apps/ml). Not published on any port: only the API talks to it.
   # MLflow's runs and models live in the ml-data volume. Train inside it (make docker-ml-train),

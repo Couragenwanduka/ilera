@@ -17,6 +17,8 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
 import com.hospitalManagement.demo.utils.EmailSender;
+import com.hospitalManagement.demo.security.CurrentUserService;
+import com.hospitalManagement.demo.security.Role;
 
 
 @RestController
@@ -27,21 +29,29 @@ public class DoctorController {
     @Autowired
     private final EmailSender emailSender;
 
-    public DoctorController(DoctorService service, EmailSender emailSender){
+    private final CurrentUserService currentUser;
+
+    public DoctorController(DoctorService service, EmailSender emailSender, CurrentUserService currentUser){
         this.service = service;
         this.emailSender = emailSender;
+        this.currentUser = currentUser;
     }
 
+    // Only an admin sees a doctor's full record; everyone else gets the short card.
     @GetMapping
-    public ResponseEntity<Page<Doctor>>getAllDoctor(Pageable pageable){
+    public ResponseEntity<Page<?>> getAllDoctor(Pageable pageable){
        Page<Doctor> doctors = service.getAllDoctors(pageable);
-       return ResponseEntity.ok(doctors);
+       return ResponseEntity.ok(isAdmin() ? doctors : doctors.map(DoctorCard::of));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Doctor> getDoctorById(@PathVariable UUID id){
+    public ResponseEntity<?> getDoctorById(@PathVariable UUID id){
         Doctor doctor = service.getDoctorById(id);
-        return ResponseEntity.ok(doctor);
+        return ResponseEntity.ok(isAdmin() ? doctor : DoctorCard.of(doctor));
+    }
+
+    private boolean isAdmin() {
+        return currentUser.signedIn().getRole() == Role.ADMIN;
     }
 
    @PostMapping

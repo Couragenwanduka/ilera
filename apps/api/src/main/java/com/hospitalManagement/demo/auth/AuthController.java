@@ -21,6 +21,7 @@ import com.hospitalManagement.demo.staff.StaffRepository;
 import com.hospitalManagement.demo.security.SignedInUser;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -34,13 +35,17 @@ public class AuthController {
     private final DoctorRepository doctorRepository;
     private final StaffRepository staffRepository;
 
+    private final SignInThrottle throttle;
+
     public AuthController(AuthenticationManager authenticationManager,
                           JwtUtil jwtUtil,
                           UserDetailsService userDetailsService,
                           CurrentUserService currentUserService,
                           StaffPinService staffPinService,
                           DoctorRepository doctorRepository,
-                          StaffRepository staffRepository) {
+                          StaffRepository staffRepository,
+                          SignInThrottle throttle) {
+        this.throttle = throttle;
         this.staffPinService = staffPinService;
         this.doctorRepository = doctorRepository;
         this.staffRepository = staffRepository;
@@ -52,6 +57,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest http) {
+        throttle.check(http.getRemoteAddr());
         try {
             // 1. Check email and password
             authenticationManager.authenticate(
@@ -76,6 +82,7 @@ public class AuthController {
             return ResponseEntity.ok(new LoginResponse(token, role));
 
         } catch (AuthenticationException e) {
+            throttle.wrong(http.getRemoteAddr());
             return ResponseEntity.status(401).body("Invalid email or password");
         }
     }
@@ -83,7 +90,15 @@ public class AuthController {
     /** Staff sign-in on a ward computer: staff number and 6-digit PIN. */
     @PostMapping("/staff-login")
     public StaffLogin.Response staffLogin(@RequestBody StaffLogin.Request request, HttpServletRequest http) {
-        SignedInUser user = staffPinService.signIn(request.staffNumber(), request.pin());
+        throttle.check(http.getRemoteAddr());
+        SignedInUser user;
+        try {
+            user = staffPinService.signIn(request.staffNumber(), request.pin());
+        } catch (ResponseStatusException e) {
+            // Wrong PINs and locked IDs both count: a guesser moving across IDs hits locks too.
+            throttle.wrong(http.getRemoteAddr());
+            throw e;
+        }
         http.setAttribute(SignedInUser.REQUEST_ATTRIBUTE, user);
         String role = user.getRole().authority();
         String unit = switch (user.getRole()) {
