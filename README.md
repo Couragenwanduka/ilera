@@ -473,6 +473,46 @@ These endpoints are built and tested, but the screens still show demo data.
   - Someone who died in emergency before their record was found is recorded
     against the case. Linking the record later moves the death to it, and
     release waits until then.
+- Patient app (PATIENT only, except where said):
+  - `POST /api/auth/sign-up` (no sign-in) makes an account and signs the
+    patient in. The password must be 10 to 72 characters. It records their
+    answer on reminders.
+  - `GET /api/me/home`:
+    - the next visit (theirs or family's)
+    - results signed in the last two weeks
+    - what is left to pay
+    - today's doses taken
+    - medicines ready to collect
+    - family in hospital or with an ambulance on the way
+  - `GET` and `PUT /api/me/profile`: phone, address, emergency contact,
+    language, HMO and SMS reminders. The language is stored only: medical text
+    stays in English.
+  - `GET /api/me/medicines`: medicines from the last 180 days, with the
+    doctor's directions. The patient sets their own reminder times
+    (`PUT /api/me/medicines/{itemId}/times`) and marks doses
+    (`POST .../doses`). Ìlera does not read times out of the directions. Set
+    the pharmacy line with `PHARMACY_LINE`.
+  - Family:
+    - `GET /api/me/family` lists the people I act for, the people who act
+      for me, and requests waiting for me.
+    - `POST /api/me/family` asks, with the person's hospital number and date
+      of birth. They say `/yes` or `/no` from their own account, and either
+      person can end it with `DELETE /api/me/family/{id}`.
+    - The desk links a child, or someone who can't use the app, in person
+      with `POST /api/admin/family-links` and a note.
+    - Family can book and cancel visits, see the bill and pay it, follow a
+      stay (`/api/me/family/{id}/stay`: ward, bed, day and charges by day) and
+      follow an ambulance (`/api/me/family/{id}/ambulance`).
+    - They can't see results, notes or consents.
+  - Consent for a procedure:
+    - The surgeon writes what happens, why, the risks and what happens if
+      they say no (`PUT /api/surgeries/{id}/consent-form`).
+    - The nurse with the patient opens it for two hours
+      (`POST .../consent-form/with-me`).
+    - Only the patient signs, on their own phone
+      (`POST /api/me/consents/{id}/sign`). Signing ticks the theatre's consent
+      check in the nurse's name. Questions go with
+      `POST /api/me/consents/{id}/questions`.
 
 ## Known gaps
 
@@ -573,6 +613,18 @@ These endpoints are built and tested, but the screens still show demo data.
     cancelled. Giving it out is refused, because nothing new can be charged.
   - Signing can't be undone in the app: a wrong record needs a database fix
     by hand.
+- Patient app:
+  - Sign-up always makes a new record. A walk-in who signs up later is not
+    matched to their desk record; the desk merges them by hand.
+  - There is no email or phone check at sign-up, and no password reset in
+    the app.
+  - Reminders are stored, but no SMS is sent.
+  - Family access is all or nothing (booking, the bill, the stay and the
+    ambulance), with no finer choices yet.
+  - The surgeon's answer to a consent question is not built; the patient
+    asks the surgeon in person.
+  - The consent text is English only. Other languages are read aloud by a
+    nurse until a checked translation exists.
 - Behind nginx the audit log records nginx's address, not the computer's.
   Setting `server.forward-headers-strategy=native` fixes that once the proxy
   is trusted.

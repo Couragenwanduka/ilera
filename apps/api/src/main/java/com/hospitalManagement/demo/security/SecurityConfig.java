@@ -27,7 +27,7 @@ public class SecurityConfig {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				// Public
-				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/staff-login", "/api/auth/staff-setup").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/staff-login", "/api/auth/staff-setup", "/api/auth/sign-up").permitAll()
 				.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**").permitAll()
 				// A partner's link to say who they are bringing in: no sign-in, the code in the link is the key.
 				.requestMatchers("/api/partner-link/**").permitAll()
@@ -70,6 +70,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/ward-meds/**", "/api/tasks/**", "/api/nurse/**").hasAnyRole("DOCTOR", "NURSE")
 				.requestMatchers("/api/er/**", "/api/pages/**").hasAnyRole("DOCTOR", "NURSE", "ADMIN")
 				.requestMatchers("/api/deaths/**").hasAnyRole("DOCTOR", "NURSE", "ADMIN")
+				.requestMatchers("/api/me/**").hasRole("PATIENT")
 
 				// Lab tests and results. The controller narrows each action to the role that does it.
 				.requestMatchers("/api/lab/**", "/api/orders/**", "/api/results/**")

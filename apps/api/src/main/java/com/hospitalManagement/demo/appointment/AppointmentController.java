@@ -19,9 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
-import com.hospitalManagement.demo.security.CurrentUser;
 import com.hospitalManagement.demo.security.CurrentUserService;
 
 @RestController
@@ -37,7 +35,7 @@ public class AppointmentController {
 		this.currentUserService = currentUserService;
 	}
 
-	/** Patients may only book for themselves. Staff may book for anyone. */
+	/** Patients book for themselves or for family who agreed to it. Staff may book for anyone. */
 	@PostMapping
 	public ResponseEntity<AppointmentDTO> createAppointment(@RequestBody @Valid AppointmentDTO dto) {
 		requireSelfIfPatient(dto.getPatientId());
@@ -93,10 +91,7 @@ public class AppointmentController {
 	}
 
 	private void requireSelfIfPatient(UUID patientId) {
-		CurrentUser me = currentUserService.get();
-		if (me.isPatient() && !me.id().equals(patientId)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-		}
+		currentUserService.requireSelfOrFamily(patientId);
 	}
 
 }

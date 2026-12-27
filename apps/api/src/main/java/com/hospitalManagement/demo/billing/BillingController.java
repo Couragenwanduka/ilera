@@ -71,8 +71,8 @@ public class BillingController {
 	@PostMapping("/patients/{id}/online-payments")
 	public BillingViews.Started payOnline(@PathVariable UUID id, @RequestBody @Valid BillingViews.PickCharges in) {
 		SignedInUser me = require(Role.PATIENT);
-		if (!me.getId().equals(id)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only pay your own bill.");
+		if (!currentUser.actsFor(me.getId(), id)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only pay your own bill, or family's.");
 		}
 		AuditFilter.markPatient(id);
 		return service.startOnline(id, in.chargeIds(), me.getUsername());
@@ -122,7 +122,7 @@ public class BillingController {
 
 	private void ownOrDesk(UUID patientId) {
 		SignedInUser me = currentUser.signedIn();
-		boolean allowed = me.getRole() == Role.PATIENT ? me.getId().equals(patientId)
+		boolean allowed = me.getRole() == Role.PATIENT ? currentUser.actsFor(me.getId(), patientId)
 				: Arrays.asList(DESK).contains(me.getRole());
 		if (!allowed) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your role cannot do this.");
