@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { PageHead, Panel, Pill } from '@/components/ui'
 import { btn } from '@/components/styles'
-import { useCancelSurgery, useFinishSurgery, useStartSurgery, useTheatreDay, useTickCheck } from '../../hooks/use-theatre'
-import { CHECKS } from '../../lib/format'
+import { useCancelSurgery, useFinishSurgery, useStartSurgery, useTheatreDay } from '../../hooks/use-theatre'
 import type { Surgery } from '../../types'
+import ConsentCard from '../consent-card/consent-card'
+import SurgeryChecks from '../surgery-checks'
 import { lagosHour, lagosTime } from '@/lib/format'
 
 const START = 8
@@ -27,7 +28,6 @@ const Failed = ({ error }: { error: Error | null }) =>
 const TheatreLive = () => {
   const confirm = useConfirm()
   const day = useTheatreDay()
-  const tick = useTickCheck()
   const start = useStartSurgery()
   const finish = useFinishSurgery()
   const cancel = useCancelSurgery()
@@ -38,7 +38,7 @@ const TheatreLive = () => {
   const list = day.data.surgeries
   const s = list.find((x) => x.id === picked) ?? list.find((x) => x.status !== 'DONE') ?? list[0]
   const left = s ? s.checks.filter((c) => !c.done).length : 0
-  const pick = (id: string) => { setPicked(id); tick.reset(); start.reset(); finish.reset(); cancel.reset() }
+  const pick = (id: string) => { setPicked(id); start.reset(); finish.reset(); cancel.reset() }
 
   return (
     <>
@@ -79,22 +79,8 @@ const TheatreLive = () => {
             <Pill tone={tone(s).pill}>{tone(s).text}</Pill>
           </div>
           {s.patient.allergies.length > 0 && <div className="flex flex-wrap gap-1.5">{s.patient.allergies.map((a) => <Pill key={a} tone="alarm">! Allergic to {a}</Pill>)}</div>}
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {CHECKS.map(([key, label]) => {
-              const c = s.checks.find((x) => x.key === key)!
-              return (
-                <li key={key}>
-                  <button type="button" role="checkbox" aria-checked={c.done} disabled={s.status !== 'BOOKED' || tick.isPending}
-                    onClick={() => tick.mutate({ id: s.id, key, done: !c.done })}
-                    className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ${c.done ? 'bg-safe text-[#1E4D33]' : 'bg-[#FBE4E2] text-[#7A1A14]'}`}>
-                    <span aria-hidden="true" className="font-bold">{c.done ? '✓' : '!'}</span>
-                    <span className="flex flex-1 flex-col">{label}{c.done && c.doneBy && <span className="text-xs opacity-80">{c.doneBy}{c.doneAt ? ` · ${lagosTime(c.doneAt)}` : ''}</span>}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-          <Failed error={tick.error ?? start.error ?? finish.error ?? cancel.error} />
+          <SurgeryChecks s={s} />
+          <Failed error={start.error ?? finish.error ?? cancel.error} />
           <div className="flex flex-wrap items-center gap-2">
             {s.status === 'BOOKED' && (
               <>
@@ -117,6 +103,7 @@ const TheatreLive = () => {
           <p className="sub text-[13px]">No surgery starts until every check is green. Emergencies skip the money, never the safety checks.</p>
         </Panel>
       )}
+      {s && s.status === 'BOOKED' && <ConsentCard surgeryId={s.id} role="DOCTOR" />}
     </>
   )
 }

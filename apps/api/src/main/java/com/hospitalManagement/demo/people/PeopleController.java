@@ -28,6 +28,12 @@ public class PeopleController {
 		this.currentUser = currentUser;
 	}
 
+	/** For the second person on a check. Doctors, nurses and the admin desk. */
+	@GetMapping("/api/colleagues")
+	public java.util.List<PeopleService.Colleague> colleagues() {
+		return service.colleagues();
+	}
+
 	@GetMapping("/api/admin/people")
 	public PeopleService.Directory directory() {
 		return service.directory();

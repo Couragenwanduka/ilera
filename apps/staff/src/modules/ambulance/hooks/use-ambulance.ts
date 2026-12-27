@@ -40,3 +40,15 @@ export const useCrewVitals = () => useInvalidating(AMB, (v: NewVitals) => ambula
 export const useCrewHandover = () => useInvalidating(AMB, (h: Handover) => ambulanceApi.crewHandover(h))
 
 export const useCrewVanReady = () => useInvalidating(AMB, ambulanceApi.crewVanReady)
+
+export const useCrewScene = () => useQuery({ queryKey: [...AMB, 'scene'], queryFn: ambulanceApi.crewScene, refetchInterval: 5_000 })
+export const useCrewHold = () => useInvalidating(AMB, ambulanceApi.crewHold)
+export const useCrewClear = () => useInvalidating(AMB, ambulanceApi.crewClear)
+export const useCrewSos = () => useInvalidating(AMB, ambulanceApi.crewSos)
+export const useAlerts = () => useQuery({ queryKey: [...AMB, 'alerts'], queryFn: ambulanceApi.alerts, refetchInterval: 5_000 })
+export const useSosSeen = () => useInvalidating(AMB, ambulanceApi.sosSeen)
+export const useDestinations = () => useQuery({ queryKey: [...AMB, 'destinations'], queryFn: ambulanceApi.destinations, refetchInterval: 30_000 })
+export const useLookBack = (id: string | null) => useQuery({ queryKey: [...AMB, 'look-back', id], queryFn: () => ambulanceApi.lookBack(id!), enabled: !!id, refetchInterval: false })
+export const useOnset = () => useInvalidating(AMB, ambulanceApi.onset)
+export const useAddLesson = () => useInvalidating(AMB, ambulanceApi.addLesson)
+export const useLessonDone = () => useInvalidating(AMB, ambulanceApi.lessonDone)

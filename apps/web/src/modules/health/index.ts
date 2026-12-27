@@ -1,3 +1,5 @@
-export { default as MedicinePage } from './components/medicine'
-export { default as ResultPage } from './components/result'
-export { default as ResultsPage } from './components/results'
+export { default as MedicinePage } from './components/medicine/medicine'
+export { default as ResultPage } from './components/result/result'
+export { default as ResultsPage } from './components/results/results'
+export { useAskSurgeon, useConsent, useConsents, useSignConsent } from './hooks/use-health'
+export type { ConsentForm } from './types'

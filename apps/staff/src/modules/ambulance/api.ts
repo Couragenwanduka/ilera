@@ -1,5 +1,7 @@
 import { post, request } from '@/lib/api'
-import type { AmbulanceBoard, AmbulanceJob, CrewView, Handover, JobPriority, NewCall, NewVitals, Van, VanState } from './types'
+import type {
+  AmbulanceBoard, AmbulanceJob, CrewView, Destinations, Handover, JobPriority, LookBack, NewCall, NewLesson, NewVitals, Scene, Van, VanState,
+} from './types'
 
 export const ambulanceApi = {
   ambulanceBoard: () => request<AmbulanceBoard>('/ambulance/board'),
@@ -20,4 +22,15 @@ export const ambulanceApi = {
   crewVitals: (v: NewVitals) => post<AmbulanceJob>('/crew/job/vitals', v),
   crewHandover: (h: Handover) => post<AmbulanceJob>('/crew/job/handover', h),
   crewVanReady: () => post<Van>('/crew/van/ready'),
+  crewScene: () => request<Scene | undefined>('/crew/job/scene'),
+  crewHold: (reason: string) => post<Scene>('/crew/job/hold', { reason }),
+  crewClear: () => post<Scene>('/crew/job/clear'),
+  crewSos: () => post<Scene>('/crew/job/sos'),
+  alerts: () => request<Scene[]>('/ambulance/alerts'),
+  sosSeen: (jobId: string) => post<Scene>(`/ambulance/jobs/${jobId}/sos-seen`),
+  destinations: () => request<Destinations>('/ambulance/destinations'),
+  onset: ({ id, at }: { id: string; at: string }) => post<LookBack>(`/ambulance/jobs/${id}/onset`, { at }),
+  lookBack: (id: string) => request<LookBack>(`/ambulance/jobs/${id}/look-back`),
+  addLesson: ({ id, ...l }: NewLesson & { id: string }) => post<LookBack>(`/ambulance/jobs/${id}/lessons`, l),
+  lessonDone: (id: string) => post<unknown>(`/ambulance/lessons/${id}/done`),
 }

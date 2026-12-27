@@ -317,9 +317,17 @@ The rules:
   staff app's per-role screens of a shared view (`doctor-messages`,
   `nurse-messages`) sit together in that domain's module.
 
-## API ready, screen not wired yet
+## Screens on the API
 
-These endpoints are built and tested, but the screens still show demo data.
+The staff and patient apps use these endpoints when started with
+`VITE_API_MODE=live`; without it they show demo data. Each screen keeps its
+demo version beside a `-live.tsx` file.
+
+Still demo only, with no API behind them yet: the ambulance call-in screen,
+the doctor's "on the way" screen, the edge-case pages and the calls and
+messages demos. The admin has no screen yet for other hospitals
+(`/api/admin/hospitals`) or for desk family links
+(`POST /api/admin/family-links`).
 
 - Patient record (doctors and nurses): `GET /api/records/{patientId}` (allergies,
   readings with NEWS2, visits with diagnoses, medicines from the last 180 days,
@@ -460,6 +468,9 @@ These endpoints are built and tested, but the screens still show demo data.
   - After signing, the record is read only: the database refuses new visits,
     readings, orders, prescriptions, admissions, charges and messages. The
     patient account can no longer sign in.
+  - `GET /api/colleagues` (doctors, nurses and the admin) lists doctors,
+    nurses and admins by name and role, with no phone numbers, to pick the
+    second person who checked.
   - `GET /api/deaths` lists those not yet released (burials today first).
     `GET /api/deaths/{id}` and `/api/deaths/patient/{patientId}` show one.
     Only doctors and nurses see the cause.

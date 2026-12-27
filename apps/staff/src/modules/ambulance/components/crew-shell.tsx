@@ -20,11 +20,11 @@ const CrewShell = () => {
           <button type="button" aria-label="Sign out" title="Sign out" className="rounded-lg p-1.5 text-[#C8D2E2] hover:bg-white/10" onClick={async () => { if (await confirm({ title: 'Sign out?', body: 'You need your staff ID and PIN to sign in again.', yes: 'Sign out' })) { staffSession.signOut(); navigate('/sign-in') } }}><Icon name="lock" size={18} /></button>
         </header>
         <main className="flex flex-1 flex-col gap-4 p-4"><Outlet /></main>
-        {!isLive && <nav aria-label="Crew" className="sticky bottom-0 grid grid-cols-2 gap-1 border-t border-[#2C3A52] bg-[#0E1624] p-2">
-          {[['/crew', 'AMB-2 job'], ['/crew/scene-risk', 'What if: crowd at night']].map(([to, l]) => (
+        <nav aria-label="Crew" className="sticky bottom-0 grid grid-cols-2 gap-1 border-t border-[#2C3A52] bg-[#0E1624] p-2">
+          {(isLive ? [['/crew', 'The job'], ['/crew/scene-risk', 'Scene safety']] : [['/crew', 'AMB-2 job'], ['/crew/scene-risk', 'What if: crowd at night']]).map(([to, l]) => (
             <NavLink key={to} to={to} end className={({ isActive }) => `flex h-11 items-center justify-center rounded-xl text-sm font-semibold ${isActive ? 'bg-white text-[#0E1624]' : 'text-[#C8D2E2]'}`}>{l}</NavLink>
           ))}
-        </nav>}
+        </nav>
       </div>
     </div>
   )

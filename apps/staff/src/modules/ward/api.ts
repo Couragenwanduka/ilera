@@ -1,5 +1,7 @@
 import { post, request } from '@/lib/api'
-import type { Admission, BedForecast, NewAdmission, WardDetail, WardSummary } from './types'
+import type {
+  Admission, BedForecast, HandoverNote, HandoverPatient, NewAdmission, NewDose, NewTask, Round, Shift, WardDetail, WardSummary, WardTask,
+} from './types'
 
 export const wardApi = {
   bedForecast: () => request<BedForecast>('/forecasts/beds'),
@@ -13,4 +15,14 @@ export const wardApi = {
   giveBed: (id: string, bedId: string) => post<Admission>(`/admissions/${id}/bed`, { bedId }),
   cancelAdmission: (id: string) => post<Admission>(`/admissions/${id}/cancel`),
   discharge: (id: string, summary: string) => post<Admission>(`/admissions/${id}/discharge`, { summary }),
+  round: (wardId: string, time: string | null) => request<Round>(`/wards/${wardId}/round${time ? `?time=${time}` : ''}`),
+  recordDose: ({ orderId, ...d }: NewDose & { orderId: string }) => post<unknown>(`/ward-meds/${orderId}/doses`, d),
+  handover: (wardId: string) => request<HandoverPatient[]>(`/wards/${wardId}/handover`),
+  writeHandover: ({ admissionId, ...n }: HandoverNote & { admissionId: string }) =>
+    request<HandoverPatient>(`/admissions/${admissionId}/handover`, { method: 'PUT', body: JSON.stringify(n) }),
+  tasks: (wardId: string | null) => request<WardTask[]>(`/tasks${wardId ? `?wardId=${wardId}` : ''}`),
+  addTask: (t: NewTask) => post<WardTask>('/tasks', t),
+  taskDone: (id: string) => post<WardTask>(`/tasks/${id}/done`),
+  taskReopen: (id: string) => post<WardTask>(`/tasks/${id}/reopen`),
+  shift: () => request<Shift>('/nurse/shift'),
 }

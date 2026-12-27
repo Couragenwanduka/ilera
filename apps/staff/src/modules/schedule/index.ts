@@ -1,1 +1,1 @@
-export { default as SchedulePage } from './components/schedule'
+export { default as SchedulePage } from './components/schedule/schedule'

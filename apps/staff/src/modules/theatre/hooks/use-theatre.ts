@@ -19,3 +19,8 @@ export const useStartSurgery = () => useInvalidating(THEATRE, theatreApi.startSu
 export const useFinishSurgery = () => useInvalidating(THEATRE, theatreApi.finishSurgery)
 
 export const useCancelSurgery = () => useInvalidating(THEATRE, theatreApi.cancelSurgery)
+
+export const useConsentForm = (id: string | null) =>
+  useQuery({ queryKey: [...THEATRE, 'consent', id], queryFn: () => theatreApi.consentForm(id!), enabled: !!id, refetchInterval: 15_000 })
+export const useExplain = () => useInvalidating(THEATRE, theatreApi.explain)
+export const useNurseWith = () => useInvalidating(THEATRE, theatreApi.nurseWith)

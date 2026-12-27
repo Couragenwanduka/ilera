@@ -1,0 +1,11 @@
+import { request, type LoginResponse } from '@/lib/api'
+
+export type SignUp = {
+  firstName: string; lastName: string; email: string; password: string; phoneNumber: string; address: string; dateOfBirth: string
+  gender: 'FEMALE' | 'MALE' | 'OTHER'; emergencyContactName: string; emergencyContactPhone: string; emergencyContactRelationship: string
+  reminders: boolean
+}
+
+export const authApi = {
+  signUp: (s: SignUp) => request<LoginResponse>('/auth/sign-up', { method: 'POST', body: JSON.stringify(s) }),
+}

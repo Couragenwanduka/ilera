@@ -27,3 +27,18 @@ export const useCancelAdmission = () => useInvalidating(BEDS, wardApi.cancelAdmi
 export const useDischarge = () => useInvalidating(BEDS, ({ id, summary }: { id: string; summary: string }) => wardApi.discharge(id, summary))
 
 export const useCleanBed = () => useInvalidating(BEDS, wardApi.cleanBed)
+
+export const useRound = (wardId: string | null, time: string | null) =>
+  useQuery({ queryKey: ['round', wardId, time], queryFn: () => wardApi.round(wardId!, time), enabled: !!wardId })
+export const useRecordDose = () => useInvalidating(['round'], wardApi.recordDose)
+
+export const useHandover = (wardId: string | null) =>
+  useQuery({ queryKey: ['handover', wardId], queryFn: () => wardApi.handover(wardId!), enabled: !!wardId })
+export const useWriteHandover = () => useInvalidating(['handover'], wardApi.writeHandover)
+
+export const useTasks = (wardId: string | null) => useQuery({ queryKey: ['tasks', wardId], queryFn: () => wardApi.tasks(wardId) })
+export const useAddTask = () => useInvalidating(['tasks'], wardApi.addTask)
+export const useTaskDone = () => useInvalidating(['tasks'], wardApi.taskDone)
+export const useTaskReopen = () => useInvalidating(['tasks'], wardApi.taskReopen)
+
+export const useShift = () => useQuery({ queryKey: ['shift'], queryFn: wardApi.shift, refetchInterval: 30_000 })

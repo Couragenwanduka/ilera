@@ -246,6 +246,12 @@ class DeathIntegrationTest {
 		assertThat(prep.get("surgeryInLast24Hours").asBoolean()).isFalse();
 		call(get("/api/deaths/prepare?patientId=" + ada.getId()), nurseToken, null, 403);
 
+		// The second checker is picked from colleagues: names and roles only.
+		JsonNode colleagues = call(get("/api/colleagues"), doctorToken, null, 200);
+		assertThat(colleagues.findValuesAsString("role")).contains("NURSE", "DOCTOR");
+		assertThat(colleagues.get(0).has("phone")).isFalse();
+		call(get("/api/colleagues"), patientToken, null, 403);
+
 		call(post("/api/deaths"), nurseToken, death(false), 403);
 		Map<String, Object> self = death(false);
 		self.put("checkedWith", doc);

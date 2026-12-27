@@ -10,27 +10,30 @@ import { useBill, usePayOnline } from '../../hooks/use-billing'
 
 const kobo = (k: number) => naira(k / 100)
 
-// The patient's own bill, from the hospital system. Paying online finishes on Paystack's page.
-const BillLive = () => {
+// The patient's own bill, or family's they act for, from the hospital system. Paying online
+// finishes on Paystack's page.
+const BillLive = ({ patientId, name, back = '/' }: { patientId?: string; name?: string; back?: string }) => {
   const confirm = useConfirm()
   const me = useSession()!.me
-  const bill = useBill(me.id)
+  const who = patientId ?? me.id
+  const title = name ? `${name}'s bill` : 'Bill'
+  const bill = useBill(who)
   const pay = usePayOnline()
   const [off, setOff] = useState<Record<string, boolean>>({})
 
-  if (bill.isPending) return <Screen title="Bill" back="/"><Loading label="Loading your bill" /></Screen>
-  if (bill.isError) return <Screen title="Bill" back="/"><ErrorCard title="We could not load your bill." body={bill.error.message} /></Screen>
+  if (bill.isPending) return <Screen title={title} back={back}><Loading label="Loading your bill" /></Screen>
+  if (bill.isError) return <Screen title={title} back={back}><ErrorCard title="We could not load your bill." body={bill.error.message} /></Screen>
   const b = bill.data
   const picked = b.due.filter((l) => !off[l.id])
   const total = picked.reduce((t, l) => t + l.amountKobo, 0)
 
   const start = async () => {
     if (!(await confirm({ title: `Pay ${kobo(total)} on Paystack?`, body: 'You finish on Paystack\'s secure page, by card or bank transfer. Ìlera never sees your card number.', yes: 'Go to Paystack' }))) return
-    pay.mutate({ patientId: me.id, chargeIds: picked.map((l) => l.id) }, { onSuccess: (s) => window.location.assign(s.payUrl) })
+    pay.mutate({ patientId: who, chargeIds: picked.map((l) => l.id) }, { onSuccess: (s) => window.location.assign(s.payUrl) })
   }
 
   return (
-    <Screen title="Bill" back="/"
+    <Screen title={title} back={back}
       footer={b.due.length > 0 && b.onlinePayment && (
         <button type="button" disabled={total === 0 || pay.isPending} onClick={() => void start()}
           className="h-14 w-full rounded-2xl bg-indigo text-[17px] font-semibold text-white disabled:bg-mist disabled:text-muted">

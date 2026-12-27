@@ -32,3 +32,9 @@ export const useRecordVitals = () => useFloorMutation(({ id, reading }: { id: st
 export const useStartVisit = () => useFloorMutation(visitsApi.startVisit)
 
 export const useFinishVisit = () => useFloorMutation(visitsApi.finishVisit)
+
+export const useVisitNote = (id: string | null) => useQuery({ queryKey: ['note', id], queryFn: () => visitsApi.note(id!), enabled: !!id, refetchInterval: false })
+export const useSaveNote = () => {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: visitsApi.saveNote, onSuccess: (n) => qc.setQueryData(['note', n.visitId], n) })
+}

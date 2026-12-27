@@ -18,3 +18,10 @@ export type TheatreDay = { date: string; theatres: Array<{ id: string; name: str
 export type Slot = { theatreId: string; theatre: string; startsAt: string }
 
 export type NewSurgery = { patientId: string; procedure: string; minutes: number; urgency: Urgency; theatreId: string; startsAt: string }
+
+export type ConsentForm = {
+  surgeryId: string; procedure: string; startsAt: string; theatre: string; surgeon: string | null
+  whatHappens: string | null; why: string | null; risks: string | null; ifNo: string | null
+  withNurse: string | null; nurseHereNow: boolean; signedAt: string | null; questions: string | null
+}
+export type Explain = { whatHappens: string; why: string; risks: string; ifNo: string }

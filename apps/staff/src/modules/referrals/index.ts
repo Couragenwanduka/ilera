@@ -1,1 +1,1 @@
-export { default as ReferralsPage } from './components/referrals'
+export { default as ReferralsPage } from './components/referrals/referrals'

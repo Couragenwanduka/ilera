@@ -95,6 +95,20 @@ public class PeopleService {
 		this.decoyHash = encoder.encode("decoy-" + UUID.randomUUID());
 	}
 
+	/** A colleague to pick as the second person on a check: a name and role only. */
+	public record Colleague(UUID id, String name, String role) {
+	}
+
+	/** Active doctors, nurses and admins, for second checks (a death, counted belongings). No contact details. */
+	public List<Colleague> colleagues() {
+		return jdbc.query("""
+				SELECT id, 'Dr ' || first_name || ' ' || last_name, 'DOCTOR' FROM doctor WHERE coalesce(is_available, true)
+				UNION ALL SELECT id, first_name || ' ' || last_name, role FROM staff WHERE active AND role = 'NURSE'
+				UNION ALL SELECT id, first_name || ' ' || last_name, 'ADMIN' FROM admin
+				ORDER BY 2
+				""", (rs, i) -> new Colleague(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)));
+	}
+
 	public Directory directory() {
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		LocalDate today = now.atZoneSameInstant(ClockConfig.LAGOS).toLocalDate();

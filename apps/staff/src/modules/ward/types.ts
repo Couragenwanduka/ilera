@@ -29,3 +29,29 @@ export type WardOutlook = {
 }
 
 export type BedForecast = { wards: WardOutlook[]; basis: string }
+
+export type DoseStatus = 'GIVEN' | 'HELD' | 'REFUSED'
+export type RoundDose = {
+  orderId: string; medicine: string; dose: string; route: string; why: string | null; checkFirst: string | null; time: string; dueAt: string
+  status: DoseStatus | null; reason: string | null; doneBy: string | null; doneAt: string | null
+}
+export type RoundPatient = { admissionId: string; bed: string | null; patient: PatientSummary; doses: RoundDose[] }
+export type Round = { wardId: string; day: string; times: string[]; time: string | null; due: number; done: number; patients: RoundPatient[] }
+export type NewDose = { time: string; status: DoseStatus; reason?: string; bandChecked: boolean }
+
+export type HandoverPatient = {
+  admissionId: string; bed: string | null; patient: PatientSummary; about: string | null; changed: string | null; watch: string | null
+  writtenBy: string | null; writtenAt: string | null; lastNews2: number | null; lastObsAt: string | null
+}
+export type HandoverNote = { about: string; changed: string; watch: string }
+export type WardTask = {
+  id: string; wardId: string | null; patientId: string | null; patient: string | null; what: string; dueAt: string | null
+  createdBy: string | null; createdAt: string; doneBy: string | null; doneAt: string | null
+}
+export type NewTask = { what: string; wardId?: string; patientId?: string; dueAt?: string }
+export type Shift = {
+  waitingForVitals: number; longestWaitMinutes: number | null
+  withDoctor: Array<{ visitId: string; patient: string; doctor: string; since: string }>
+  wards: Array<{ wardId: string; name: string; beds: number; inUse: number }>
+  nextRound: string | null; dosesInNextRound: number; openTasks: number; nextTasks: WardTask[]
+}

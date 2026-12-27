@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInvalidating } from '@/lib/api'
 import type { NewPrescription } from '../types'
 import { pharmacyApi } from '../api'
 
@@ -29,3 +30,15 @@ export const useReadyPrescription = () => useRxMutation(pharmacyApi.readyPrescri
 export const useCollectPrescription = () => useRxMutation(pharmacyApi.collectPrescription)
 
 export const useCountMedicine = () => useRxMutation(({ id, inStock }: { id: string; inStock: number }) => pharmacyApi.countMedicine(id, inStock))
+
+const R = ['restock'] as const
+export const useRestock = () => useQuery({ queryKey: [...R, 'board'], queryFn: pharmacyApi.restock })
+export const useRestockSuggestions = () => useQuery({ queryKey: [...R, 'suggestions'], queryFn: pharmacyApi.restockSuggestions })
+export const useAskRestock = () => useInvalidating(R, pharmacyApi.askRestock)
+export const useCancelRestock = () => useInvalidating(R, pharmacyApi.cancelRestock)
+export const useApproveRestock = () => useInvalidating(R, pharmacyApi.approveRestock)
+export const useSendBackRestock = () => useInvalidating(R, pharmacyApi.sendBackRestock)
+export const useReceiveRestock = () => useInvalidating(R, pharmacyApi.receiveRestock)
+export const useExpiry = (days: number) => useQuery({ queryKey: ['expiry', days], queryFn: () => pharmacyApi.expiry(days) })
+export const useWriteOff = () => useInvalidating(['expiry'], pharmacyApi.writeOff)
+export const useSafety = () => useQuery({ queryKey: ['safety'], queryFn: pharmacyApi.safety, refetchInterval: 30_000 })

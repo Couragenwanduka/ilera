@@ -5,6 +5,7 @@ import { Note, PageHead, Panel, Pill, Title } from '@/components/ui'
 import JobDetail from './job-detail'
 import { PRIORITY_TEXT, PRIORITY_TONE } from '../../lib/priority'
 import { useAmbulanceBoard, useNewCall } from '../../hooks/use-ambulance'
+import CrewAlerts from '../crew-alerts'
 import { JOB_STATUS, VAN_STATE } from '../../lib/format'
 import type { JobPriority } from '../../types'
 import { minutesBetween } from '@/lib/format'
@@ -31,6 +32,7 @@ const DispatchLive = () => {
     <>
       <PageHead kicker={`Ambulances · ${live.length} live ${live.length === 1 ? 'job' : 'jobs'} · ${free.length} ${free.length === 1 ? 'van' : 'vans'} free`} title="Control room"
         right={<button type="button" className={btn.alarm} onClick={() => setTaking(!taking)}>{taking ? 'Close the call form' : 'Take a call'}</button>} />
+      <CrewAlerts />
       {taking && (
         <Panel label="New call">
           <Title>New call</Title>

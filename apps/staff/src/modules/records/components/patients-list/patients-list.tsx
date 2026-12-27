@@ -4,6 +4,8 @@ import { Avatar, PageHead, Pill } from '@/components/ui'
 import { inputCls } from '@/components/styles'
 import { PATIENTS, type Patient } from '@/lib/demo/data'
 import Spark from './spark'
+import { isLive } from '@/lib/config'
+import PatientsLive from './patients-list-live'
 
 type Filter = 'all' | Patient['groups'][number]
 const FILTERS: Array<{ key: Filter; label: string; count: number }> = [
@@ -12,7 +14,7 @@ const FILTERS: Array<{ key: Filter; label: string; count: number }> = [
 ]
 const STATS = [['142', 'under your care'], ['27', 'blood pressure going up'], ['9', 'overdue for a check'], ['3', 'on the ward now']]
 
-const PatientsPage = () => {
+const PatientsDemo = () => {
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
   const navigate = useNavigate()
@@ -67,5 +69,7 @@ const PatientsPage = () => {
     </>
   )
 }
+
+const PatientsPage = () => (isLive ? <PatientsLive /> : <PatientsDemo />)
 
 export default PatientsPage

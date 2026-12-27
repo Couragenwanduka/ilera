@@ -84,6 +84,7 @@ const TodayLive = () => {
                 ) : <p className="sub text-sm">No vitals yet for this visit.</p>}
                 <PrescribeCard visitId={now.id} patient={now.patient} />
                 <div className="flex flex-wrap gap-2">
+                  <Link to={`/patients/${now.patient.id}/note`} className={btn.small}>Write the visit note</Link>
                   <Link to={`/admit?for=${now.patient.id}&visit=${now.id}`} className={btn.small}>Admit to a ward</Link>
                   <Link to={`/theatre/book?for=${now.patient.id}`} className={btn.small}>Book a surgery</Link>
                 </div>

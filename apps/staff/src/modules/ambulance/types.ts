@@ -28,3 +28,22 @@ export type CrewView = { van: Van; job: AmbulanceJob | null }
 export type NewCall = { priority: JobPriority; complaint: string; patientDescription?: string; callerName?: string; callerPhone?: string; locationText: string }
 
 export type NewVitals = { pulse?: number; bpSys?: number; bpDia?: number; spo2?: number; respRate?: number }
+
+export type Scene = {
+  jobId: string; job: string; van: string; holding: boolean; reason: string | null; heldAt: string | null; clearedAt: string | null
+  sosAt: string | null; sosBy: string | null; sosSeenBy: string | null; sosSeenAt: string | null
+}
+export type Destinations = {
+  us: string; ourBeds: Array<{ ward: string; free: number; beds: number }>
+  others: Array<{ id: string; name: string; phone: string | null; offers: string | null; note: string | null; active: boolean }>
+}
+export type Leg = { key: string; label: string; from: string | null; to: string | null; minutes: number | null }
+export type LessonKind = 'LOST' | 'RIGHT'
+export type Lesson = {
+  id: string; kind: LessonKind; minutes: number | null; what: string; action: string | null; doneBy: string | null; doneAt: string | null
+  writtenBy: string | null; writtenAt: string
+}
+export type LookBack = {
+  jobId: string; reference: string; complaint: string; destination: string | null; legs: Leg[]; totalMinutes: number | null; lost: Lesson[]; right: Lesson[]
+}
+export type NewLesson = { kind: LessonKind; minutes?: number; what: string; action?: string }

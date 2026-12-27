@@ -1,0 +1,18 @@
+import { post, request } from '@/lib/api'
+import type { BillTalk, Colleague, DeathLine, DeathView, IdKind, NewDeath, Prepare } from './types'
+
+export const deathApi = {
+  prepare: ({ patientId, erCaseId }: { patientId?: string; erCaseId?: string }) =>
+    request<Prepare>(`/deaths/prepare?${patientId ? `patientId=${patientId}` : `erCaseId=${erCaseId}`}`),
+  sign: (d: NewDeath) => post<DeathView>('/deaths', d),
+  list: () => request<DeathLine[]>('/deaths'),
+  get: (id: string) => request<DeathView>(`/deaths/${id}`),
+  colleagues: () => request<Colleague[]>('/colleagues'),
+  mortuary: (id: string) => post<DeathView>(`/deaths/${id}/mortuary`),
+  policeCleared: ({ id, reference }: { id: string; reference: string }) => post<DeathView>(`/deaths/${id}/police-cleared`, { reference }),
+  belongings: ({ id, items, secondBy }: { id: string; items: string[]; secondBy: string }) => post<DeathView>(`/deaths/${id}/belongings`, { items, secondBy }),
+  idCheck: ({ id, ...b }: { id: string; kinName: string; relation: string; idKind: IdKind }) => post<DeathView>(`/deaths/${id}/id-check`, b),
+  form: (id: string) => post<DeathView>(`/deaths/${id}/form`),
+  billTalk: ({ id, when }: { id: string; when: BillTalk }) => post<DeathView>(`/deaths/${id}/bill-talk`, { when }),
+  release: ({ id, releasedTo }: { id: string; releasedTo: string }) => post<DeathView>(`/deaths/${id}/release`, { releasedTo }),
+}

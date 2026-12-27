@@ -95,3 +95,10 @@ export type ForecastBooking = {
 }
 
 export type MissedForecast = { bookings: ForecastBooking[]; usualRate: number | null; bookingsInHistory: number; basis: string }
+
+export type FollowUp = 'NONE' | 'WEEKS_2' | 'WEEKS_4' | 'MONTHS_3'
+export type VisitNote = {
+  visitId: string; notes: string | null; diagnosis: string | null; plainWords: string | null; followUp: FollowUp | null
+  writtenBy: string | null; savedAt: string | null; locked: boolean
+}
+export type NoteDraft = { notes: string; diagnosis: string; plainWords: string; followUp: FollowUp }

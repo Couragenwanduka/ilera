@@ -1,1 +1,1 @@
-export { default as MePage } from './components/me'
+export { default as MePage } from './components/me/me'

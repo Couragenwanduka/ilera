@@ -39,3 +39,9 @@ export const lagosHour = (iso: string) => {
 /** Whole minutes from one instant to another (or to now). */
 export const minutesBetween = (from: string, to?: string | null) =>
   Math.max(0, Math.floor(((to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime()) / 60_000))
+
+/** Whole minutes from now until then. 0 once it has passed. */
+export const minutesUntil = (iso: string) => Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60_000))
+
+/** Kobo to naira for display, e.g. 1250000 → "₦12,500". */
+export const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`

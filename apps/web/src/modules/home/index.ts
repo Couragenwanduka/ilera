@@ -1,1 +1,1 @@
-export { default as HomePage } from './components/home'
+export { default as HomePage } from './components/home/home'

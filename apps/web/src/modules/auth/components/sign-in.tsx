@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { Adire, Button, Logo } from '@ilera/ui'
 import { api, ApiError } from '@/lib/api'
 import { DEMO_ACCOUNT } from '@/lib/api/demo-data'
@@ -66,6 +66,7 @@ const SignInPage = () => {
         )}
 
         <Button type="submit" busy={busy} disabled={!email || !password}>Sign in</Button>
+        {API_MODE === 'live' && <Link to="/sign-up" className="text-center font-semibold text-indigo">New here? Make an account</Link>}
 
         {API_MODE === 'demo' && (
           <div className="mt-auto flex flex-col gap-2 rounded-2xl bg-white p-4 text-sm">

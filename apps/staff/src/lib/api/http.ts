@@ -27,7 +27,9 @@ export const request = async <T>(path: string, init: RequestInit = {}): Promise<
     if (res.status === 401 && path !== '/auth/staff-login') staffSession.signOut()
     throw new ApiError(message.length < 200 ? message : 'The hospital system had a problem.', res.status)
   }
-  return (await res.json()) as T
+  // 204 and other empty answers come back as undefined.
+  const text = await res.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }
 
 export const post = <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
