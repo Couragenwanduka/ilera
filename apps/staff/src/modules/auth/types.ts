@@ -1,7 +1,7 @@
 
 
 // Shapes returned by the Spring Boot API (apps/api, VisitViews and StaffLogin).
-export type ApiRole = 'ROLE_DOCTOR' | 'ROLE_NURSE' | 'ROLE_PHARMACIST' | 'ROLE_CREW' | 'ROLE_ADMIN'
+export type ApiRole = 'ROLE_DOCTOR' | 'ROLE_NURSE' | 'ROLE_PHARMACIST' | 'ROLE_CREW' | 'ROLE_ADMIN' | 'ROLE_LAB'
 
 export type StaffLoginResponse = {
   token: string

@@ -22,4 +22,8 @@ export const usePlaceOrder = () => useLabMutation((o: NewOrder) => labApi.placeO
 
 export const useCancelOrder = () => useLabMutation(labApi.cancelOrder)
 
+export const useCollectSample = () => useLabMutation(labApi.collect)
+
+export const useSendResult = () => useLabMutation(labApi.report)
+
 export const useSignResult = () => useLabMutation(({ id, message }: { id: string; message: string }) => labApi.signResult(id, message))

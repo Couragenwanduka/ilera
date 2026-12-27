@@ -64,6 +64,9 @@ const NAV: Record<DeskRole, NavItem[]> = {
     { to: '/admin/roles', label: 'Roles and access', icon: 'roles' },
     { to: '/admin/activity', label: 'Activity log', icon: 'activity' },
   ],
+  Lab: [
+    { to: '/lab', label: 'Bench', icon: 'results', badge: '3', hot: true },
+  ],
 }
 // Each job has its own menu colour, so a shared screen shows whose session it is.
 const LOOK: Record<DeskRole, { aside: string; adire: string; text: string; sub: string }> = {
@@ -71,10 +74,11 @@ const LOOK: Record<DeskRole, { aside: string; adire: string; text: string; sub: 
   Nurse: { aside: 'bg-[#0D3B37]', adire: '#14504A', text: 'text-[#CFE6E2]', sub: 'text-[#B5D3CE]' },
   Pharmacist: { aside: 'bg-[#3B1834]', adire: '#4E2346', text: 'text-[#EBD9E5]', sub: 'text-[#D2B8CA]' },
   Admin: { aside: 'bg-[#15172A]', adire: '#23263E', text: 'text-[#D3DAFA]', sub: 'text-[#A3A8BD]' },
+  Lab: { aside: 'bg-[#2E2A12]', adire: '#433D1C', text: 'text-[#ECE6C8]', sub: 'text-[#D2CBA6]' },
 }
-const ACTIVE: Record<DeskRole, string> = { Doctor: 'text-indigo-deep', Nurse: 'text-[#0D3B37]', Pharmacist: 'text-[#3B1834]', Admin: 'text-[#15172A]' }
-const AVATAR_KIND = { Doctor: 'patient', Nurse: 'nurse', Pharmacist: 'pharmacy', Admin: 'doctor' } as const
-const HOMES = ['/', '/nurse', '/pharmacy', '/admin']
+const ACTIVE: Record<DeskRole, string> = { Doctor: 'text-indigo-deep', Nurse: 'text-[#0D3B37]', Pharmacist: 'text-[#3B1834]', Admin: 'text-[#15172A]', Lab: 'text-[#2E2A12]' }
+const AVATAR_KIND = { Doctor: 'patient', Nurse: 'nurse', Pharmacist: 'pharmacy', Admin: 'doctor', Lab: 'pharmacy' } as const
+const HOMES = ['/', '/nurse', '/pharmacy', '/admin', '/lab']
 
 // A shared ward computer locks after 2 minutes with no use.
 const IDLE_MS = 2 * 60_000
@@ -85,7 +89,7 @@ const Shell = () => {
   const night = useNight()
   const navigate = useNavigate()
   const role: DeskRole = staff?.role && staff.role !== 'Crew' ? staff.role : 'Doctor'
-  const unread = useUnreadMessages(isLive && role !== 'Admin').data?.count ?? 0
+  const unread = useUnreadMessages(isLive && role !== 'Admin' && role !== 'Lab').data?.count ?? 0
   const menu = useMenuCounts(isLive && staff?.role !== 'Crew').data
   // Live: every badge is a real count, and a screen with nothing waiting shows none.
   const badge = (n: NavItem) => {

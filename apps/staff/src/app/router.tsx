@@ -8,7 +8,7 @@ import { RecordDeathPage, ReleaseBodyPage } from '@/modules/death'
 import { AlertSettingsPage, DoctorEmergencyPage, NewEmergencyPage, NurseEmergencyPage, PagedPage, PartnerArrivalPage, PartnersPage } from '@/modules/emergency'
 import { DoctorMessagesPage, NurseMessagesPage, PharmacyMessagesPage } from '@/modules/messages'
 import { CheckInPage, DayVisitsPage, OnlineVisitsPage, OnTheWayPage, VisitNotePage, VitalsPage } from '@/modules/visits'
-import { OrdersPage, ResultsPage } from '@/modules/lab'
+import { BenchPage, OrdersPage, ResultsPage } from '@/modules/lab'
 import { PatientAccountsPage, PatientRecordPage, PatientsListPage } from '@/modules/records'
 import { ReferralsPage } from '@/modules/referrals'
 import { SchedulePage } from '@/modules/schedule'
@@ -87,6 +87,14 @@ export const router = createBrowserRouter([
       { path: 'messages', element: <PharmacyMessagesPage /> },
       { path: 'messages/call', element: <PharmacyCallPage /> },
       { path: 'messages/call/:callId', element: <CallLive /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+  {
+    path: '/lab',
+    element: <RequireStaff role="Lab"><Shell /></RequireStaff>,
+    children: [
+      { index: true, element: <BenchPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

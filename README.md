@@ -40,7 +40,7 @@ pnpm dev:site     # http://localhost:5170, the public website
 
 Staff ID ENU-0233 signs in as Nurse Funke (screens under `/nurse`), ENU-0318
 as Sani the pharmacist (under `/pharmacy`), ENU-0101 as Toyin the admin
-(under `/admin`), ENU-0527 as Chidi on the AMB-2 crew (under `/crew`, a phone screen); any other ID signs in as Dr Okafor. The sign-in page has a button for each.
+(under `/admin`), ENU-0610 as Grace in the lab (under `/lab`), ENU-0527 as Chidi on the AMB-2 crew (under `/crew`, a phone screen); any other ID signs in as Dr Okafor. The sign-in page has a button for each.
 Partners (FRSC, police, fire) open `/er?code=RS-14` with no sign-in.
 
 To run against the API (PostgreSQL running, with a `hospital` database):
@@ -77,8 +77,8 @@ lock that ID for 15 minutes. The dev seed gives every demo staff ID (ENU-0412
 Dr Okafor, ENU-0233 Nurse Funke and the rest) the same PIN; it is in
 `DevSeed.java`. It also books today's clinic for Dr Okafor and Dr Ude, and
 gives Dr Okafor three lab results to review (with earlier readings, so the
-trends show). ENU-0610 is Grace Obi in the lab: she reports results through the
-API (`POST /api/orders/{id}/result`), since the staff app has no lab screen yet.
+trends show). ENU-0610 is Grace Obi in the lab: she takes samples and writes results on the
+lab bench (`/lab`).
 
 Beds go free → in use (the bed manager gives one) → cleaning (the patient went
 home) → free (a nurse marks it clean). The database allows one open stay per
@@ -583,8 +583,11 @@ no demo data, so they only work with the API.
   are not built yet: the ward screen says so.
 - Surgery times are offered every day of the week; there are no theatre
   closures or staff rotas yet.
-- There is no lab bench screen yet: results are entered through the API
-  (`POST /api/orders/{id}/result`).
+- Lab bench: the scientist types each value, the range the lab uses and the
+  flag; the app sets no ranges or flags itself. Nothing alerts the doctor about
+  a critical value (the bench says to phone them), a sent result cannot be
+  corrected in the app, and there is no analyser link, barcode scanning or
+  messages screen for the lab yet.
 - NEWS2 uses oxygen scale 1 only: there is no way yet to mark a patient for
   scale 2 (lower oxygen target), so those patients score too high. It is not
   validated in pregnancy, and pregnancy is not recorded. Scores show only for

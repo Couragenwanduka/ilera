@@ -182,6 +182,9 @@ class MenuCountsIntegrationTest {
 		assertThat(admin.get("counts").has("/admin/fleet")).isTrue();
 		assertThat(admin.get("hospital").get("staff").asInt()).isPositive();
 
+		JsonNode lab = call(get("/api/menu-counts"), staff("lab", Role.LAB), null, 200);
+		assertThat(lab.get("counts").has("/lab")).isTrue();
+
 		call(get("/api/menu-counts"), token("menu-A-" + run + "@test.ilera.ng", Role.PATIENT), null, 403);
 	}
 

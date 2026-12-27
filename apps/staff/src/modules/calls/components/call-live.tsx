@@ -12,7 +12,7 @@ import type { CallInfo } from '../types'
 import { initials } from '@/lib/format'
 import { callsApi } from '../api'
 
-const ADIRE = { Doctor: '#2B3690', Nurse: '#14504A', Pharmacist: '#4E2346', Admin: '#23263E', Crew: '#2C3A52' } as const
+const ADIRE = { Doctor: '#2B3690', Nurse: '#14504A', Pharmacist: '#4E2346', Admin: '#23263E', Lab: '#433D1C', Crew: '#2C3A52' } as const
 const round = (on: boolean) => `flex h-12 w-12 items-center justify-center rounded-full ${on ? 'bg-white text-accent' : 'bg-white/15 text-white'}`
 
 const useClock = (from: string | null) => {

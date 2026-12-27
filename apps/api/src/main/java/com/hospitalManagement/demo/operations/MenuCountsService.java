@@ -118,6 +118,10 @@ public class MenuCountsService {
 		return m;
 	}
 
+	public Map<String, Integer> lab() {
+		return Map.of("/lab", count("SELECT count(*) FROM lab_order WHERE status IN ('ORDERED', 'COLLECTED')"));
+	}
+
 	/** For the box at the top of the admin menu. */
 	public record Hospital(int departments, int staff) {
 	}

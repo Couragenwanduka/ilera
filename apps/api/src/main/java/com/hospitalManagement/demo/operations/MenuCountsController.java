@@ -34,6 +34,7 @@ public class MenuCountsController {
 			case NURSE -> new MenuCounts(service.nurse(), null);
 			case PHARMACIST -> new MenuCounts(service.pharmacist(), null);
 			case ADMIN -> new MenuCounts(service.admin(), service.hospital());
+			case LAB -> new MenuCounts(service.lab(), null);
 			default -> throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your role has no menu counts.");
 		};
 	}

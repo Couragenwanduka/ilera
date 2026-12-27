@@ -20,4 +20,9 @@ export type LabResult = {
   worstFlag: Flag; signedAt: string | null; signedBy: string | null; patientMessage: string | null
 }
 
+/** One line of a result as the lab writes it. The scientist sets the range and the flag. */
+export type ReportLine = { label: string; value: string; unit: string | null; range: string | null; flag: Flag }
+
+export type Report = { summary: string | null; values: ReportLine[] }
+
 export type NewOrder = { patientId: string; visitId?: string; tests: string[]; priority: 'ROUTINE' | 'URGENT'; note?: string }
