@@ -536,7 +536,6 @@ no demo data, so they only work with the API.
 
 ## Known gaps
 
-- Patients cannot sign up yet: creating a patient needs an admin.
 - Setup codes are shown to the admin to pass on by hand; there is no SMS.
 - The doctor list sends every field to patients, including staff phone
   numbers and licence numbers. It needs a smaller public shape.
@@ -552,9 +551,7 @@ no demo data, so they only work with the API.
   data. A pharmacist must review them before real use. The allergy check only
   catches allergies that are written down, and there are no dose or
   drug-interaction checks yet.
-- The pharmacy's Safety checks, Restock and Expiry screens are still demo
-  screens (the API is ready), and the patient app does not show prescriptions
-  yet. Unit costs on restock requests are what the pharmacist types: there is
+- Unit costs on restock requests are what the pharmacist types: there is
   no supplier price list or budget yet. Ward supplies (gloves, drips) are not
   stocked, only medicines.
 - Ward doses are not taken off pharmacy stock: the ward cupboard is not
@@ -574,17 +571,21 @@ no demo data, so they only work with the API.
   patient. Messages have no attachments, push notifications or SMS alerts; the
   apps check for new ones every few seconds.
 - Ambulances: there is no map, travel time or route advice; the location is
-  the caller's words and, from the app, an optional phone pin. Planned trips,
-  ambulance fees, crew rotas, the call transcript and CPR coach, partners
-  (FRSC, police) and the family's "follow the ambulance" page are still demo
-  screens. The admin cannot yet move crew between vans (the dev seed sets it).
+  the caller's words and, from the app, an optional phone pin. Planned trips
+  (the family's "Book a trip" page) and the edge-case pages are still demo
+  screens. There are no ambulance fees or crew rotas, and the call-in screen
+  keeps notes only: no transcript. The CPR coach steps are English only. The
+  admin cannot yet move crew between vans (the dev seed sets it).
+- On the way: the patient says it themselves (on the way, late, can't come);
+  nothing tracks their phone. Only the patient's own doctor can message them
+  from that screen.
 - The discharge checklist ("medicines, follow-up,
-  getting home") is a reminder on screen and is not saved. Ward observations,
-  the nurse's theatre prep and the admin's body release are still demo screens.
+  getting home") is a reminder on screen and is not saved. Ward observations
+  are not built yet: the ward screen says so.
 - Surgery times are offered every day of the week; there are no theatre
   closures or staff rotas yet.
-- There is no lab bench screen yet, and the patient app does not show
-  results yet (the API has `GET /api/patients/{id}/results`).
+- There is no lab bench screen yet: results are entered through the API
+  (`POST /api/orders/{id}/result`).
 - NEWS2 uses oxygen scale 1 only: there is no way yet to mark a patient for
   scale 2 (lower oxygen target), so those patients score too high. It is not
   validated in pregnancy, and pregnancy is not recorded. Scores show only for
@@ -629,7 +630,8 @@ no demo data, so they only work with the API.
     not yet know who is on call at night.
 - Deaths:
   - There is no death certificate yet. The official form is not built, and
-    nothing is sent to the family's phone.
+    nothing is sent to the family's phone. The patient app's "For the family"
+    page is a static demo screen.
   - Nobody is reminded to call the family the next morning.
   - A prescription written before the death but not yet given out is not
     cancelled. Giving it out is refused, because nothing new can be charged.
