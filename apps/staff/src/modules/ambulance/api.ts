@@ -1,6 +1,6 @@
 import { post, request } from '@/lib/api'
 import type {
-  AmbulanceBoard, AmbulanceJob, CrewView, Destinations, Handover, JobPriority, LookBack, NewCall, NewLesson, NewVitals, Scene, Van, VanState,
+  AmbulanceBoard, AmbulanceJob, CrewView, Destinations, Handover, Hospital, JobPriority, LookBack, NewCall, NewHospital, NewLesson, NewVitals, Scene, Van, VanState,
 } from './types'
 
 export const ambulanceApi = {
@@ -32,5 +32,8 @@ export const ambulanceApi = {
   onset: ({ id, at }: { id: string; at: string }) => post<LookBack>(`/ambulance/jobs/${id}/onset`, { at }),
   lookBack: (id: string) => request<LookBack>(`/ambulance/jobs/${id}/look-back`),
   addLesson: ({ id, ...l }: NewLesson & { id: string }) => post<LookBack>(`/ambulance/jobs/${id}/lessons`, l),
+  hospitals: () => request<Hospital[]>('/admin/hospitals'),
+  addHospital: (h: NewHospital) => post<Hospital>('/admin/hospitals', h),
+  changeHospital: ({ id, ...h }: Hospital) => request<Hospital>(`/admin/hospitals/${id}`, { method: 'PUT', body: JSON.stringify(h) }),
   lessonDone: (id: string) => post<unknown>(`/ambulance/lessons/${id}/done`),
 }

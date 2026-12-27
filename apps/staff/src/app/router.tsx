@@ -13,9 +13,9 @@ import { PatientAccountsPage, PatientRecordPage, PatientsListPage } from '@/modu
 import { ReferralsPage } from '@/modules/referrals'
 import { SchedulePage } from '@/modules/schedule'
 import { AdminOverviewPage, DoctorTodayPage, NurseShiftPage } from '@/modules/home'
-import { CallInPage, CrewJobPage, CrewShell, DispatchPage, EdgeCasePage, FleetPage, LookBackPage, SceneRiskPage, VanLinkPage } from '@/modules/ambulance'
+import { CallInPage, CrewJobPage, CrewShell, DispatchPage, EdgeCasePage, FleetPage, HospitalsPage, LookBackPage, SceneRiskPage, VanLinkPage } from '@/modules/ambulance'
 import { MoneyPage } from '@/modules/billing'
-import { ActivityPage, AddDoctorPage, DepartmentsPage, RolesPage, StaffListPage } from '@/modules/admin'
+import { ActivityPage, AddDoctorPage, DepartmentsPage, FamilyLinksPage, RolesPage, StaffListPage } from '@/modules/admin'
 import { AdminStockPage, CollectPage, ExpiryPage, QueuePage, RestockPage, SafetyPage, StockPage } from '@/modules/pharmacy'
 import { ModelsPage } from '@/modules/models'
 import NotFound from '@/components/not-found'
@@ -98,6 +98,7 @@ export const router = createBrowserRouter([
       { path: 'staff', element: <StaffListPage /> },
       { path: 'staff/add', element: <AddDoctorPage /> },
       { path: 'patients', element: <PatientAccountsPage /> },
+      { path: 'family-links', element: <FamilyLinksPage /> },
       { path: 'departments', element: <DepartmentsPage /> },
       { path: 'beds', element: <BedsPage /> },
       { path: 'beds/release', element: <ReleaseBodyPage /> },
@@ -107,6 +108,7 @@ export const router = createBrowserRouter([
       { path: 'models', element: <ModelsPage /> },
       { path: 'partners', element: <PartnersPage /> },
       { path: 'fleet', element: <FleetPage /> },
+      { path: 'hospitals', element: <HospitalsPage /> },
       { path: 'roles', element: <RolesPage /> },
       { path: 'activity', element: <ActivityPage /> },
       { path: '*', element: <NotFound /> },

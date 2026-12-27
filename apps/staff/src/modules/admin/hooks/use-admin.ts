@@ -19,3 +19,4 @@ export const useDepartmentList = () => useQuery({ queryKey: ['departments'], que
 export const useAddDepartment = () => useInvalidating(['departments'], adminApi.addDepartment)
 export const useAddDoctor = () => useInvalidating(A, adminApi.addDoctor)
 export const useDoctorList = () => useQuery({ queryKey: ['doctors'], queryFn: adminApi.doctors, staleTime: 5 * 60_000 })
+export const useDeskLink = () => useInvalidating(A, adminApi.deskLink)

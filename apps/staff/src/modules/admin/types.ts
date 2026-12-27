@@ -32,3 +32,8 @@ export type NewDoctor = {
   password: string; specialization: string; licenseNumber: string; department: string; qualifications: string; graduationYear: string
   joiningDate: string; startTime: string; endTime: string
 }
+export type DeskLink = { holderId: string; memberId: string; relation: string; note: string }
+export type FamilyLink = {
+  id: string; personId: string; name: string; hospitalNumber: string; relation: string; status: string
+  askedAt: string; answeredAt: string | null; stay: string | null; ambulanceOnTheWay: boolean
+}

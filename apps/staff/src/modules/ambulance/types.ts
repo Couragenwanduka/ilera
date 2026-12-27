@@ -33,6 +33,9 @@ export type Scene = {
   jobId: string; job: string; van: string; holding: boolean; reason: string | null; heldAt: string | null; clearedAt: string | null
   sosAt: string | null; sosBy: string | null; sosSeenBy: string | null; sosSeenAt: string | null
 }
+export type Hospital = { id: string; name: string; phone: string | null; offers: string; note: string | null; active: boolean }
+export type NewHospital = Omit<Hospital, 'id'>
+
 export type Destinations = {
   us: string; ourBeds: Array<{ ward: string; free: number; beds: number }>
   others: Array<{ id: string; name: string; phone: string | null; offers: string | null; note: string | null; active: boolean }>

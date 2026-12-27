@@ -52,3 +52,7 @@ export const useLookBack = (id: string | null) => useQuery({ queryKey: [...AMB, 
 export const useOnset = () => useInvalidating(AMB, ambulanceApi.onset)
 export const useAddLesson = () => useInvalidating(AMB, ambulanceApi.addLesson)
 export const useLessonDone = () => useInvalidating(AMB, ambulanceApi.lessonDone)
+
+export const useHospitals = () => useQuery({ queryKey: ['hospitals'], queryFn: ambulanceApi.hospitals })
+export const useAddHospital = () => useInvalidating(['hospitals'], ambulanceApi.addHospital)
+export const useChangeHospital = () => useInvalidating(['hospitals'], ambulanceApi.changeHospital)

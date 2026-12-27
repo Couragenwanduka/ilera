@@ -1,6 +1,6 @@
 import { post, request } from '@/lib/api'
 import type {
-  Accounts, ActivityDay, ActivityKind, Department, Directory, NewDepartment, NewDoctor, NewPerson, Overview, Person, Rule, SetupCode, StaffRole, VisitRow,
+  Accounts, ActivityDay, DeskLink, FamilyLink, ActivityKind, Department, Directory, NewDepartment, NewDoctor, NewPerson, Overview, Person, Rule, SetupCode, StaffRole, VisitRow,
 } from './types'
 
 export const adminApi = {
@@ -14,6 +14,7 @@ export const adminApi = {
   addPerson: (p: NewPerson) => post<{ person: Person; setup: SetupCode }>('/admin/people', p),
   setupCode: ({ role, id }: { role: StaffRole; id: string }) => post<SetupCode>(`/admin/people/${role}/${id}/setup-code`),
   setActive: ({ id, on }: { id: string; on: boolean }) => post<Person>(`/admin/people/staff/${id}/${on ? 'on' : 'off'}`),
+  deskLink: (l: DeskLink) => post<FamilyLink>('/admin/family-links', l),
   departments: () => request<Department[]>('/department'),
   addDepartment: (d: NewDepartment) => post<Department>('/department', d),
   addDoctor: (d: NewDoctor) => post<{ id: string }>('/doctor', d),

@@ -28,6 +28,8 @@ const PATHS = {
   depts: <><path d="M3 21h18M5 21V7l7-4 7 4v14" /><path d="M9 21v-6h6v6M12 7v4M10 9h4" /></>,
   alerts: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></>,
   partners: <><path d="M8 12l2.5 2.5L16 9" /><path d="M2 12l4-4 3 1 3-3 3 3 3-1 4 4-4 4-3-1-3 3-3-3-3 1z" /></>,
+  hospitals: <><path d="M4 21V5a2 2 0 012-2h12a2 2 0 012 2v16" /><path d="M2 21h20M12 7v6M9 10h6M10 21v-4h4v4" /></>,
+  family: <><circle cx="8" cy="7" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M2 20v-1a6 6 0 0112 0v1M14 20v-.5a4 4 0 018 0v.5" /></>,
   roles: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2" /></>,
   activity: <path d="M4 6h16M4 12h16M4 18h10" />,
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,

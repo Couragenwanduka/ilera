@@ -325,9 +325,8 @@ demo version beside a `-live.tsx` file.
 
 Still demo only, with no API behind them yet: the ambulance call-in screen,
 the doctor's "on the way" screen, the edge-case pages and the calls and
-messages demos. The admin has no screen yet for other hospitals
-(`/api/admin/hospitals`) or for desk family links
-(`POST /api/admin/family-links`).
+messages demos. The admin's Other hospitals and Family links screens have
+no demo data, so they only work with the API.
 
 - Patient record (doctors and nurses): `GET /api/records/{patientId}` (allergies,
   readings with NEWS2, visits with diagnoses, medicines from the last 180 days,
