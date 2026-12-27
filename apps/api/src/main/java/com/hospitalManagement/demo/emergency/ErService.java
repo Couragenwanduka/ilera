@@ -268,6 +268,11 @@ public class ErService {
 		}
 		jdbc.update("UPDATE er_case SET patient_id = ? WHERE id = ?", patientId, id);
 		jdbc.update("UPDATE vital_signs SET patient_id = ? WHERE er_case_id = ?", patientId, id);
+		// If they died before their record was found, the death moves to the record too.
+		if (jdbc.update("UPDATE death_record SET patient_id = ? WHERE er_case_id = ?", patientId, id) > 0) {
+			jdbc.update("UPDATE patients SET died_at = (SELECT died_at FROM death_record WHERE er_case_id = ?) WHERE id = ?", id,
+					patientId);
+		}
 		event(id, by, "Record linked by " + staffNames.of(by));
 		return view(id);
 	}

@@ -444,6 +444,35 @@ These endpoints are built and tested, but the screens still show demo data.
     each leg, from the job's own times). `POST .../lessons` notes what cost
     time or went right, and `POST /api/ambulance/lessons/{id}/done` marks a
     step done.
+- Deaths (doctors, nurses and the admin desk):
+  - `GET /api/deaths/prepare?patientId=` (or `erCaseId=`), for the doctor:
+    the ward and bed, next of kin, and whether there was surgery in the last
+    24 hours or a weapon wound. The doctor decides about the police; Ìlera
+    never suggests a cause.
+  - `POST /api/deaths` (doctor) signs the record. It needs the time, a second
+    person who checked (a nurse or another doctor), the cause in the doctor's
+    words, whether the police must be told, and when and how the family was
+    told (in person or by call). It can't be changed after.
+  - Signing ends the stay (the nights up to the death are billed, the bed
+    goes to cleaning), closes an open emergency case as died, and cancels
+    bookings, surgeries and referrals. It stops ward medicines and closes
+    open nurse tasks.
+  - After signing, the record is read only: the database refuses new visits,
+    readings, orders, prescriptions, admissions, charges and messages. The
+    patient account can no longer sign in.
+  - `GET /api/deaths` lists those not yet released (burials today first).
+    `GET /api/deaths/{id}` and `/api/deaths/patient/{patientId}` show one.
+    Only doctors and nurses see the cause.
+  - Release (admin desk): `/{id}/id-check` (only the kind of ID is kept, never
+    its number), `/{id}/form` (the desk witnesses it), `/{id}/police-cleared`
+    (also doctors), `/{id}/belongings` (counted by two people), `/{id}/mortuary`
+    (nurse or desk), `/{id}/bill-talk` (after the burial, a plan, or ask to
+    waive it), and `/{id}/release`.
+  - Release never looks at the bill. It does wait for the police report when
+    the doctor said the police must be told.
+  - Someone who died in emergency before their record was found is recorded
+    against the case. Linking the record later moves the death to it, and
+    release waits until then.
 
 ## Known gaps
 
@@ -536,6 +565,14 @@ These endpoints are built and tested, but the screens still show demo data.
   - There is no live video from the van.
   - Stepping up picks doctors by their working hours and time off. It does
     not yet know who is on call at night.
+- Deaths:
+  - There is no death certificate yet. The official form is not built, and
+    nothing is sent to the family's phone.
+  - Nobody is reminded to call the family the next morning.
+  - A prescription written before the death but not yet given out is not
+    cancelled. Giving it out is refused, because nothing new can be charged.
+  - Signing can't be undone in the app: a wrong record needs a database fix
+    by hand.
 - Behind nginx the audit log records nginx's address, not the computer's.
   Setting `server.forward-headers-strategy=native` fixes that once the proxy
   is trusted.

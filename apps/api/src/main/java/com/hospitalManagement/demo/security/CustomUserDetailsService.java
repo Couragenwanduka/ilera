@@ -66,7 +66,8 @@ public class CustomUserDetailsService implements UserDetailsService {
 			return new SignedInUser(email, s.getPassword(), s.getId(), s.getFirstName(), s.getLastName(), s.getRole());
 		}
 		var patient = patientRepository.findByEmailHash(hash);
-		if (patient.isPresent()) {
+		// A patient who has died can no longer sign in.
+		if (patient.isPresent() && patient.get().getDiedAt() == null) {
 			var p = patient.get();
 			return new SignedInUser(email, p.getPassword(), p.getId(), p.getFirstName(), p.getLastName(),
 					Role.PATIENT);

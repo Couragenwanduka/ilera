@@ -69,6 +69,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/restock/**").hasAnyRole("PHARMACIST", "ADMIN")
 				.requestMatchers("/api/ward-meds/**", "/api/tasks/**", "/api/nurse/**").hasAnyRole("DOCTOR", "NURSE")
 				.requestMatchers("/api/er/**", "/api/pages/**").hasAnyRole("DOCTOR", "NURSE", "ADMIN")
+				.requestMatchers("/api/deaths/**").hasAnyRole("DOCTOR", "NURSE", "ADMIN")
 
 				// Lab tests and results. The controller narrows each action to the role that does it.
 				.requestMatchers("/api/lab/**", "/api/orders/**", "/api/results/**")

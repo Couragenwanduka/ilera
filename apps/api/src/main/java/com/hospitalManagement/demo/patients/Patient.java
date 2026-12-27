@@ -79,6 +79,11 @@ public class Patient {
     @Column(insertable = false, updatable = false)
     private String hospitalNumber;
 
+    /** Set when a doctor signs a death record. The record is then read only. */
+    @JsonIgnore
+    @Column(insertable = false, updatable = false)
+    private java.time.OffsetDateTime diedAt;
+
     @JsonIgnore
     @Column(nullable = false)
     private String iv;

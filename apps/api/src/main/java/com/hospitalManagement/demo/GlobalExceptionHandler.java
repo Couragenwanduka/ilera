@@ -54,6 +54,10 @@ public class GlobalExceptionHandler {
         Map<String, String> error = new HashMap<>();
         // Simple check for unique constraint in message
         Throwable root = ex.getRootCause();
+        if (root != null && root.getMessage() != null && root.getMessage().contains("PATIENT_DIED")) {
+            error.put("error", "This person has died. Their record is read only.");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+        }
         if (root != null && root.getMessage() != null && root.getMessage().contains("email")) {
             error.put("error", "Email already exists");
         } else {
