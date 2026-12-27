@@ -57,31 +57,20 @@ public class DoctorController {
    @PostMapping
     public ResponseEntity<Doctor> createDoctor(@RequestBody @Valid DoctorDTO doctorDTO) {
         String plainEmail = doctorDTO.getEmail();
-        String plainPassword = doctorDTO.getPassword();
 
         Doctor createdDoctor = service.createDoctor(doctorDTO);
 
-        String message = "Dear Dr. " + createdDoctor.getFirstName() + " " + createdDoctor.getLastName() + ",\n\n"
-                + "Welcome to the Hospital Management System. We are pleased to inform you that your "
-                + "account has been successfully created. Below are your login credentials:\n\n"
-                + "------------------------------------------------------------\n"
-                + "  Email Address : " + plainEmail + "\n"
-                + "  Password : " + plainPassword + "\n"
-                + "------------------------------------------------------------\n\n"
-                + "For security purposes, you are strongly advised to change your password "
-                + "immediately upon your first login. Please do not share your credentials "
-                + "with anyone.\n\n"
-                + "If you did not request this account or believe this email was sent in error, "
-                + "please contact our IT support team immediately.\n\n"
-                + "Should you have any questions or require assistance, do not hesitate to reach out "
-                + "to our support team.\n\n"
-                + "Warm regards,\n"
-                + "Hospital Management System\n"
-                + "IT Support & Administration\n"
-                + "support@hospital.com\n"
-                + "Tel: +1 (800) 123-4567";
+        // Never put a password in an email: inboxes are not a safe place for it. Doctors sign in
+        // on a ward computer with their staff ID and a PIN they choose with the admin's setup code.
+        String message = "Dear Dr " + createdDoctor.getFirstName() + " " + createdDoctor.getLastName() + ",\n\n"
+                + "Your staff account has been created.\n\n"
+                + "The admin will give you your staff ID and a one-time setup code in person. "
+                + "Use them on the staff sign-in page to choose your own 6-digit PIN. "
+                + "The code works once and runs out after 72 hours.\n\n"
+                + "If you did not expect this email, tell the hospital admin.\n\n"
+                + "Hospital Team";
 
-        emailSender.sendEmail(plainEmail, "Welcome to the Hospital Management System — Account Created", message);
+        emailSender.sendEmail(plainEmail, "Your staff account has been created", message);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(createdDoctor);
     }
