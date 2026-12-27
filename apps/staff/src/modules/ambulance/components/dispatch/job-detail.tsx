@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { btn, inputCls } from '@/components/styles'
@@ -45,6 +46,7 @@ const JobDetail = ({ id, freeVans }: { id: string; freeVans: Van[] }) => {
         <span className="sub ml-auto font-mono text-sm">{j.reference}</span>
       </div>
       <p className="text-sm font-semibold">{JOB_STATUS[j.status]} · {minutesBetween(j.createdAt, j.closedAt)} min since the {j.source === 'APP' ? 'request' : 'call'}</p>
+      {live && j.source === 'CALL' && <Link to={`/nurse/ambulance/call?job=${j.id}`} className={`${btn.small} self-start`}>Open the call screen</Link>}
       <dl className="grid gap-2 sm:grid-cols-2">
         <Row k="Patient">{who}{j.allergies.length > 0 && <span className="block text-sm font-semibold text-[#8A3F0E]">! Allergic to {j.allergies.join(', ')}</span>}</Row>
         <Row k="Caller">{j.callerName ?? 'Not given'}{j.callerPhone && <> · <a className="font-mono font-semibold text-accent" href={`tel:${j.callerPhone}`}>{j.callerPhone}</a></>}</Row>

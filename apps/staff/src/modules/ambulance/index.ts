@@ -1,4 +1,4 @@
-export { default as CallInPage } from './components/call-in'
+export { default as CallInPage } from './components/call-in/call-in'
 export { default as CrewJobPage } from './components/crew-job/crew-job'
 export { default as CrewShell } from './components/crew-shell'
 export { default as DispatchPage } from './components/dispatch/dispatch'

@@ -20,3 +20,15 @@ const useMsgMutation = <A, R>(fn: (a: A) => Promise<R>) => {
 export const useConversationWith = () => useMsgMutation(messagesApi.conversationWith)
 
 export const useSendMessage = () => useMsgMutation(({ id, text }: { id: string; text: string }) => messagesApi.sendMessage(id, text))
+
+/** Opens (or reuses) the conversation with one person and sends them a message. */
+export const useMessagePerson = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ userId, text }: { userId: string; text: string }) => {
+      const c = await messagesApi.conversationWith(userId)
+      return messagesApi.sendMessage(c.id, text)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: MSG }),
+  })
+}

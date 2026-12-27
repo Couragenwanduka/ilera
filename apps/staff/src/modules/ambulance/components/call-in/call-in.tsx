@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { btn } from '@/components/styles'
 import { AiTag, Note, Panel, Title } from '@/components/ui'
-import ClockRing from './clock-ring'
-import Moments from './moments'
+import ClockRing from '../clock-ring'
+import Moments from '../moments'
+import { isLive } from '@/lib/config'
+import CallInLive from './call-in-live'
 
 const MOMENTS: Array<[string, string]> = [['14:10', 'The call'], ['14:16', 'He collapses'], ['14:25', 'Crew takes over']]
 const MIN = [20, 26, 35]
@@ -29,7 +31,7 @@ const SIDE: Array<[boolean, string, string]> = [
 const CREW: Array<[string, string]> = [['14:25:30', 'Grace Obi took over CPR'], ['14:26:10', 'Shock given'], ['14:27:40', 'Pulse back. He is breathing'], ['14:30:05', 'ECG photo sent to Dr Okafor'], ['14:31:00', 'Dr Okafor on video']]
 
 // The emergency call, with the CPR coach. Replayed by moment in the demo.
-const CallInPage = () => {
+const CallInDemo = () => {
   const confirm = useConfirm()
   const [t, setT] = useState(0)
   const [lang, setLang] = useState<'Pidgin' | 'English'>('Pidgin')
@@ -134,5 +136,7 @@ const CallInPage = () => {
     </>
   )
 }
+
+const CallInPage = () => (isLive ? <CallInLive /> : <CallInDemo />)
 
 export default CallInPage

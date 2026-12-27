@@ -1,5 +1,6 @@
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { btn, inputCls } from '@/components/styles'
 import { Choice, PageHead, Panel, Title } from '@/components/ui'
 import ReminderList from './reminder-list'
@@ -39,7 +40,7 @@ const CheckinLive = () => {
 
   return (
     <>
-      <PageHead kicker={`Front desk · ${staff?.unit ?? ''}`} title="Check-in desk" />
+      <PageHead kicker={`Front desk · ${staff?.unit ?? ''}`} title="Check-in desk" right={<Link to="/nurse/on-the-way" className={`${btn.small} h-10`}>Who is on the way</Link>} />
       <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
         <div className="flex flex-col gap-5">
           <Panel label="Find">

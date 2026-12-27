@@ -103,7 +103,7 @@ const TodayLive = () => {
 
           <div className="flex flex-col gap-5">
             <Panel label="Up next">
-              <Title right={<span className="sub text-sm">{day.data.visitsLeft} left today</span>}>Up next</Title>
+              <Title right={<span className="flex items-center gap-3"><Link to="/on-the-way" className="text-sm font-semibold text-indigo">Who is on the way ›</Link><span className="sub text-sm">{day.data.visitsLeft} left today</span></span>}>Up next</Title>
               {day.data.upNext.length === 0 ? <p className="sub py-2 text-sm">No more visits today.</p> : (
                 <ul className="flex flex-col">
                   {day.data.upNext.map((u) => (

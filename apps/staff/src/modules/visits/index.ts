@@ -1,7 +1,7 @@
 export { default as CheckInPage } from './components/check-in/check-in'
 export { default as DayVisitsPage } from './components/day-visits/day-visits'
 export { News2Card, News2Pill } from './components/news2'
-export { default as OnTheWayPage } from './components/on-the-way'
+export { default as OnTheWayPage } from './components/on-the-way/on-the-way'
 export { default as OnlineVisitsPage } from './components/online-visits/online-visits'
 export { AllergyPills, StatusPill } from './components/status-pills'
 export { default as VisitNotePage } from './components/visit-note/visit-note'

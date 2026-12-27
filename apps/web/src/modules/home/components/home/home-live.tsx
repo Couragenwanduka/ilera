@@ -5,6 +5,7 @@ import Screen from '@/components/screen'
 import { dayParts, hhmm } from '@/lib/time'
 import { setSession, useSession } from '@/modules/auth'
 import { useConsents } from '@/modules/health'
+import { useMyDayVisits } from '@/modules/visits'
 import { useHome } from '../../hooks/use-home'
 import { greeting } from '../../lib/greeting'
 import { Tile } from './parts'
@@ -18,6 +19,7 @@ const HomeLive = () => {
   const home = useHome()
   const consents = useConsents()
   const toSign = (consents.data ?? []).filter((c) => !c.signedAt)
+  const todayVisits = useMyDayVisits().data ?? []
   const signOut = () => { qc.clear(); setSession(null) }
 
   return (
@@ -63,6 +65,16 @@ const HomeLive = () => {
                 <span className="relative mt-1 block text-sm text-soft">When you book, your next visit shows here.</span>
               </Link>
             )}
+
+            {todayVisits.map((t) => (
+              <Link key={t.appointmentId} to={`/visits/${t.appointmentId}/on-the-way`} className="flex items-center justify-between rounded-3xl bg-mist p-4 text-indigo no-underline">
+                <span className="flex flex-col">
+                  <span className="text-[15px] font-semibold">Today <span className="font-mono">{hhmm(t.time)}</span> · {t.doctor}</span>
+                  <span className="text-[13px]">{t.reply === 'CANT' ? "You said you can't come" : t.reply ? `You said about ${t.minutesAway} min away` : 'Tell the clinic you are on the way'}</span>
+                </span>
+                <span aria-hidden="true" className="text-xl">›</span>
+              </Link>
+            ))}
 
             {toSign.map((c) => (
               <Link key={c.surgeryId} to={`/consents/${c.surgeryId}`} className="flex items-center justify-between rounded-3xl bg-peach p-4 text-ink no-underline">

@@ -4,12 +4,14 @@ import Screen from '@/components/screen'
 import { drName, useAppointment } from '@/modules/booking'
 import { dayParts, hhmm, lagosToday } from '@/lib/time'
 import { HOSPITAL } from '@/lib/demo/world'
+import { API_MODE } from '@/lib/config'
+import OnTheWayLive from './on-the-way-live'
 
 type Opt = 'online' | 'move' | 'keep'
 
 // Arrival sharing is opt-in, time only (never a map), for today only, and
 // deleted when the person checks in. See the "Arriving" boards.
-const OnTheWayPage = () => {
+const OnTheWayDemo = () => {
   const { id } = useParams()
   const v = useAppointment(id).data
   const [step, setStep] = useState<'ask' | 'share' | 'off'>('ask')
@@ -92,5 +94,7 @@ const OnTheWayPage = () => {
     </Screen>
   )
 }
+
+const OnTheWayPage = () => (API_MODE === 'live' ? <OnTheWayLive /> : <OnTheWayDemo />)
 
 export default OnTheWayPage

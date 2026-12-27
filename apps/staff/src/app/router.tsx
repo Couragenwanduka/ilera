@@ -33,6 +33,7 @@ export const router = createBrowserRouter([
       { path: '/patients/:id', element: <PatientRecordPage /> },
       { path: '/patients/:id/note', element: <VisitNotePage /> },
       { path: '/online', element: <OnlineVisitsPage /> },
+      { path: '/on-the-way', element: <OnTheWayPage /> },
       { path: '/results', element: <ResultsPage /> },
       { path: '/orders', element: <OrdersPage /> },
       { path: '/referrals', element: <ReferralsPage /> },

@@ -102,3 +102,9 @@ export type VisitNote = {
   writtenBy: string | null; savedAt: string | null; locked: boolean
 }
 export type NoteDraft = { notes: string; diagnosis: string; plainWords: string; followUp: FollowUp }
+
+export type DayReply = 'ON_WAY' | 'LATE' | 'CANT'
+export type Coming = {
+  appointmentId: string; time: string; patientId: string; patient: string; hospitalNumber: string; doctor: string; department: string; reply: DayReply | null
+  minutesAway: number | null; updatedAt: string | null; expectedAt: string | null; lateBy: number | null; arrived: boolean
+}

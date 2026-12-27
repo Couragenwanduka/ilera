@@ -38,3 +38,4 @@ export const useSaveNote = () => {
   const qc = useQueryClient()
   return useMutation({ mutationFn: visitsApi.saveNote, onSuccess: (n) => qc.setQueryData(['note', n.visitId], n) })
 }
+export const useOnTheWay = () => useQuery({ queryKey: ['visits', 'on-the-way'], queryFn: visitsApi.onTheWay, refetchInterval: 60_000 })

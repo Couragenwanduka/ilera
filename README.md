@@ -323,9 +323,8 @@ The staff and patient apps use these endpoints when started with
 `VITE_API_MODE=live`; without it they show demo data. Each screen keeps its
 demo version beside a `-live.tsx` file.
 
-Still demo only, with no API behind them yet: the ambulance call-in screen,
-the doctor's "on the way" screen, the edge-case pages and the calls and
-messages demos. The admin's Other hospitals and Family links screens have
+Still demo only, with no API behind them yet: the edge-case pages and the
+calls and messages demos. The admin's Other hospitals and Family links screens have
 no demo data, so they only work with the API.
 
 - Patient record (doctors and nurses): `GET /api/records/{patientId}` (allergies,
@@ -483,6 +482,17 @@ no demo data, so they only work with the API.
   - Someone who died in emergency before their record was found is recorded
     against the case. Linking the record later moves the death to it, and
     release waits until then.
+- On the way (no location is ever sent or kept):
+  - On the visit day, until check-in, the patient says they are on the way,
+    running late (each with about how many minutes away) or can't come:
+    `GET /api/me/on-the-way` and `POST /api/me/on-the-way/{appointmentId}`.
+  - `GET /api/visits/on-the-way` shows a doctor their own patients still to
+    come today, and the clinic nurses everyone, with how late each may be.
+    Only the doctor can message the patient, through the normal messages.
+  - What was said is deleted within an hour after the visit day.
+- The ambulance call-in screen uses the existing job: the clock since it
+  started (`/onset`), notes for the crew, CPR coaching noted on the job, and
+  the crew's updates as they come in. There is no live transcript.
 - Patient app (PATIENT only, except where said):
   - `POST /api/auth/sign-up` (no sign-in) makes an account and signs the
     patient in. The password must be 10 to 72 characters. It records their

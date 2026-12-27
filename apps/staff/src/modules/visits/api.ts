@@ -1,5 +1,5 @@
 import { post, request } from '@/lib/api'
-import type { DeskRow, DoctorDay, MissedForecast, NewReading, NoteDraft, QueueItem, VisitDetail, VisitNote, WalkIn } from './types'
+import type { DeskRow, DoctorDay, MissedForecast, NewReading, NoteDraft, QueueItem, VisitDetail, VisitNote, WalkIn, Coming } from './types'
 
 export const visitsApi = {
   frontDesk: () => request<DeskRow[]>('/visits/front-desk'),
@@ -15,4 +15,5 @@ export const visitsApi = {
   finishVisit: (id: string) => post<VisitDetail>(`/visits/${id}/finish`),
   note: (id: string) => request<VisitNote>(`/visits/${id}/note`),
   saveNote: ({ id, ...d }: NoteDraft & { id: string }) => request<VisitNote>(`/visits/${id}/note`, { method: 'PUT', body: JSON.stringify(d) }),
+  onTheWay: () => request<Coming[]>('/visits/on-the-way'),
 }

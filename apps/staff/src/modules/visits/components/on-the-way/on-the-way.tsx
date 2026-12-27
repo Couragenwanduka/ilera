@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { btn } from '@/components/styles'
 import { AiTag, Note, Option, PageHead, Panel, Pill } from '@/components/ui'
 import type { Tone } from '@/lib/demo/data'
+import { isLive } from '@/lib/config'
+import OnTheWayLive from './on-the-way-live'
 
 type Kind = 'ok' | 'late' | 'silent' | 'online' | 'later'
 const TAG: Record<Kind, [string, Tone]> = { ok: ['On time', 'safe'], late: ['About 20 min late', 'kola'], silent: ['Not sharing · no reply', 'alarm'], online: ['Online visit', 'indigo'], later: ['Sharing from 11:30', 'muted'] }
@@ -24,7 +26,7 @@ const MSG: Record<string, string | null> = {
 }
 
 // Patients coming today. Only "time away" is shown, never a map or where anyone is.
-const OnTheWayPage = () => {
+const OnTheWayDemo = () => {
   const confirm = useConfirm()
   const [sel, setSel] = useState('uche')
   const [opt, setOpt] = useState<Record<string, string>>({})
@@ -78,5 +80,7 @@ const OnTheWayPage = () => {
     </>
   )
 }
+
+const OnTheWayPage = () => (isLive ? <OnTheWayLive /> : <OnTheWayDemo />)
 
 export default OnTheWayPage
