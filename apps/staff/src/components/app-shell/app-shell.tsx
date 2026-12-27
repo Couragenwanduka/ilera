@@ -9,6 +9,7 @@ import { Avatar } from '@/components/ui'
 import { IncomingCall } from '@/modules/calls'
 import { isLive } from '@/lib/config'
 import { useUnreadMessages } from '@/modules/messages'
+import useMenuCounts from './use-menu-counts'
 
 type NavItem = { to: string; label: string; icon: IconName; badge?: string; hot?: boolean }
 const NAV: Record<DeskRole, NavItem[]> = {
@@ -85,8 +86,14 @@ const Shell = () => {
   const navigate = useNavigate()
   const role: DeskRole = staff?.role && staff.role !== 'Crew' ? staff.role : 'Doctor'
   const unread = useUnreadMessages(isLive && role !== 'Admin').data?.count ?? 0
-  // Live: the messages badge is the real unread count. Other badges are still demo numbers.
-  const badge = (n: NavItem) => (isLive && n.icon === 'messages' ? (unread > 0 ? String(unread) : undefined) : n.badge)
+  const menu = useMenuCounts(isLive && staff?.role !== 'Crew').data
+  // Live: every badge is a real count, and a screen with nothing waiting shows none.
+  const badge = (n: NavItem) => {
+    if (!isLive) return n.badge
+    const count = n.icon === 'messages' ? unread : (menu?.counts[n.to] ?? 0)
+    if (count <= 0) return undefined
+    return n.to === '/pharmacy/stock' ? `${count} low` : n.to === '/admin/staff' ? `${count} new` : String(count)
+  }
   const look = LOOK[role]
 
   useEffect(() => {
@@ -124,10 +131,13 @@ const Shell = () => {
           {role === 'Admin' && (
             <div className="flex flex-col gap-1 rounded-2xl bg-white/8 p-3">
               <span className={`text-[13px] ${look.text}`}>{HOSPITAL} · Enugu</span>
-              <span className={`text-xs ${look.sub}`}>5 departments · 61 staff</span>
+              {isLive ? menu?.hospital && (
+                <span className={`text-xs ${look.sub}`}>{menu.hospital.departments} departments · {menu.hospital.staff} staff</span>
+              ) : <span className={`text-xs ${look.sub}`}>5 departments · 61 staff</span>}
             </div>
           )}
-          {role === 'Pharmacist' && (
+          {/* The window hours are not kept anywhere yet, so the live menu leaves this out. */}
+          {role === 'Pharmacist' && !isLive && (
             <div className="flex flex-col gap-1 rounded-2xl bg-white/8 p-3">
               <span className={`flex justify-between text-[13px] ${look.text}`}><span>Ground floor window</span><span className="font-mono">open</span></span>
               <span className={`text-xs ${look.sub}`}>Closes 18:00 · night cover: Ward 2 cupboard</span>

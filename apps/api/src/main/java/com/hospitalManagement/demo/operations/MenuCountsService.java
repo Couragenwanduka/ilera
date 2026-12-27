@@ -1,0 +1,147 @@
+package com.hospitalManagement.demo.operations;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+import com.hospitalManagement.demo.config.ClockConfig;
+
+/**
+ * The small numbers in the staff side menu: how many things wait on each screen. Keyed by the
+ * screen's path in the staff app, so the menu can show them as they are. Only counts, no names.
+ */
+@Service
+public class MenuCountsService {
+
+	/** A batch counts as "running out of date" within this many days. */
+	static final int EXPIRY_DAYS = 30;
+
+	/** A partner's notice stays in the menu count for this long if no one has opened it. */
+	static final int NOTICE_HOURS = 3;
+
+	/** How long the patient's waiting room may go quiet before they no longer count as waiting. */
+	static final int ONLINE_WAIT_SECONDS = 30;
+
+	private final JdbcTemplate jdbc;
+
+	private final Clock clock;
+
+	public MenuCountsService(JdbcTemplate jdbc, Clock clock) {
+		this.jdbc = jdbc;
+		this.clock = clock;
+	}
+
+	public Map<String, Integer> doctor(UUID doctorId) {
+		Map<String, Integer> m = new LinkedHashMap<>();
+		m.put("/emergency", count("""
+				SELECT count(*) FROM emergency_page
+				WHERE doctor_id = ? AND answer IS NULL AND passed_to IS NULL AND closed_at IS NULL
+				""", doctorId));
+		m.put("/online", count("""
+				SELECT count(*) FROM appointment a JOIN online_wait w ON w.appointment_id = a.id
+				WHERE a.doctors_id = ? AND a.appointment_date = ? AND a.status IN ('PENDING', 'CONFIRMED') AND w.last_seen > ?
+				""", doctorId, today(), now().minusSeconds(ONLINE_WAIT_SECONDS)));
+		m.put("/results", count("""
+				SELECT count(*) FROM lab_result r JOIN lab_order o ON o.id = r.order_id
+				WHERE o.ordered_by = ? AND r.signed_at IS NULL
+				""", doctorId));
+		return m;
+	}
+
+	public Map<String, Integer> nurse() {
+		LocalDate today = today();
+		OffsetDateTime dayStart = dayStart(today);
+		Map<String, Integer> m = new LinkedHashMap<>();
+		m.put("/nurse/emergency", count("SELECT count(*) FROM er_case WHERE status = 'OPEN'"));
+		m.put("/nurse/ambulance", count("SELECT count(*) FROM ambulance_job WHERE status = 'NEW'"));
+		m.put("/nurse/check-in", count("""
+				SELECT count(*) FROM appointment a
+				WHERE a.appointment_date = ? AND a.status IN ('PENDING', 'CONFIRMED')
+				    AND NOT EXISTS (SELECT 1 FROM visit v WHERE v.appointment_id = a.id)
+				""", today));
+		m.put("/nurse/vitals", count("""
+				SELECT count(*) FROM visit WHERE status = 'WAITING' AND arrived_at >= ? AND arrived_at < ?
+				""", dayStart, dayStart.plusDays(1)));
+		m.put("/nurse/theatre-prep", count("""
+				SELECT count(*) FROM surgery WHERE status = 'BOOKED' AND starts_at >= ? AND starts_at < ?
+				""", dayStart, dayStart.plusDays(1)));
+		return m;
+	}
+
+	public Map<String, Integer> pharmacist() {
+		LocalDate today = today();
+		Map<String, Integer> m = new LinkedHashMap<>();
+		m.put("/pharmacy", count("SELECT count(*) FROM prescription WHERE status IN ('NEW', 'PREPARING')"));
+		m.put("/pharmacy/safety", count("SELECT count(*) FROM prescription_hold WHERE held_at >= ?", dayStart(today)));
+		m.put("/pharmacy/collect", count("SELECT count(*) FROM prescription WHERE status = 'READY'"));
+		m.put("/pharmacy/stock", count("SELECT count(*) FROM medicine WHERE in_stock <= reorder_level"));
+		m.put("/pharmacy/expiry", count("""
+				SELECT count(*) FROM medicine_batch WHERE left_now > 0 AND expires_on <= ?
+				""", today.plusDays(EXPIRY_DAYS)));
+		return m;
+	}
+
+	public Map<String, Integer> admin() {
+		LocalDate today = today();
+		Map<String, Integer> m = new LinkedHashMap<>();
+		m.put("/admin/staff", count("""
+				SELECT (SELECT count(*) FROM doctor d WHERE NOT EXISTS
+				            (SELECT 1 FROM staff_pin p WHERE p.account_role = 'DOCTOR' AND p.account_id = d.id))
+				     + (SELECT count(*) FROM staff s WHERE s.active AND NOT EXISTS
+				            (SELECT 1 FROM staff_pin p WHERE p.account_role = s.role AND p.account_id = s.id))
+				"""));
+		m.put("/admin/beds", count("SELECT count(*) FROM bed WHERE state = 'CLEANING'"));
+		// Same two checks as the overview's issue list: double bookings and bookings in time off.
+		m.put("/admin/visits", count("""
+				SELECT (SELECT count(*) FROM (
+				            SELECT 1 FROM appointment
+				            WHERE appointment_date BETWEEN ? AND ? AND status IN ('PENDING', 'CONFIRMED')
+				            GROUP BY appointment_date, appointment_time, doctors_id HAVING count(*) > 1) c)
+				     + (SELECT count(DISTINCT o.id) FROM doctor_time_off o
+				            JOIN appointment a ON a.doctors_id = o.doctor_id AND a.appointment_date = o.day
+				                AND a.appointment_time >= o.starts AND a.appointment_time < o.ends
+				                AND a.status IN ('PENDING', 'CONFIRMED')
+				            WHERE o.day BETWEEN ? AND ?)
+				""", today, today.plusDays(OperationsService.LOOK_AHEAD_DAYS), today,
+				today.plusDays(OperationsService.LOOK_AHEAD_DAYS)));
+		m.put("/admin/stock", count("SELECT count(*) FROM restock_request WHERE status = 'ASKED'"));
+		m.put("/admin/partners", count("""
+				SELECT count(*) FROM partner_notice WHERE seen_at IS NULL AND sent_at >= ?
+				""", now().minusHours(NOTICE_HOURS)));
+		m.put("/admin/fleet", count("SELECT count(*) FROM ambulance WHERE state = 'OFF_ROAD'"));
+		return m;
+	}
+
+	/** For the box at the top of the admin menu. */
+	public record Hospital(int departments, int staff) {
+	}
+
+	public Hospital hospital() {
+		return new Hospital(count("SELECT count(*) FROM department"),
+				count("SELECT (SELECT count(*) FROM doctor) + (SELECT count(*) FROM staff WHERE active)"));
+	}
+
+	private int count(String sql, Object... args) {
+		Integer n = jdbc.queryForObject(sql, Integer.class, args);
+		return n == null ? 0 : n;
+	}
+
+	private LocalDate today() {
+		return LocalDate.now(clock.withZone(ClockConfig.LAGOS));
+	}
+
+	private OffsetDateTime now() {
+		return OffsetDateTime.now(clock);
+	}
+
+	private static OffsetDateTime dayStart(LocalDate day) {
+		return day.atStartOfDay(ClockConfig.LAGOS).toOffsetDateTime();
+	}
+
+}

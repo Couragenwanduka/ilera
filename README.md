@@ -544,8 +544,10 @@ no demo data, so they only work with the API.
   even with `MAIL_ENABLED=true`. The services need to decrypt first.
 - Staff PIN lockout is per staff ID. Guessing across many IDs from one
   computer is not slowed down yet; that needs a rate limit by address.
-- In live mode the staff app's side menu counts (Emergency 2, Messages 1 …)
-  are still demo numbers.
+- The staff side menu counts come from `GET /api/menu-counts`, polled every
+  30 seconds. The nurse's Medicines and Handover items have no count yet, and
+  the pharmacy window hours box is hidden in live mode (the hours are not kept
+  anywhere).
 - The medicine list and allergy groups in `V5__pharmacy.sql` are development
   data. A pharmacist must review them before real use. The allergy check only
   catches allergies that are written down, and there are no dose or

@@ -1,0 +1,14 @@
+import { useQuery } from '@tanstack/react-query'
+import { request } from '@/lib/api'
+
+export type MenuCounts = {
+  /** Keyed by the menu item's path. A path that is not here has no count. */
+  counts: Record<string, number>
+  hospital: { departments: number; staff: number } | null
+}
+
+/** What waits on each screen in the signed-in person's menu. */
+const useMenuCounts = (enabled: boolean) =>
+  useQuery({ queryKey: ['menu-counts'], queryFn: () => request<MenuCounts>('/menu-counts'), enabled, refetchInterval: 30_000 })
+
+export default useMenuCounts
