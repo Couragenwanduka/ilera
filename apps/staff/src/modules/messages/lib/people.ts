@@ -4,7 +4,7 @@ export const AVATAR_OF: Record<string, 'doctor' | 'nurse' | 'pharmacy' | 'patien
   DOCTOR: 'doctor', NURSE: 'nurse', PHARMACIST: 'pharmacy', PATIENT: 'patient', CREW: 'nurse', LAB: 'doctor',
 }
 
-export const MESSAGES_HOME: Record<Role, string> = { Doctor: '/messages', Nurse: '/nurse/messages', Pharmacist: '/pharmacy/messages', Admin: '/admin', Crew: '/crew' }
+export const MESSAGES_HOME: Record<Role, string> = { Doctor: '/messages', Nurse: '/nurse/messages', Pharmacist: '/pharmacy/messages', Admin: '/admin', Lab: '/lab', Crew: '/crew' }
 
 export const callLength = (seconds: number | null) => {
   if (seconds == null) return ''
