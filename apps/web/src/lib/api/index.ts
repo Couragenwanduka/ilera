@@ -4,4 +4,4 @@ import { http } from './http'
 
 export const api = API_MODE === 'live' ? http : demo
 export * from './types'
-export { request } from './http'
+export { request, requestBlob } from './http'

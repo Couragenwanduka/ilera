@@ -351,4 +351,33 @@ class MessagesCallsIntegrationTest {
 		call(post(base + "/share"), doctorToken, Map.of("part", "VITALS"), 409);
 	}
 
+	@Test
+	void aPhotoOrPdfGoesWithAMessageAndOnlyTheConversationOpensIt() throws Exception {
+		String convo = call(post("/api/messages/with/" + doctorId), nurseToken, null, 200).get("id").asString();
+		byte[] png = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0 };
+		byte[] html = "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8);
+
+		// What the file says it is does not count: a page renamed .png is refused.
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/messages/" + convo + "/files")
+			.file(new org.springframework.mock.web.MockMultipartFile("file", "x.png", "image/png", html))
+			.header("Authorization", nurseToken)).andExpect(status().is(415));
+		String sent = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/messages/" + convo + "/files")
+			.file(new org.springframework.mock.web.MockMultipartFile("file", "../../wound photo!.jpeg", "image/png", png))
+			.param("text", "The dressing this morning")
+			.header("Authorization", nurseToken)).andExpect(status().is(201)).andReturn().getResponse().getContentAsString();
+		JsonNode item = json.readTree(sent);
+		assertThat(item.get("attachment").get("name").asString()).isEqualTo("wound photo.png");
+		assertThat(item.get("attachment").get("mime").asString()).isEqualTo("image/png");
+		String fileId = item.get("attachment").get("id").asString();
+
+		JsonNode thread = call(get("/api/messages/" + convo), doctorToken, null, 200).get("items");
+		assertThat(thread.get(thread.size() - 1).get("attachment").get("id").asString()).isEqualTo(fileId);
+		var got = mvc.perform(get("/api/messages/files/" + fileId).header("Authorization", doctorToken)).andExpect(status().isOk()).andReturn().getResponse();
+		assertThat(got.getContentAsByteArray()).isEqualTo(png);
+		assertThat(got.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+		assertThat(got.getHeader("Content-Security-Policy")).contains("sandbox");
+		mvc.perform(get("/api/messages/files/" + fileId).header("Authorization", pharmacistToken)).andExpect(status().is(404));
+		mvc.perform(get("/api/messages/files/" + fileId).header("Authorization", patientToken)).andExpect(status().is(404));
+	}
+
 }

@@ -1,2 +1,2 @@
-export { ApiError, post, request } from './http'
+export { ApiError, post, request, requestBlob } from './http'
 export * from './query'

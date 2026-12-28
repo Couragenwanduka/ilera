@@ -1,0 +1,22 @@
+import { useFileUrl } from '../hooks/use-messages'
+import type { Attachment as File } from '../types'
+
+const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
+
+// A photo shows in the conversation; a PDF is a link that downloads it.
+const Attachment = ({ a }: { a: File }) => {
+  const { url, error } = useFileUrl(a.id)
+  if (error) return <p className="m-0 text-sm text-alarm">! We could not open {a.name}.</p>
+  if (a.mime.startsWith('image/')) {
+    return url
+      ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={a.name} className="max-h-60 max-w-full rounded-xl border border-line object-contain" /></a>
+      : <span className="text-sm text-muted">Loading {a.name}…</span>
+  }
+  return (
+    <a href={url ?? undefined} download={a.name} className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink no-underline">
+      <span aria-hidden="true">PDF</span><span className="flex-1">{a.name}</span><span className="font-normal text-muted">{size(a.size)}</span>
+    </a>
+  )
+}
+
+export default Attachment

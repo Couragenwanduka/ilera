@@ -5,7 +5,8 @@ import Icon from '@/components/icons'
 import { btn, inputCls } from '@/components/styles'
 import { Avatar, Note, PageHead, Panel, Title } from '@/components/ui'
 import { AVATAR_OF, CALL_LINE, callLength } from '../lib/people'
-import { useContacts, useConversationWith, useConversations, useSendMessage, useThread } from '../hooks/use-messages'
+import { useContacts, useConversationWith, useConversations, useSendFile, useSendMessage, useThread } from '../hooks/use-messages'
+import Attachment from './attachment'
 import type { ConversationSummary } from '../types'
 import { initials, lagosDay, lagosTime } from '@/lib/format'
 import { useStartCall } from '@/modules/calls'
@@ -19,6 +20,8 @@ const Conversation = ({ c, base }: { c: ConversationSummary; base: string }) => 
   const navigate = useNavigate()
   const thread = useThread(c.id)
   const send = useSendMessage()
+  const sendFile = useSendFile()
+  const fileInput = useRef<HTMLInputElement>(null)
   const start = useStartCall()
   const [draft, setDraft] = useState('')
   const end = useRef<HTMLLIElement>(null)
@@ -55,16 +58,25 @@ const Conversation = ({ c, base }: { c: ConversationSummary; base: string }) => 
           </li>
         ) : (
           <li key={x.id} className={`flex max-w-[85%] flex-col gap-1 ${x.mine ? 'items-end self-end' : ''}`}>
-            <p className={`rounded-2xl px-3.5 py-2.5 text-[15px] whitespace-pre-wrap ${x.mine ? 'bg-accent text-white' : 'bg-desk text-ink'}`}>{x.text}</p>
+            {x.attachment && <Attachment a={x.attachment} />}
+            {(!x.attachment || x.text !== x.attachment.name) && <p className={`rounded-2xl px-3.5 py-2.5 text-[15px] whitespace-pre-wrap ${x.mine ? 'bg-accent text-white' : 'bg-desk text-ink'}`}>{x.text}</p>}
             <span className="sub font-mono text-[11px]">{when(x.at)}</span>
           </li>
         ))}
         <li ref={end} aria-hidden="true" />
       </ol>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const t = draft.trim(); if (t) send.mutate({ id: c.id, text: t }, { onSuccess: () => setDraft('') }) }}>
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" aria-label="Photo or PDF to send"
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) sendFile.mutate({ id: c.id, file: f, text: draft.trim() }, { onSuccess: () => setDraft('') })
+          }} />
+        <button type="button" className={btn.small + ' h-12!'} aria-label="Send a photo or PDF" title="Send a photo or PDF (up to 5 MB)" disabled={sendFile.isPending} onClick={() => fileInput.current?.click()}>{sendFile.isPending ? '…' : '+'}</button>
         <input aria-label="Message" className={inputCls} value={draft} maxLength={4000} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${who?.name ?? ''}`} />
         <button className={btn.primary} disabled={!draft.trim() || send.isPending}>Send</button>
       </form>
+      {sendFile.isError && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{sendFile.error.message}</p>}
       {send.isError && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{send.error.message} Your message is still in the box.</p>}
     </Panel>
   )

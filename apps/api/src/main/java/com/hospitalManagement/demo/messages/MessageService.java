@@ -130,9 +130,13 @@ public class MessageService {
 	public MessageViews.Thread thread(UUID id, UUID meId) {
 		requireMember(id, meId);
 		List<Item> items = new ArrayList<>(jdbc.query("""
-				SELECT id, sender_id, body, sent_at FROM message WHERE conversation_id = ? ORDER BY id DESC LIMIT 200
+				SELECT x.id, x.sender_id, x.body, x.sent_at, a.id, a.name, a.mime, a.size_bytes
+				FROM message x LEFT JOIN message_attachment a ON a.message_id = x.id
+				WHERE x.conversation_id = ? ORDER BY x.id DESC LIMIT 200
 				""", (rs, i) -> new Item("MESSAGE", rs.getLong(1), null, meId.equals(rs.getObject(2, UUID.class)), rs.getString(3),
-				rs.getObject(4, OffsetDateTime.class), null, null, null), id));
+				rs.getObject(4, OffsetDateTime.class), null, null, null,
+				rs.getObject(5) == null ? null : new MessageViews.Attachment(rs.getObject(5, UUID.class), rs.getString(6),
+						rs.getString(7), rs.getInt(8))), id));
 		items.addAll(jdbc.query("""
 				SELECT id, started_by, created_at, status, video, answered_at, ended_at FROM call
 				WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 50
@@ -147,7 +151,7 @@ public class MessageService {
 		OffsetDateTime ended = rs.getObject(7, OffsetDateTime.class);
 		Integer secs = answered != null && ended != null ? (int) java.time.Duration.between(answered, ended).toSeconds() : null;
 		return new Item("CALL", 0, rs.getObject(1, UUID.class), meId.equals(rs.getObject(2, UUID.class)), null,
-				rs.getObject(3, OffsetDateTime.class), rs.getString(4), rs.getBoolean(5), secs);
+				rs.getObject(3, OffsetDateTime.class), rs.getString(4), rs.getBoolean(5), secs, null);
 	}
 
 	@Transactional
@@ -164,7 +168,108 @@ public class MessageService {
 				Long.class, id, meId, text.strip(), at);
 		jdbc.update("UPDATE conversation SET last_message_at = ? WHERE id = ?", at, id);
 		jdbc.update("UPDATE conversation_member SET last_read_at = ? WHERE conversation_id = ? AND user_id = ?", at, id, meId);
-		return new Item("MESSAGE", msgId == null ? 0 : msgId, null, true, text.strip(), at, null, null, null);
+		return new Item("MESSAGE", msgId == null ? 0 : msgId, null, true, text.strip(), at, null, null, null, null);
+	}
+
+	/** Largest file that can be sent: 5 MB. */
+	static final int MAX_FILE = 5 * 1024 * 1024;
+
+	/**
+	 * Sends a photo or PDF, with an optional line of text. The type is read from the file's first
+	 * bytes; anything else is refused. The same rules as a message decide who may send.
+	 */
+	@Transactional
+	public Item sendFile(UUID id, UUID meId, String text, String fileName, byte[] bytes) {
+		if (bytes == null || bytes.length == 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The file is empty.");
+		}
+		if (bytes.length > MAX_FILE) {
+			throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Files can be up to 5 MB.");
+		}
+		String mime = sniff(bytes);
+		if (mime == null) {
+			throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Send a photo (JPEG, PNG or WebP) or a PDF.");
+		}
+		String name = cleanName(fileName, mime);
+		String body = text == null || text.isBlank() ? name : text.strip();
+		if (body.length() > 4000) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The message is too long.");
+		}
+		Item sent = send(id, meId, body);
+		UUID attachmentId = UUID.randomUUID();
+		jdbc.update("""
+				INSERT INTO message_attachment (id, message_id, name, mime, size_bytes, sha256, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)
+				""", attachmentId, sent.id(), name, mime, bytes.length, sha256(bytes), bytes);
+		return new Item(sent.type(), sent.id(), null, true, sent.text(), sent.at(), null, null, null,
+				new MessageViews.Attachment(attachmentId, name, mime, bytes.length));
+	}
+
+	public record File(String name, String mime, byte[] bytes) {
+	}
+
+	/** The file, for someone in the conversation only. */
+	public File file(UUID attachmentId, UUID meId) {
+		List<Object[]> found = jdbc.query("""
+				SELECT x.conversation_id, a.name, a.mime, a.bytes FROM message_attachment a JOIN message x ON x.id = a.message_id
+				WHERE a.id = ?
+				""", (rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBytes(4) },
+				attachmentId);
+		if (found.isEmpty() || !member((UUID) found.get(0)[0], meId)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that file.");
+		}
+		Object[] f = found.get(0);
+		return new File((String) f[1], (String) f[2], (byte[]) f[3]);
+	}
+
+	/** The real type from the first bytes: JPEG, PNG, WebP or PDF, else null. */
+	static String sniff(byte[] b) {
+		if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
+			return "image/jpeg";
+		}
+		if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') {
+			return "image/png";
+		}
+		if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E'
+				&& b[10] == 'B' && b[11] == 'P') {
+			return "image/webp";
+		}
+		if (b.length >= 5 && b[0] == '%' && b[1] == 'P' && b[2] == 'D' && b[3] == 'F' && b[4] == '-') {
+			return "application/pdf";
+		}
+		return null;
+	}
+
+	/** A safe file name: no folders or odd characters, and the extension the real type has. */
+	static String cleanName(String given, String mime) {
+		String ext = switch (mime) {
+			case "image/jpeg" -> ".jpg";
+			case "image/png" -> ".png";
+			case "image/webp" -> ".webp";
+			default -> ".pdf";
+		};
+		String base = given == null ? "" : given.replace('\\', '/');
+		base = base.substring(base.lastIndexOf('/') + 1);
+		int dot = base.lastIndexOf('.');
+		if (dot > 0) {
+			base = base.substring(0, dot);
+		}
+		base = base.replaceAll("[^A-Za-z0-9 ._()-]", "").trim();
+		if (base.isEmpty()) {
+			base = mime.startsWith("image/") ? "Photo" : "Document";
+		}
+		if (base.length() > 100) {
+			base = base.substring(0, 100);
+		}
+		return base + ext;
+	}
+
+	private static String sha256(byte[] b) {
+		try {
+			return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(b));
+		}
+		catch (java.security.NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	/** People this person can start a conversation with. */

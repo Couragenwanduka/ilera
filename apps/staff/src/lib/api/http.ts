@@ -4,7 +4,8 @@ import { staffSession } from '@/lib/session'
 export const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
-  if (init.body) headers.set('Content-Type', 'application/json')
+  // JSON bodies are strings; a FormData upload sets its own type and boundary.
+  if (typeof init.body === 'string') headers.set('Content-Type', 'application/json')
   const token = staffSession.get()?.token
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
@@ -30,6 +31,15 @@ export const request = async <T>(path: string, init: RequestInit = {}): Promise<
   // 204 and other empty answers come back as undefined.
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
+}
+
+/** A file the API sends back (a photo or PDF), as a Blob. Sent with the sign-in like every request. */
+export const requestBlob = async (path: string): Promise<Blob> => {
+  const token = staffSession.get()?.token
+  const res = await fetch(`/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }).catch(() => null)
+  if (!res) throw new ApiError('We could not reach the hospital system. Check the network and try again.', 0)
+  if (!res.ok) throw new ApiError(res.status === 404 ? 'We could not find that file.' : 'The hospital system had a problem.', res.status)
+  return res.blob()
 }
 
 export const post = <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })

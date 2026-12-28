@@ -583,8 +583,11 @@ no demo data, so they only work with the API.
   show one part of that record (allergies, medicines, readings, tests or
   stays) as plain lines, and call notes can go on the record, kept as written.
   Sharing is not a screen share of the record page, and the patient app has no
-  call notes. Messages have no attachments, push notifications or SMS alerts;
-  the apps check for new ones every few seconds.
+  call notes. Messages can carry one photo (JPEG, PNG, WebP) or PDF up to
+  5 MB, checked by its first bytes and kept in the database as sent; there is
+  no virus scan, and big files would be better in object storage. There are no
+  push notifications or SMS alerts; the apps check for new messages every few
+  seconds.
 - Ambulances: there is no map, travel time or route advice; the location is
   the caller's words and, from the app, an optional phone pin. The edge-case
   pages are still demo screens. There are no ambulance fees, and the call-in

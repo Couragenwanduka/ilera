@@ -5,7 +5,8 @@ import { ApiError, type Api, type Appointment, type BookedSlot, type Department,
 export const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
-  if (init.body) headers.set('Content-Type', 'application/json')
+  // JSON bodies are strings; a FormData upload sets its own type and boundary.
+  if (typeof init.body === 'string') headers.set('Content-Type', 'application/json')
   const t = token()
   if (t) headers.set('Authorization', `Bearer ${t}`)
 
@@ -25,6 +26,15 @@ export const request = async <T>(path: string, init: RequestInit = {}): Promise<
     throw new ApiError(message && message.length < 200 ? message : 'The hospital system had a problem.', res.status)
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T)
+}
+
+/** A file the API sends back (a photo or PDF), as a Blob, fetched with the sign-in. */
+export const requestBlob = async (path: string): Promise<Blob> => {
+  const t = token()
+  const res = await fetch(`/api${path}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} }).catch(() => null)
+  if (!res) throw new ApiError('We could not reach the hospital system. Check your connection and try again.', 0)
+  if (!res.ok) throw new ApiError(res.status === 404 ? 'We could not find that file.' : 'The hospital system had a problem.', res.status)
+  return res.blob()
 }
 
 // Pageable endpoints: ask for one big page; enough for a single hospital's lists.
