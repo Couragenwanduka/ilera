@@ -136,7 +136,13 @@ Paystack's own page, and a payment counts only once the API has asked Paystack
 itself (from the return link or the signed webhook at
 `POST /api/billing/paystack/webhook`). Online payment stays off until
 `PAYSTACK_SECRET_KEY` is set; use a test key (`sk_test_...`) until the
-hospital's account is live. Prices in `V7__billing.sql` are development data.
+hospital's account is live. The API refuses to start with a key that is not
+a secret key (a `pk_...` public key), and with a live key (`sk_live_...`)
+unless `PAYSTACK_LIVE=true` says that is meant. In test mode the patient's
+Bill says no real money is taken. Before going live: set the webhook URL in
+the Paystack dashboard to `https://<api host>/api/billing/paystack/webhook`,
+pay one small real bill end to end, and check it on the desk's day total.
+Prices in `V7__billing.sql` are development data.
 
 ENU-0318 Sani and ENU-0321 Ese are pharmacists. The pharmacist who prepares a
 prescription cannot also mark it ready: a second one checks it. Stock comes off

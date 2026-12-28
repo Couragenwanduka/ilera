@@ -35,10 +35,13 @@ const BillLive = ({ patientId, name, back = '/' }: { patientId?: string; name?: 
   return (
     <Screen title={title} back={back}
       footer={b.due.length > 0 && b.onlinePayment && (
+        <>
+        {!b.onlineLive && <p className="mb-2 text-center text-[13px] text-muted">Test mode: Paystack takes no real money. Use Paystack's test card.</p>}
         <button type="button" disabled={total === 0 || pay.isPending} onClick={() => void start()}
           className="h-14 w-full rounded-2xl bg-indigo text-[17px] font-semibold text-white disabled:bg-mist disabled:text-muted">
           {pay.isPending ? 'Opening Paystack…' : total ? `Pay ${kobo(total)}` : 'Pick something to pay'}
         </button>
+        </>
       )}>
       {b.due.length > 0 ? (
         <>

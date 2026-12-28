@@ -12,6 +12,14 @@ public interface PaystackClient {
 	 */
 	boolean enabled();
 
+	/**
+	 * True with a live key (sk_live_): real money moves. False with a test key, which
+	 * moves none.
+	 */
+	default boolean live() {
+		return false;
+	}
+
 	/** Starts a transaction and returns the page the patient pays on. */
 	String initialize(String email, long amountKobo, String reference, String callbackUrl);
 

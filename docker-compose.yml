@@ -33,6 +33,7 @@ services:
       BULKSMSNIGERIA_SENDER_ID: ${BULKSMSNIGERIA_SENDER_ID:-Ilera}
       BULKSMSNIGERIA_SANDBOX: ${BULKSMSNIGERIA_SANDBOX:-true}
       PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      PAYSTACK_LIVE: ${PAYSTACK_LIVE:-false}
       PATIENT_APP_URL: ${PATIENT_APP_URL:-http://localhost:5180}
       CALLS_SECRET: ${CALLS_SECRET:-}
       # Optional TURN relay (the turn service below). Leave empty to send no TURN details.

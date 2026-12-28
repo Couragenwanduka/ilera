@@ -23,13 +23,34 @@ public class PaystackHttpClient implements PaystackClient {
 
 	private final RestClient http;
 
+	private final boolean live;
+
+	/**
+	 * Refuses to start with a key that is not a secret key, and with a live key unless
+	 * PAYSTACK_LIVE=true says it is meant: a live key moves real money.
+	 */
 	public PaystackHttpClient(@Value("${paystack.secret-key:}") String secretKey,
-			@Value("${paystack.base-url:https://api.paystack.co}") String baseUrl) {
+			@Value("${paystack.base-url:https://api.paystack.co}") String baseUrl,
+			@Value("${paystack.live:false}") boolean liveMeant) {
 		this.secretKey = secretKey == null ? "" : secretKey.trim();
+		this.live = this.secretKey.startsWith("sk_live_");
+		if (!this.secretKey.isEmpty() && !this.live && !this.secretKey.startsWith("sk_test_")) {
+			throw new IllegalStateException("PAYSTACK_SECRET_KEY must be a secret key (sk_test_... or sk_live_...)."
+					+ " A public key (pk_...) goes nowhere in Ìlera.");
+		}
+		if (this.live && !liveMeant) {
+			throw new IllegalStateException("PAYSTACK_SECRET_KEY is a live key, which takes real money."
+					+ " Set PAYSTACK_LIVE=true as well if that is meant, or use a test key (sk_test_...).");
+		}
 		this.http = RestClient.builder()
 			.baseUrl(baseUrl)
 			.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + this.secretKey)
 			.build();
+	}
+
+	@Override
+	public boolean live() {
+		return live;
 	}
 
 	@Override

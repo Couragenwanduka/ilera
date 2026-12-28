@@ -55,8 +55,8 @@ public final class BillingViews {
 	}
 
 	public record Bill(UUID patientId, String patientName, String hospitalNumber, long dueKobo, List<Line> due,
-			List<Paid> paid, boolean onlinePayment, long depositLeftKobo, List<Deposit> deposits,
-			List<Refund> refunds) {
+			List<Paid> paid, boolean onlinePayment, long depositLeftKobo, List<Deposit> deposits, List<Refund> refunds,
+			boolean onlineLive) {
 	}
 
 	public record PickCharges(@NotEmpty List<UUID> chargeIds) {

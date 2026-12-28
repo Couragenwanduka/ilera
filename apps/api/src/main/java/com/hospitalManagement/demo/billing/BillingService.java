@@ -176,7 +176,7 @@ public class BillingService {
 				patientId);
 		long left = deposits.stream().mapToLong(BillingViews.Deposit::leftKobo).sum();
 		return new BillingViews.Bill(p.getId(), name(p), p.getHospitalNumber(), total, due, paid, paystack.enabled(),
-				left, deposits, refunds);
+				left, deposits, refunds, paystack.enabled() && paystack.live());
 	}
 
 	// ---- Paying at a desk

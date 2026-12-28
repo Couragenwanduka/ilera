@@ -11,7 +11,7 @@ export type BillPaid = { receipt: string; reference: string; amountKobo: number;
 export type Deposit = { reference: string; amountKobo: number; leftKobo: number; method: PayMethod; takenAt: string }
 export type Refund = { reference: string; amountKobo: number; method: 'CASH' | 'TRANSFER_AT_DESK'; reason: string; givenBy: string | null; givenAt: string; from: string }
 export type Bill = {
-  patientId: string; patientName: string; hospitalNumber: string | null; dueKobo: number; due: BillLine[]; paid: BillPaid[]; onlinePayment: boolean
+  patientId: string; patientName: string; hospitalNumber: string | null; dueKobo: number; due: BillLine[]; paid: BillPaid[]; onlinePayment: boolean; onlineLive?: boolean
   depositLeftKobo: number; deposits: Deposit[]; refunds: Refund[]
 }
 export type NewRefund = { from: string; amountKobo: number; method: 'CASH' | 'TRANSFER_AT_DESK'; reason: string }
