@@ -1,6 +1,6 @@
 import { Adire, Logo, useConfirm } from '@ilera/ui'
 import { useEffect } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { HOSPITAL } from '@/lib/demo/data'
 import { toggleNight, useNight } from '@/lib/night'
 import { type DeskRole, staffSession, useStaff } from '@/lib/session'
@@ -164,6 +164,13 @@ const Shell = () => {
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-5 p-5 lg:p-8">
         <IncomingCall />
+        {role === 'Doctor' && (menu?.critical ?? []).map((c) => (
+          <p key={c.resultId} role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-alarm px-4 py-3 text-[15px] text-white">
+            <span className="font-bold">! Critical result</span>
+            <span className="flex-1">{c.test} for {c.patient} · <span className="font-mono">{c.reference}</span></span>
+            <Link to={`/results?open=${c.resultId}`} className="rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-alarm">Open it</Link>
+          </p>
+        ))}
         <Outlet />
       </main>
     </div>

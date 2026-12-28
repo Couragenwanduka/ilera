@@ -99,6 +99,27 @@ public class LabController {
 	}
 
 	/** Under /api/patients so the patient's own app can read it; patients get signed results only. */
+	@PostMapping("/results/{id}/critical-seen")
+	public LabViews.Result criticalSeen(@PathVariable UUID id) {
+		UUID doctor = require(Role.DOCTOR).getId();
+		AuditFilter.markPatient(service.patientOfResult(id));
+		return service.criticalSeen(id, doctor);
+	}
+
+	@PostMapping("/results/{id}/correct")
+	public LabViews.Result correct(@PathVariable UUID id, @Valid @RequestBody LabViews.Correct in) {
+		UUID by = require(Role.LAB).getId();
+		AuditFilter.markPatient(service.patientOfResult(id));
+		return service.correct(id, by, in);
+	}
+
+	/** What the lab sent in the last three days. */
+	@GetMapping("/lab/sent")
+	public List<LabViews.Order> sent() {
+		require(Role.LAB);
+		return service.sent(3);
+	}
+
 	@GetMapping("/patients/{patientId}/results")
 	public List<LabViews.PatientResult> forPatient(@PathVariable UUID patientId) {
 		if (currentUser.signedIn().getRole() == Role.ADMIN) {

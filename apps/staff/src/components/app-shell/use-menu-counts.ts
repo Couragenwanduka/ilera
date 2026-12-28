@@ -7,7 +7,11 @@ export type MenuCounts = {
   hospital: { departments: number; staff: number } | null
   /** The pharmacy window's hours, for pharmacists. Null when none are set. */
   window: PharmacyWindow | null
+  /** For doctors: critical lab values they have not yet marked seen. */
+  critical: CriticalResult[]
 }
+
+export type CriticalResult = { resultId: string; reference: string; patient: string; test: string; reportedAt: string }
 
 export type PharmacyWindow = { place: string; opens: string; closes: string; nightCover: string | null; open: boolean }
 

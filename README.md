@@ -589,10 +589,13 @@ no demo data, so they only work with the API.
 - Surgery times are offered every day of the week; there are no theatre
   closures or staff rotas yet.
 - Lab bench: the scientist types each value, the range the lab uses and the
-  flag; the app sets no ranges or flags itself. Nothing alerts the doctor about
-  a critical value (the bench says to phone them), a sent result cannot be
-  corrected in the app, and there is no analyser link, barcode scanning or
-  messages screen for the lab yet.
+  flag; the app sets no ranges or flags itself. A critical value shows as a red
+  alert on every screen of the ordering doctor until they mark it seen or sign
+  it, but it rings no phone and goes to no other doctor if they are away, so
+  the bench still says to phone them. The lab corrects a sent result from the
+  bench's "Sent" tab (last 3 days) with a reason; the old report is kept, and a
+  signed result goes back to the doctor to sign again. There is no analyser
+  link, barcode scanning or messages screen for the lab yet.
 - NEWS2 uses oxygen scale 1 only: there is no way yet to mark a patient for
   scale 2 (lower oxygen target), so those patients score too high. It is not
   validated in pregnancy, and pregnancy is not recorded. The ambulance crew's

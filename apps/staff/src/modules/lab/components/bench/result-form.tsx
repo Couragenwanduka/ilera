@@ -3,8 +3,7 @@ import { useState } from 'react'
 import { btn, inputCls } from '@/components/styles'
 import { Choice, Note } from '@/components/ui'
 import type { Flag, LabOrder, LabTest, Report } from '../../types'
-
-type Line = { label: string; value: string; unit: string; range: string; flag: Flag | ''; fixed: boolean }
+import type { Line } from '../../lib/lines'
 
 const FLAGS: Array<{ value: Flag; label: string }> = [
   { value: 'NORMAL', label: 'Normal' },
@@ -24,15 +23,19 @@ type Props = {
   test: LabTest | undefined
   sending: boolean
   error: Error | null
-  onSend: (report: Report) => void
+  /** reason is set only when correcting a sent result. */
+  onSend: (report: Report, reason?: string) => void
+  /** Correcting a sent result: start from what was sent, and ask why. */
+  correcting?: { lines: Line[]; summary: string | null }
 }
 
 // One result, written by the scientist: the value, the range the lab works to, and the flag.
 // The app does not set ranges or flags itself.
-const ResultForm = ({ order, test, sending, error, onSend }: Props) => {
+const ResultForm = ({ order, test, sending, error, onSend, correcting }: Props) => {
   const confirm = useConfirm()
-  const [lines, setLines] = useState<Line[]>(() => linesFor(test))
-  const [summary, setSummary] = useState('')
+  const [lines, setLines] = useState<Line[]>(() => correcting?.lines ?? linesFor(test))
+  const [summary, setSummary] = useState(correcting?.summary ?? '')
+  const [reason, setReason] = useState('')
   const [missing, setMissing] = useState<string | null>(null)
   const set = (i: number, change: Partial<Line>) => {
     setMissing(null)
@@ -47,16 +50,21 @@ const ResultForm = ({ order, test, sending, error, onSend }: Props) => {
       setMissing(!l.label.trim() ? `Line ${empty + 1} needs a name.` : !l.value.trim() ? `${l.label} needs a value.` : `${l.label} needs a flag.`)
       return
     }
-    const ok = await confirm({
+    if (correcting && !reason.trim()) { setMissing('Say why the result is being corrected.'); return }
+    const ok = await confirm(correcting ? {
+      title: `Send the correction to ${order.orderedBy}?`,
+      body: 'The old result is kept with your reason. If it was signed, the doctor signs it again before the patient sees it.',
+      yes: 'Send the correction',
+    } : {
       title: `Send this result to ${order.orderedBy}?`,
-      body: 'The doctor sees it straight away. It cannot be changed in the app once it is sent.',
+      body: 'The doctor sees it straight away. To change it later, send a correction with a reason.',
       yes: 'Send the result',
     })
     if (!ok) return
     onSend({
       summary: summary.trim() || null,
       values: lines.map((l) => ({ label: l.label.trim(), value: l.value.trim(), unit: l.unit.trim() || null, range: l.range.trim() || null, flag: l.flag as Flag })),
-    })
+    }, correcting ? reason.trim() : undefined)
   }
 
   return (
@@ -91,10 +99,15 @@ const ResultForm = ({ order, test, sending, error, onSend }: Props) => {
       <label className="flex flex-col gap-1 text-sm">Note for the doctor
         <textarea className={`${inputCls} min-h-20 py-2`} value={summary} maxLength={1000} placeholder="Optional. For example: sample slightly haemolysed." onChange={(e) => setSummary(e.target.value)} />
       </label>
-      {critical && <Note tone="alarm">! The app does not alert the doctor about a critical value. Phone {order.orderedBy} as well.</Note>}
+      {correcting && (
+        <label className="flex flex-col gap-1 text-sm font-semibold">Why it is being corrected
+          <input className={inputCls} value={reason} maxLength={300} placeholder="e.g. Wrong tube; re-run on the right sample" onChange={(e) => { setReason(e.target.value); setMissing(null) }} />
+        </label>
+      )}
+      {critical && <Note tone="alarm">! Phone {order.orderedBy} now. Their screens show an alert too, but don't rely on it.</Note>}
       {missing && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{missing}</p>}
       {error && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{error.message}</p>}
-      <button type="submit" className={btn.primary} disabled={sending}>{sending ? 'Sending…' : `Send to ${order.orderedBy}`}</button>
+      <button type="submit" className={btn.primary} disabled={sending}>{sending ? 'Sending…' : correcting ? `Send the correction to ${order.orderedBy}` : `Send to ${order.orderedBy}`}</button>
     </form>
   )
 }

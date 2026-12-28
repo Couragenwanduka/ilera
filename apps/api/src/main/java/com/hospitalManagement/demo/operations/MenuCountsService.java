@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -143,6 +144,22 @@ public class MenuCountsService {
 
 	public Map<String, Integer> lab() {
 		return Map.of("/lab", count("SELECT count(*) FROM lab_order WHERE status IN ('ORDERED', 'COLLECTED')"));
+	}
+
+	/** A critical lab value the ordering doctor has not yet said they have seen. */
+	public record CriticalResult(UUID resultId, String reference, String patient, String test, OffsetDateTime reportedAt) {
+	}
+
+	public List<CriticalResult> critical(UUID doctorId) {
+		return jdbc.query("""
+				SELECT r.id, o.reference, p.first_name || ' ' || coalesce(p.last_name, ''), t.name, r.reported_at
+				FROM lab_result r JOIN lab_order o ON o.id = r.order_id JOIN patients p ON p.id = o.patient_id
+				JOIN lab_test t ON t.code = o.test_code
+				WHERE o.ordered_by = ? AND o.status = 'RESULTED' AND r.critical_seen_at IS NULL
+				    AND EXISTS (SELECT 1 FROM lab_result_value v WHERE v.result_id = r.id AND v.flag = 'CRITICAL')
+				ORDER BY r.reported_at
+				""", (rs, i) -> new CriticalResult(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3).trim(),
+				rs.getString(4), rs.getObject(5, OffsetDateTime.class)), doctorId);
 	}
 
 	/** For the box at the top of the admin menu. */

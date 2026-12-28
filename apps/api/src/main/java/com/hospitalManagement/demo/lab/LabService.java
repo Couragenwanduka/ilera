@@ -213,7 +213,8 @@ public class LabService {
 		return results.findByOrderIdIn(views.keySet())
 			.stream()
 			.map(r -> new LabViews.ResultSummary(r.getId(), views.get(r.getOrderId()), r.getReportedAt(),
-					worst(r).name(), r.getSignedAt() != null))
+					worst(r).name(), r.getSignedAt() != null, worst(r) == LabResultValue.Flag.CRITICAL && seenAt(r.getId()) == null,
+					!corrections(r.getId()).isEmpty()))
 			.sorted(Comparator.comparing((LabViews.ResultSummary s) -> SEVERITY.indexOf(LabResultValue.Flag.valueOf(s.worstFlag())))
 				.thenComparing(LabViews.ResultSummary::reportedAt))
 			.toList();
@@ -239,7 +240,85 @@ public class LabService {
 		r.setSignedAt(OffsetDateTime.now(clock));
 		r.setPatientMessage(message.trim());
 		o.setStatus(LabOrder.Status.SIGNED);
+		// Signing a result means the doctor has seen any critical value in it.
+		jdbc.update("UPDATE lab_result SET critical_seen_by = ?, critical_seen_at = ? WHERE id = ? AND critical_seen_at IS NULL",
+				doctorId, r.getSignedAt(), r.getId());
 		return detail(r, o);
+	}
+
+	/** The ordering doctor says they have seen a critical value. It stops showing as an alert. */
+	@Transactional
+	public LabViews.Result criticalSeen(UUID resultId, UUID doctorId) {
+		LabResult r = findResult(resultId);
+		LabOrder o = find(r.getOrderId());
+		if (!o.getOrderedBy().getId().equals(doctorId)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the doctor who ordered this test can mark it seen.");
+		}
+		if (worst(r) != LabResultValue.Flag.CRITICAL) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "This result has no critical value.");
+		}
+		jdbc.update("UPDATE lab_result SET critical_seen_by = ?, critical_seen_at = ? WHERE id = ? AND critical_seen_at IS NULL",
+				doctorId, OffsetDateTime.now(clock), resultId);
+		return detail(r, o);
+	}
+
+	/**
+	 * The lab corrects a sent result. The old report is kept with the reason. A signed result goes
+	 * back to the doctor to sign again, so the patient never reads a message about old values.
+	 */
+	@Transactional
+	public LabViews.Result correct(UUID resultId, UUID by, LabViews.Correct in) {
+		LabResult r = findResult(resultId);
+		LabOrder o = find(r.getOrderId());
+		if (!REPORTED.contains(o.getStatus())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only a sent result can be corrected.");
+		}
+		jdbc.update("""
+				INSERT INTO lab_result_correction (id, result_id, reason, old_summary, old_values, was_signed_by, was_signed_at,
+				    was_patient_message, corrected_by, corrected_at)
+				SELECT ?, r.id, ?, r.summary,
+				    (SELECT coalesce(jsonb_agg(jsonb_build_object('label', v.label, 'value', v.value, 'unit', v.unit,
+				        'range_text', v.range_text, 'flag', v.flag) ORDER BY v.position), '[]'::jsonb)
+				     FROM lab_result_value v WHERE v.result_id = r.id),
+				    r.signed_by, r.signed_at, r.patient_message, ?, ?
+				FROM lab_result r WHERE r.id = ?
+				""", UUID.randomUUID(), in.reason().trim(), by, OffsetDateTime.now(clock), resultId);
+		// Remove the old lines first, so the new ones can take the same positions.
+		r.getValues().clear();
+		results.saveAndFlush(r);
+		r.setSummary(blankToNull(in.report().summary()));
+		int position = 1;
+		for (LabViews.ReportLine line : in.report().values()) {
+			LabResultValue v = new LabResultValue();
+			v.setResult(r);
+			v.setPosition(position++);
+			v.setLabel(line.label().trim());
+			v.setValue(line.value().trim());
+			v.setValueNumeric(numberIn(line.value()));
+			v.setUnit(blankToNull(line.unit()));
+			v.setRangeText(blankToNull(line.range()));
+			v.setFlag(line.flag());
+			r.getValues().add(v);
+		}
+		r.setSignedBy(null);
+		r.setSignedAt(null);
+		r.setPatientMessage(null);
+		o.setStatus(LabOrder.Status.RESULTED);
+		results.saveAndFlush(r);
+		// The doctor needs to look again, so any critical alert starts over.
+		jdbc.update("UPDATE lab_result SET critical_seen_by = NULL, critical_seen_at = NULL WHERE id = ?", resultId);
+		return detail(r, o);
+	}
+
+	/** What the lab sent in the last few days, newest first, to correct one if needed. */
+	@Transactional(readOnly = true)
+	public List<LabViews.Order> sent(int days) {
+		List<UUID> ids = jdbc.queryForList("""
+				SELECT o.id FROM lab_order o JOIN lab_result r ON r.order_id = o.id
+				WHERE o.status IN ('RESULTED', 'SIGNED') AND r.reported_at > ? ORDER BY r.reported_at DESC
+				""", UUID.class, OffsetDateTime.now(clock).minusDays(days));
+		Map<UUID, LabOrder> byId = orders.findAllById(ids).stream().collect(Collectors.toMap(LabOrder::getId, Function.identity()));
+		return views(ids.stream().map(byId::get).toList());
 	}
 
 	/** A patient's results. Patients see only signed ones; staff see everything reported. */
@@ -275,9 +354,39 @@ public class LabService {
 	// ---- Helpers ----------------------------------------------------------------------------
 
 	private LabViews.Result detail(LabResult r, LabOrder o) {
+		List<Object[]> seen = jdbc.query("SELECT critical_seen_at, critical_seen_by FROM lab_result WHERE id = ?",
+				(rs, i) -> new Object[] { rs.getObject(1, OffsetDateTime.class), rs.getObject(2, UUID.class) }, r.getId());
+		OffsetDateTime seenAt = seen.isEmpty() ? null : (OffsetDateTime) seen.get(0)[0];
+		String seenBy = seen.isEmpty() ? null : staffNames.of((UUID) seen.get(0)[1]);
 		return new LabViews.Result(r.getId(), views(List.of(o)).get(0), r.getSummary(), r.getReportedAt(),
 				staffNames.of(r.getReportedBy()), values(r, o), worst(r).name(), r.getSignedAt(),
-				staffNames.of(r.getSignedBy()), r.getPatientMessage());
+				staffNames.of(r.getSignedBy()), r.getPatientMessage(), seenAt, seenBy, corrections(r.getId()));
+	}
+
+	private OffsetDateTime seenAt(UUID resultId) {
+		List<OffsetDateTime> at = jdbc.queryForList("SELECT critical_seen_at FROM lab_result WHERE id = ?",
+				OffsetDateTime.class, resultId);
+		return at.isEmpty() ? null : at.get(0);
+	}
+
+	private List<LabViews.Correction> corrections(UUID resultId) {
+		List<Object[]> rows = jdbc.query("""
+				SELECT id, corrected_at, corrected_by, reason, old_summary, was_signed_by FROM lab_result_correction
+				WHERE result_id = ? ORDER BY corrected_at
+				""", (rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getObject(2, OffsetDateTime.class),
+				rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class) }, resultId);
+		List<LabViews.Correction> out = new ArrayList<>();
+		for (Object[] c : rows) {
+			List<LabViews.OldValue> old = jdbc.query("""
+					SELECT x.label, x.value, x.unit, x.range_text, x.flag FROM lab_result_correction c,
+					    jsonb_to_recordset(c.old_values) AS x(label text, value text, unit text, range_text text, flag text)
+					WHERE c.id = ?
+					""", (rs, i) -> new LabViews.OldValue(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+					rs.getString(5)), c[0]);
+			out.add(new LabViews.Correction((OffsetDateTime) c[1], staffNames.of((UUID) c[2]), (String) c[3], (String) c[4], old,
+					c[5] != null, staffNames.of((UUID) c[5])));
+		}
+		return out;
 	}
 
 	/** Each value with up to three earlier readings of the same thing for this patient. */

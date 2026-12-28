@@ -11,4 +11,7 @@ export const labApi = {
   resultsToReview: () => request<ResultSummary[]>('/results/to-review'),
   result: (id: string) => request<LabResult>(`/results/${id}`),
   signResult: (id: string, patientMessage: string) => post<LabResult>(`/results/${id}/sign`, { patientMessage }),
+  criticalSeen: (id: string) => post<LabResult>(`/results/${id}/critical-seen`),
+  correct: ({ id, reason, report }: { id: string; reason: string; report: Report }) => post<LabResult>(`/results/${id}/correct`, { reason, report }),
+  sent: () => request<LabOrder[]>('/lab/sent'),
 }

@@ -15,7 +15,8 @@ export const useResult = (id: string | null) =>
 
 const useLabMutation = <A, R>(fn: (a: A) => Promise<R>) => {
   const qc = useQueryClient()
-  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: LAB }) })
+  // The doctor's critical alert comes with the menu counts, so those refresh too.
+  return useMutation({ mutationFn: fn, onSuccess: () => { void qc.invalidateQueries({ queryKey: LAB }); void qc.invalidateQueries({ queryKey: ['menu-counts'] }) } })
 }
 
 export const usePlaceOrder = () => useLabMutation((o: NewOrder) => labApi.placeOrder(o))
@@ -27,3 +28,9 @@ export const useCollectSample = () => useLabMutation(labApi.collect)
 export const useSendResult = () => useLabMutation(labApi.report)
 
 export const useSignResult = () => useLabMutation(({ id, message }: { id: string; message: string }) => labApi.signResult(id, message))
+
+export const useCriticalSeen = () => useLabMutation(labApi.criticalSeen)
+
+export const useCorrectResult = () => useLabMutation(labApi.correct)
+
+export const useSentResults = () => useQuery({ queryKey: [...LAB, 'sent'], queryFn: labApi.sent })

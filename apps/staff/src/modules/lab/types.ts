@@ -13,11 +13,19 @@ export type Flag = 'NORMAL' | 'HIGH' | 'LOW' | 'ABNORMAL' | 'CRITICAL'
 
 export type LabValue = { label: string; value: string; unit: string | null; range: string | null; flag: Flag; history: Array<{ at: string; value: number }> }
 
-export type ResultSummary = { id: string; order: LabOrder; reportedAt: string; worstFlag: Flag; signed: boolean }
+/** criticalUnseen: a critical value the ordering doctor has not yet marked seen. */
+export type ResultSummary = { id: string; order: LabOrder; reportedAt: string; worstFlag: Flag; signed: boolean; criticalUnseen: boolean; corrected: boolean }
+
+/** A report as it was before the lab corrected it. wasSigned: the correction took back a sign-off. */
+export type Correction = {
+  at: string; by: string | null; reason: string; oldSummary: string | null
+  oldValues: Array<{ label: string; value: string; unit: string | null; range: string | null; flag: Flag }>; wasSigned: boolean; wasSignedBy: string | null
+}
 
 export type LabResult = {
   id: string; order: LabOrder; summary: string | null; reportedAt: string; reportedBy: string | null; values: LabValue[]
   worstFlag: Flag; signedAt: string | null; signedBy: string | null; patientMessage: string | null
+  criticalSeenAt: string | null; criticalSeenBy: string | null; corrections: Correction[]
 }
 
 /** One line of a result as the lab writes it. The scientist sets the range and the flag. */

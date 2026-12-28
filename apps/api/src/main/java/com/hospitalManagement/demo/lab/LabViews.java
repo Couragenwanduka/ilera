@@ -37,11 +37,26 @@ public final class LabViews {
 	public record Value(String label, String value, String unit, String range, String flag, List<Point> history) {
 	}
 
-	public record ResultSummary(UUID id, Order order, OffsetDateTime reportedAt, String worstFlag, boolean signed) {
+	/** criticalUnseen: a critical value the ordering doctor has not yet said they have seen. */
+	public record ResultSummary(UUID id, Order order, OffsetDateTime reportedAt, String worstFlag, boolean signed,
+			boolean criticalUnseen, boolean corrected) {
 	}
 
 	public record Result(UUID id, Order order, String summary, OffsetDateTime reportedAt, String reportedBy,
-			List<Value> values, String worstFlag, OffsetDateTime signedAt, String signedBy, String patientMessage) {
+			List<Value> values, String worstFlag, OffsetDateTime signedAt, String signedBy, String patientMessage,
+			OffsetDateTime criticalSeenAt, String criticalSeenBy, List<Correction> corrections) {
+	}
+
+	/** One line of a report as it was before a correction. */
+	public record OldValue(String label, String value, String unit, String range, String flag) {
+	}
+
+	/** wasSigned: the correction took back a sign-off. */
+	public record Correction(OffsetDateTime at, String by, String reason, String oldSummary, List<OldValue> oldValues,
+			boolean wasSigned, String wasSignedBy) {
+	}
+
+	public record Correct(@NotBlank @Size(max = 300) String reason, @NotNull @Valid Report report) {
 	}
 
 	/** What a patient sees: only signed results, with the doctor's message. */
