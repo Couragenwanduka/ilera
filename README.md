@@ -124,9 +124,12 @@ few minutes. If Python cannot verify certificates, install with
 messages still work and calls say they cannot connect.
 
 Billing: a line goes on the patient's bill when a visit is checked in, a test or
-medicine is ordered, or a surgery is booked; ward nights are added at
-discharge. Cancelling takes an unpaid line off; a paid one is flagged on the
-Money page for a refund. Nothing waits for payment, and emergencies never do.
+medicine is ordered, or a surgery is booked; each ward night is added just
+after midnight (and any not yet added at discharge). Cancelling takes an unpaid
+line off; a paid one is flagged on the Money page for a refund. The desk can
+take a deposit and pay lines from it later; the admin discounts a line with a
+reason and records money given back, from a receipt or what is left of a
+deposit. Nothing waits for payment, and emergencies never do.
 The desk (admin, nurse, pharmacist) takes cash, card or transfer. In live mode
 the patient app's Bill, Pay and Receipt screens are real too: patients pay on
 Paystack's own page, and a payment counts only once the API has asked Paystack
@@ -565,9 +568,10 @@ no demo data, so they only work with the API.
 - Ward doses are not taken off pharmacy stock: the ward cupboard is not
   tracked yet. Ward medicine times are fixed clock times; there are no
   "as needed" (PRN) orders yet.
-- Billing has no HMO or NHIA cover, deposits, discounts or refunds yet: a
-  refund is flagged on the Money page and done by hand. Ward nights show on the
-  bill only at discharge. Prices are development data for finance to replace.
+- Billing has no HMO or NHIA cover. Refunds are recorded in the app but the
+  money goes back by hand (cash or transfer); nothing is sent back through
+  Paystack. A discount needs only the admin's reason, with no second approval.
+  Prices are development data for finance to replace.
   The Paystack flow is tested against a stand-in for Paystack, not the real
   service; try it with a test key before going live.
 - Calls: one-to-one only (no adding a third person yet), and there is no TURN

@@ -244,13 +244,37 @@ public class WardService {
 		a.setDischargedBy(doctorId);
 		a.setDischargedAt(OffsetDateTime.now(clock));
 		a.setDischargeSummary(summary.trim());
-		// Nights on the ward, counted by Lagos dates; a same-day stay is one night.
-		Ward w = findWard(a.getWardId());
-		long nights = Math.max(1, ChronoUnit.DAYS.between(a.getAdmittedAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDate(),
-				a.getDischargedAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDate()));
-		billing.charge(a.getPatient().getId(), Charge.Kind.BED_NIGHT, w.getCode(),
-				w.getName() + ", " + nights + (nights == 1 ? " night" : " nights"), (int) nights, "ADMISSION", a.getId());
+		// The nights not yet charged go on the bill now. A same-day stay is one night.
+		chargeNights(a, a.getDischargedAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDate().minusDays(1));
 		return view(a, false);
+	}
+
+	/**
+	 * Just after midnight, each stay is charged for the night that has started: the family sees the bill grow
+	 * day by day, not all at once when the patient goes home.
+	 */
+	@org.springframework.scheduling.annotation.Scheduled(cron = "0 5 0 * * *", zone = "Africa/Lagos")
+	@Transactional
+	public void chargeLastNight() {
+		LocalDate lastNight = LocalDate.now(clock.withZone(ClockConfig.LAGOS)).minusDays(1);
+		admissions.findByStatusOrderByRequestedAt(Admission.Status.ADMITTED).forEach(a -> chargeNights(a, lastNight));
+	}
+
+	/**
+	 * One line per night, from the night they came in up to lastNight (at least the first night). Each night
+	 * is charged once: running this again adds nothing.
+	 */
+	void chargeNights(Admission a, LocalDate lastNight) {
+		LocalDate first = a.getAdmittedAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDate();
+		LocalDate last = lastNight.isBefore(first) ? first : lastNight;
+		Ward w = findWard(a.getWardId());
+		for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
+			UUID night = UUID.nameUUIDFromBytes(("night:" + a.getId() + ":" + d).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			billing.charge(a.getPatient().getId(), Charge.Kind.BED_NIGHT, w.getCode(),
+					w.getName() + ", night of " + d.getDayOfMonth() + " "
+							+ d.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK),
+					1, "ADMISSION_NIGHT", night);
+		}
 	}
 
 	@Transactional(readOnly = true)

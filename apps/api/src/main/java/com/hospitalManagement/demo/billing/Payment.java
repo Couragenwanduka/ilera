@@ -24,7 +24,8 @@ public class Payment {
 
 	public enum Method {
 
-		CASH, CARD_AT_DESK, TRANSFER_AT_DESK, PAYSTACK
+		/** DEPOSIT: paid from money the patient left with us earlier; no new money came in. */
+		CASH, CARD_AT_DESK, TRANSFER_AT_DESK, PAYSTACK, DEPOSIT
 
 	}
 

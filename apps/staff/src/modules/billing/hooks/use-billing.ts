@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { PayMethod } from '../types'
+import type { NewRefund, PayMethod } from '../types'
 import { useInvalidating } from '@/lib/api'
 import { billingApi } from '../api'
 
@@ -14,3 +14,18 @@ export const usePrices = () => useQuery({ queryKey: [...BILLING, 'prices'], quer
 
 export const usePayAtDesk = () =>
   useInvalidating(BILLING, ({ patientId, chargeIds, method }: { patientId: string; chargeIds: string[]; method: PayMethod }) => billingApi.payAtDesk(patientId, chargeIds, method))
+
+export const useTakeDeposit = () =>
+  useInvalidating(BILLING, ({ patientId, amountKobo, method }: { patientId: string; amountKobo: number; method: PayMethod }) => billingApi.takeDeposit(patientId, amountKobo, method))
+
+export const usePayFromDeposit = () =>
+  useInvalidating(BILLING, ({ patientId, chargeIds }: { patientId: string; chargeIds: string[] }) => billingApi.payFromDeposit(patientId, chargeIds))
+
+export const useDiscount = () =>
+  useInvalidating(BILLING, ({ chargeId, amountKobo, reason }: { chargeId: string; amountKobo: number; reason: string }) => billingApi.discount(chargeId, amountKobo, reason))
+
+export const useRefund = () => useInvalidating(BILLING, ({ patientId, ...r }: NewRefund & { patientId: string }) => billingApi.refund(patientId, r))
+
+export const useReview = () => useQuery({ queryKey: [...BILLING, 'review'], queryFn: billingApi.review })
+
+export const useReviewed = () => useInvalidating(BILLING, billingApi.reviewed)

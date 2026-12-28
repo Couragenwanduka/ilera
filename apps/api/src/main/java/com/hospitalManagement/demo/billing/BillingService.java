@@ -56,9 +56,13 @@ public class BillingService {
 
 	private final String patientAppUrl;
 
+	private final com.hospitalManagement.demo.staff.StaffNames staffNames;
+
 	public BillingService(ChargeRepository charges, PaymentRepository payments, PatientRepository patients,
 			PaystackClient paystack, JdbcTemplate jdbc, Clock clock,
-			@Value("${app.patient-url:http://localhost:5180}") String patientAppUrl) {
+			@Value("${app.patient-url:http://localhost:5180}") String patientAppUrl,
+			com.hospitalManagement.demo.staff.StaffNames staffNames) {
+		this.staffNames = staffNames;
 		this.charges = charges;
 		this.payments = payments;
 		this.patients = patients;
@@ -151,7 +155,19 @@ public class BillingService {
 					charges.findByPaymentId(pay.getId()).stream().map(Charge::getDescription).toList()))
 			.toList();
 		long total = due.stream().mapToLong(BillingViews.Line::amountKobo).sum();
-		return new BillingViews.Bill(p.getId(), name(p), p.getHospitalNumber(), total, due, paid, paystack.enabled());
+		List<BillingViews.Deposit> deposits = jdbc.query("""
+				SELECT reference, amount_kobo, left_kobo, method, taken_at FROM deposit WHERE patient_id = ? ORDER BY taken_at DESC
+				""", (rs, i) -> new BillingViews.Deposit(rs.getString(1), rs.getLong(2), rs.getLong(3),
+				Payment.Method.valueOf(rs.getString(4)), rs.getObject(5, OffsetDateTime.class)), patientId);
+		List<BillingViews.Refund> refunds = jdbc.query("""
+				SELECT r.reference, r.amount_kobo, r.method, r.reason, r.given_by, r.given_at, coalesce(p.receipt, d.reference)
+				FROM refund r LEFT JOIN payment p ON p.id = r.payment_id LEFT JOIN deposit d ON d.id = r.deposit_id
+				WHERE r.patient_id = ? ORDER BY r.given_at DESC
+				""", (rs, i) -> new BillingViews.Refund(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getString(4),
+				staffNames.of(rs.getObject(5, UUID.class)), rs.getObject(6, OffsetDateTime.class), rs.getString(7)), patientId);
+		long left = deposits.stream().mapToLong(BillingViews.Deposit::leftKobo).sum();
+		return new BillingViews.Bill(p.getId(), name(p), p.getHospitalNumber(), total, due, paid, paystack.enabled(), left,
+				deposits, refunds);
 	}
 
 	// ---- Paying at a desk ---------------------------------------------------------------------
@@ -168,6 +184,165 @@ public class BillingService {
 		link(pay, picked);
 		settle(pay, picked, null);
 		return receipt(pay);
+	}
+
+	// ---- Deposits ----------------------------------------------------------------------------
+
+	/** Money taken ahead, such as on admission. It pays lines later, when the desk chooses. */
+	@Transactional
+	public BillingViews.Bill takeDeposit(UUID patientId, BillingViews.NewDeposit in, UUID by) {
+		patient(patientId);
+		if (in.method() == Payment.Method.PAYSTACK || in.method() == Payment.Method.DEPOSIT) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose cash, card or transfer at the desk.");
+		}
+		jdbc.update("""
+				INSERT INTO deposit (id, patient_id, amount_kobo, left_kobo, method, taken_by, taken_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+				""", UUID.randomUUID(), patientId, in.amountKobo(), in.amountKobo(), in.method().name(), by, OffsetDateTime.now(clock));
+		return bill(patientId);
+	}
+
+	/** Pays the picked lines from what is left on deposits, oldest deposit first. All or nothing. */
+	@Transactional
+	public BillingViews.Receipt payFromDeposit(UUID patientId, List<UUID> chargeIds, UUID by) {
+		List<Charge> picked = openCharges(patientId, chargeIds);
+		long total = picked.stream().mapToLong(Charge::getAmountKobo).sum();
+		List<Object[]> deposits = jdbc.query(
+				"SELECT id, left_kobo FROM deposit WHERE patient_id = ? AND left_kobo > 0 ORDER BY taken_at FOR UPDATE",
+				(rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getLong(2) }, patientId);
+		long left = deposits.stream().mapToLong(d -> (long) d[1]).sum();
+		if (total == 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick something to pay.");
+		}
+		if (left < total) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"The deposit has " + naira(left) + " left, and these come to " + naira(total) + ". Nothing was taken.");
+		}
+		Payment pay = newPayment(patientId, picked, Payment.Method.DEPOSIT);
+		pay.setTakenBy(by);
+		payments.saveAndFlush(pay);
+		link(pay, picked);
+		long owed = total;
+		for (Object[] d : deposits) {
+			if (owed == 0) {
+				break;
+			}
+			long use = Math.min(owed, (long) d[1]);
+			jdbc.update("UPDATE deposit SET left_kobo = left_kobo - ? WHERE id = ?", use, d[0]);
+			jdbc.update("INSERT INTO deposit_use (deposit_id, payment_id, amount_kobo) VALUES (?, ?, ?)", d[0], pay.getId(), use);
+			owed -= use;
+		}
+		settle(pay, picked, "Deposit");
+		return receipt(pay);
+	}
+
+	// ---- Discounts ---------------------------------------------------------------------------
+
+	/** Takes an amount off one unpaid line. Taking it all off removes the line from the bill. */
+	@Transactional
+	public BillingViews.Bill discount(UUID chargeId, BillingViews.Discount in, UUID by) {
+		Charge c = charges.findById(chargeId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that line."));
+		if (c.getStatus() != Charge.Status.OPEN) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only an unpaid line can be discounted.");
+		}
+		long full = c.getUnitKobo() * c.getQuantity();
+		if (in.amountKobo() > full) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The discount is more than the line.");
+		}
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		c.setDiscountKobo(in.amountKobo());
+		c.setDiscountReason(in.reason().trim());
+		c.setDiscountedBy(by);
+		c.setDiscountedAt(now);
+		c.setAmountKobo(full - in.amountKobo());
+		if (c.getAmountKobo() == 0) {
+			c.setStatus(Charge.Status.VOID);
+			c.setVoidedAt(now);
+		}
+		charges.flush();
+		return bill(c.getPatientId());
+	}
+
+	public UUID patientOfCharge(UUID chargeId) {
+		return charges.findById(chargeId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that line."))
+			.getPatientId();
+	}
+
+	// ---- Refunds and review ------------------------------------------------------------------
+
+	/** Records money given back, from a payment (by receipt) or a deposit. Never more than is left to give. */
+	@Transactional
+	public BillingViews.Bill refund(UUID patientId, BillingViews.NewRefund in, UUID by) {
+		String from = in.from().trim().toUpperCase();
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		if (from.startsWith("DP-")) {
+			List<Object[]> d = jdbc.query("SELECT id, left_kobo FROM deposit WHERE reference = ? AND patient_id = ? FOR UPDATE",
+					(rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getLong(2) }, from, patientId);
+			if (d.isEmpty()) {
+				throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that deposit on this bill.");
+			}
+			if (in.amountKobo() > (long) d.get(0)[1]) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "Only " + naira((long) d.get(0)[1]) + " is left on that deposit.");
+			}
+			jdbc.update("UPDATE deposit SET left_kobo = left_kobo - ? WHERE id = ?", in.amountKobo(), d.get(0)[0]);
+			jdbc.update("""
+					INSERT INTO refund (id, patient_id, deposit_id, amount_kobo, method, reason, given_by, given_at)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+					""", UUID.randomUUID(), patientId, d.get(0)[0], in.amountKobo(), in.method(), in.reason().trim(), by, now);
+		}
+		else {
+			Payment pay = payments.findByReceipt(from)
+				.filter(p -> p.getPatientId().equals(patientId))
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that receipt on this bill."));
+			if (pay.getMethod() == Payment.Method.DEPOSIT) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT,
+						"That was paid from a deposit. Refund the deposit it came from instead.");
+			}
+			long given = jdbc.queryForObject("SELECT coalesce(sum(amount_kobo), 0) FROM refund WHERE payment_id = ?", Long.class,
+					pay.getId());
+			if (given + in.amountKobo() > pay.getAmountKobo()) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT,
+						"Only " + naira(pay.getAmountKobo() - given) + " of that payment is left to give back.");
+			}
+			jdbc.update("""
+					INSERT INTO refund (id, patient_id, payment_id, amount_kobo, method, reason, given_by, given_at)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+					""", UUID.randomUUID(), patientId, pay.getId(), in.amountKobo(), in.method(), in.reason().trim(), by, now);
+			pay.setNeedsReview(false);
+			payments.flush();
+		}
+		return bill(patientId);
+	}
+
+	/** Payments flagged for someone to look at: a paid line was cancelled, or a line was paid twice. */
+	@Transactional(readOnly = true)
+	public List<BillingViews.Review> toReview() {
+		return payments.findByNeedsReviewTrueOrderByPaidAt().stream().map(pay -> {
+			Patient p = patient(pay.getPatientId());
+			long given = jdbc.queryForObject("SELECT coalesce(sum(amount_kobo), 0) FROM refund WHERE payment_id = ?", Long.class,
+					pay.getId());
+			List<String> items = jdbc.queryForList("""
+					SELECT c.description FROM payment_charge pc JOIN charge c ON c.id = pc.charge_id WHERE pc.payment_id = ?
+					ORDER BY c.created_at
+					""", String.class, pay.getId());
+			return new BillingViews.Review(pay.getReference(), pay.getReceipt(), p.getId(), name(p), p.getHospitalNumber(),
+					pay.getAmountKobo(), given, pay.getPaidAt(), items);
+		}).toList();
+	}
+
+	/** Nothing to give back after all, for example the line was moved to another one. */
+	@Transactional
+	public List<BillingViews.Review> reviewed(String reference) {
+		Payment pay = payments.findByReference(reference)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that payment."));
+		pay.setNeedsReview(false);
+		payments.flush();
+		return toReview();
+	}
+
+	private static String naira(long kobo) {
+		return String.format("₦%,d", kobo / 100);
 	}
 
 	// ---- Paying online ------------------------------------------------------------------------
@@ -264,10 +439,25 @@ public class BillingService {
 		Map<Payment.Method, Long> byMethod = new EnumMap<>(Payment.Method.class);
 		long taken = 0;
 		for (Payment p : paid) {
-			taken += p.getAmountKobo();
-			byMethod.merge(p.getMethod(), p.getAmountKobo(), Long::sum);
+			// Paying from a deposit moves money already counted when the deposit was taken.
+			if (p.getMethod() != Payment.Method.DEPOSIT) {
+				taken += p.getAmountKobo();
+				byMethod.merge(p.getMethod(), p.getAmountKobo(), Long::sum);
+			}
 			charges.findByPaymentId(p.getId()).forEach(c -> byKind.merge(c.getKind(), c.getAmountKobo(), Long::sum));
 		}
+		long depositsTaken = 0;
+		for (Object[] d : jdbc.query("SELECT method, amount_kobo FROM deposit WHERE taken_at >= ?",
+				(rs, i) -> new Object[] { rs.getString(1), rs.getLong(2) }, from.toOffsetDateTime())) {
+			depositsTaken += (long) d[1];
+			byMethod.merge(Payment.Method.valueOf((String) d[0]), (long) d[1], Long::sum);
+		}
+		taken += depositsTaken;
+		long held = jdbc.queryForObject("SELECT coalesce(sum(left_kobo), 0) FROM deposit", Long.class);
+		long refunded = jdbc.queryForObject("SELECT coalesce(sum(amount_kobo), 0) FROM refund WHERE given_at >= ?", Long.class,
+				from.toOffsetDateTime());
+		long discounted = jdbc.queryForObject("SELECT coalesce(sum(discount_kobo), 0) FROM charge WHERE discounted_at >= ?",
+				Long.class, from.toOffsetDateTime());
 		Map<Charge.Kind, Long> owedByKind = new EnumMap<>(Charge.Kind.class);
 		long owed = 0;
 		for (Charge c : charges.findByStatus(Charge.Status.OPEN)) {
@@ -275,7 +465,7 @@ public class BillingService {
 			owedByKind.merge(c.getKind(), c.getAmountKobo(), Long::sum);
 		}
 		return new BillingViews.Money(month ? "month" : "today", taken, owed, byKind, byMethod, owedByKind, paid.size(),
-				payments.countByNeedsReviewTrue());
+				payments.countByNeedsReviewTrue(), depositsTaken, held, refunded, discounted);
 	}
 
 	// ---- Helpers ------------------------------------------------------------------------------
@@ -350,7 +540,7 @@ public class BillingService {
 
 	private static BillingViews.Line line(Charge c) {
 		return new BillingViews.Line(c.getId(), c.getKind(), c.getDescription(), c.getQuantity(), c.getUnitKobo(),
-				c.getAmountKobo(), c.getCreatedAt());
+				c.getAmountKobo(), c.getCreatedAt(), c.getDiscountKobo(), c.getDiscountReason());
 	}
 
 	private Patient patient(UUID id) {

@@ -45,7 +45,7 @@ const StayLive = () => {
           </ul>
           <div className="flex justify-between border-t border-mist pt-3 font-semibold"><span>{dayLabel(d.day)}</span><span className="font-mono">{naira(d.kobo / 100)}</span></div>
         </section>
-      ) : <p className="m-0 text-sm text-muted">Nothing has been charged for this stay yet. Bed nights are added when they go home.</p>}
+      ) : <p className="m-0 text-sm text-muted">Nothing has been charged for this stay yet. Each night on the ward is added just after midnight.</p>}
 
       <Link to={`/family/${s.memberId}/trip`} className="flex items-center justify-between rounded-3xl bg-white p-4 text-ink no-underline">
         <span className="flex flex-col"><span className="text-[15px] font-semibold">Book a trip</span><span className="text-[13px] text-muted">An ambulance home, to a test or to another hospital</span></span>

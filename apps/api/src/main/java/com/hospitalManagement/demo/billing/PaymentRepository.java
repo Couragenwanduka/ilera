@@ -26,4 +26,6 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
 	long countByNeedsReviewTrue();
 
+	List<Payment> findByNeedsReviewTrueOrderByPaidAt();
+
 }

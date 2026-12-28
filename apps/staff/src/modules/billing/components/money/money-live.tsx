@@ -4,9 +4,11 @@ import { Note, PageHead, Panel, Title } from '@/components/ui'
 import { useMoney, usePrices } from '../../hooks/use-billing'
 import { CHARGE_KIND, PAY_METHOD, kobo } from '../../lib/format'
 import type { ChargeKind, PayMethod } from '../../types'
+import FindBill from './find-bill'
+import ReviewPanel from './review-panel'
 
 const KINDS = Object.keys(CHARGE_KIND) as ChargeKind[]
-const METHODS = Object.keys(PAY_METHOD) as PayMethod[]
+const METHODS = (Object.keys(PAY_METHOD) as PayMethod[]).filter((k) => k !== 'DEPOSIT')
 
 // Money taken and still owed, from the bills. Real data.
 const MoneyLive = () => {
@@ -27,7 +29,10 @@ const MoneyLive = () => {
   const m = money.data
   const max = Math.max(1, ...KINDS.map((k) => m.takenByKind[k] ?? 0))
   const methodTotal = METHODS.reduce((t, k) => t + (m.takenByMethod[k] ?? 0), 0)
-  const stats: Array<[string, string]> = [[kobo(m.takenKobo), 'taken in'], [kobo(m.owedKobo), 'still owed, all time'], [String(m.payments), m.payments === 1 ? 'payment' : 'payments'], [String(m.needsReview), 'to check or refund']]
+  const stats: Array<[string, string]> = [
+    [kobo(m.takenKobo), 'taken in, deposits included'], [kobo(m.owedKobo), 'still owed, all time'], [String(m.payments), m.payments === 1 ? 'payment' : 'payments'], [String(m.needsReview), 'to check or refund'],
+    [kobo(m.depositsHeldKobo), 'held on deposits now'], [kobo(m.refundedKobo), 'given back'], [kobo(m.discountedKobo), 'taken off in discounts'], [kobo(m.depositsTakenKobo), 'deposits taken'],
+  ]
 
   return (
     <>
@@ -53,6 +58,7 @@ const MoneyLive = () => {
               })}
             </ul>
           </Panel>
+          <FindBill />
           <Panel label="How people pay">
             <Title>How people pay</Title>
             {methodTotal === 0 ? <p className="sub text-sm">No payments yet.</p> : (
@@ -65,12 +71,13 @@ const MoneyLive = () => {
           </Panel>
         </div>
         <div className="flex flex-col gap-5">
+          <ReviewPanel />
           <Panel label="Still owed">
             <Title>Still owed</Title>
             <ul className="flex flex-col divide-y divide-rule text-sm">
               {KINDS.map((k) => <li key={k} className="flex justify-between py-2"><span>{CHARGE_KIND[k]}</span><span className="font-mono">{kobo(m.owedByKind[k] ?? 0)}</span></li>)}
             </ul>
-            <p className="sub text-[13px]">Lines on patients' bills not yet paid. Ward nights are added when the patient goes home.</p>
+            <p className="sub text-[13px]">Lines on patients' bills not yet paid. Ward nights are added each night, just after midnight.</p>
           </Panel>
           {prices.data && (
             <Panel label="Prices">

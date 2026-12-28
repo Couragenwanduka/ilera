@@ -305,8 +305,8 @@ class DeathIntegrationTest {
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM appointment WHERE patient_id = ? AND status <> 'CANCELLED'", Integer.class,
 				ada.getId())).isZero();
 		// The nights up to the death are on the bill; nothing after.
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM charge WHERE source_type = 'ADMISSION' AND source_id = ?::uuid",
-				Integer.class, admission)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM charge WHERE source_type = 'ADMISSION_NIGHT' AND patient_id = ?",
+				Integer.class, ada.getId())).isEqualTo(1);
 
 		// The record is read only now.
 		JsonNode refused = call(post("/api/admissions"), doctorToken, Map.of("patientId", ada.getId(), "wardId",

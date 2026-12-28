@@ -15,7 +15,34 @@ public final class BillingViews {
 	}
 
 	public record Line(UUID id, Charge.Kind kind, String description, int quantity, long unitKobo, long amountKobo,
-			OffsetDateTime createdAt) {
+			OffsetDateTime createdAt, long discountKobo, String discountReason) {
+	}
+
+	public record Deposit(String reference, long amountKobo, long leftKobo, Payment.Method method, OffsetDateTime takenAt) {
+	}
+
+	public record Refund(String reference, long amountKobo, String method, String reason, String givenBy,
+			OffsetDateTime givenAt, String from) {
+	}
+
+	public record NewDeposit(@jakarta.validation.constraints.Min(100) @jakarta.validation.constraints.Max(100_000_000_00L) long amountKobo,
+			@NotNull Payment.Method method) {
+	}
+
+	public record Discount(@jakarta.validation.constraints.Min(1) long amountKobo,
+			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 160) String reason) {
+	}
+
+	/** From a payment's receipt (RC-…) or a deposit (DP-…). */
+	public record NewRefund(@jakarta.validation.constraints.NotBlank String from,
+			@jakarta.validation.constraints.Min(1) long amountKobo,
+			@NotNull @jakarta.validation.constraints.Pattern(regexp = "CASH|TRANSFER_AT_DESK") String method,
+			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 300) String reason) {
+	}
+
+	/** A payment that took money for lines later cancelled, or for lines paid twice. */
+	public record Review(String reference, String receipt, UUID patientId, String patientName, String hospitalNumber,
+			long amountKobo, long refundedKobo, OffsetDateTime paidAt, List<String> items) {
 	}
 
 	public record Paid(String receipt, String reference, long amountKobo, Payment.Method method, String channel,
@@ -23,7 +50,7 @@ public final class BillingViews {
 	}
 
 	public record Bill(UUID patientId, String patientName, String hospitalNumber, long dueKobo, List<Line> due,
-			List<Paid> paid, boolean onlinePayment) {
+			List<Paid> paid, boolean onlinePayment, long depositLeftKobo, List<Deposit> deposits, List<Refund> refunds) {
 	}
 
 	public record PickCharges(@NotEmpty List<UUID> chargeIds) {
@@ -42,9 +69,13 @@ public final class BillingViews {
 			long amountKobo, Payment.Method method, String channel, OffsetDateTime paidAt, List<Line> lines) {
 	}
 
+	/**
+	 * takenKobo is new money in: payments (not from a deposit) and deposits. takenByKind counts lines paid in the
+	 * period, from a deposit or not. refundedKobo went back out; depositsHeldKobo is left on deposits now.
+	 */
 	public record Money(String period, long takenKobo, long owedKobo, Map<Charge.Kind, Long> takenByKind,
 			Map<Payment.Method, Long> takenByMethod, Map<Charge.Kind, Long> owedByKind, long payments,
-			long needsReview) {
+			long needsReview, long depositsTakenKobo, long depositsHeldKobo, long refundedKobo, long discountedKobo) {
 	}
 
 	/** Prices the screens show before something is ordered. */

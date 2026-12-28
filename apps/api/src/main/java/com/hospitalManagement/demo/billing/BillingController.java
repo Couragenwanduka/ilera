@@ -68,6 +68,47 @@ public class BillingController {
 		return service.payAtDesk(id, in, by);
 	}
 
+	@PostMapping("/patients/{id}/deposits")
+	public BillingViews.Bill deposit(@PathVariable UUID id, @RequestBody @Valid BillingViews.NewDeposit in) {
+		UUID by = require(DESK).getId();
+		AuditFilter.markPatient(id);
+		return service.takeDeposit(id, in, by);
+	}
+
+	@PostMapping("/patients/{id}/deposit-payments")
+	public BillingViews.Receipt payFromDeposit(@PathVariable UUID id, @RequestBody @Valid BillingViews.PickCharges in) {
+		UUID by = require(DESK).getId();
+		AuditFilter.markPatient(id);
+		return service.payFromDeposit(id, in.chargeIds(), by);
+	}
+
+	/** The admin only: a discount or waiver needs a reason. */
+	@PostMapping("/charges/{id}/discount")
+	public BillingViews.Bill discount(@PathVariable UUID id, @RequestBody @Valid BillingViews.Discount in) {
+		UUID by = require(Role.ADMIN).getId();
+		AuditFilter.markPatient(service.patientOfCharge(id));
+		return service.discount(id, in, by);
+	}
+
+	@PostMapping("/patients/{id}/refunds")
+	public BillingViews.Bill refund(@PathVariable UUID id, @RequestBody @Valid BillingViews.NewRefund in) {
+		UUID by = require(Role.ADMIN).getId();
+		AuditFilter.markPatient(id);
+		return service.refund(id, in, by);
+	}
+
+	@GetMapping("/review")
+	public java.util.List<BillingViews.Review> review() {
+		require(Role.ADMIN);
+		return service.toReview();
+	}
+
+	@PostMapping("/review/{reference}/done")
+	public java.util.List<BillingViews.Review> reviewed(@PathVariable String reference) {
+		require(Role.ADMIN);
+		return service.reviewed(reference);
+	}
+
 	@PostMapping("/patients/{id}/online-payments")
 	public BillingViews.Started payOnline(@PathVariable UUID id, @RequestBody @Valid BillingViews.PickCharges in) {
 		SignedInUser me = require(Role.PATIENT);

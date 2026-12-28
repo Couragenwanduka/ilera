@@ -81,6 +81,9 @@ class WardsTheatreIntegrationTest {
 	@Autowired
 	org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+	@Autowired
+	com.hospitalManagement.demo.wards.WardService wardService;
+
 	@BeforeEach
 	void setUp() {
 		run = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
@@ -214,6 +217,13 @@ class WardsTheatreIntegrationTest {
 		}
 		assertThat(seen).isTrue();
 
+		// Each night is charged just after midnight, once; going home adds only nights not yet charged.
+		jdbc.update("UPDATE admission SET admitted_at = now() - interval '2 days' WHERE id = ?::uuid", id);
+		wardService.chargeLastNight();
+		wardService.chargeLastNight();
+		String nights = "SELECT count(*) FROM charge WHERE source_type = 'ADMISSION_NIGHT' AND patient_id = ? AND status <> 'VOID'";
+		assertThat(jdbc.queryForObject(nights, Integer.class, ada.getId())).isEqualTo(2);
+
 		call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", " "), 400);
 		// The checklist is required, and what it says is checked against bookings and prescriptions.
 		call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", "Home. Rest for a week."), 400);
@@ -231,6 +241,7 @@ class WardsTheatreIntegrationTest {
 		JsonNode home = call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", "Home. Rest for a week.",
 				"checklist", Map.of("meds", "NONE", "followUp", "NOT_NEEDED", "home", "TRANSPORT")), 200);
 		assertThat(home.get("checklist").get("home").asString()).isEqualTo("TRANSPORT");
+		assertThat(jdbc.queryForObject(nights, Integer.class, ada.getId())).isEqualTo(2);
 		assertThat(call(get("/api/admissions/" + id), doctorToken, null, 200).get("checklist").get("followUp").asString())
 			.isEqualTo("NOT_NEEDED");
 		call(post("/api/beds/" + bed + "/clean"), doctorToken, null, 403);

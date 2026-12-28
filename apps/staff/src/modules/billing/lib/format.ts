@@ -9,5 +9,5 @@ export const CHARGE_KIND: Record<ChargeKind, string> = {
 }
 
 export const PAY_METHOD: Record<PayMethod, string> = {
-  CASH: 'Cash', CARD_AT_DESK: 'Card at the desk', TRANSFER_AT_DESK: 'Transfer at the desk', PAYSTACK: 'Paystack (online)',
+  CASH: 'Cash', CARD_AT_DESK: 'Card at the desk', TRANSFER_AT_DESK: 'Transfer at the desk', PAYSTACK: 'Paystack (online)', DEPOSIT: 'From a deposit',
 }

@@ -75,4 +75,13 @@ public class Charge {
 
 	private OffsetDateTime voidedAt;
 
+	/** Taken off by the admin, with a reason. amountKobo is what is left to pay. */
+	private long discountKobo;
+
+	private String discountReason;
+
+	private UUID discountedBy;
+
+	private OffsetDateTime discountedAt;
+
 }

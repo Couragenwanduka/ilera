@@ -314,4 +314,72 @@ class BillingIntegrationTest {
 		call(get("/api/billing/money"), nurseToken, null, 403);
 	}
 
+	@Test
+	void aDepositPaysLinesLaterAndWhatIsLeftCanBeGivenBack() throws Exception {
+		String base = "/api/billing/patients/" + ada.getId();
+		call(post(base + "/deposits"), doctorToken, Map.of("amountKobo", 1000000, "method", "CASH"), 403);
+		JsonNode b = call(post(base + "/deposits"), nurseToken, Map.of("amountKobo", 1000000, "method", "CASH"), 200);
+		assertThat(b.get("depositLeftKobo").asLong()).isEqualTo(1000000);
+		String dp = b.get("deposits").get(0).get("reference").asString();
+		assertThat(dp).startsWith("DP-");
+
+		order("LIPID");
+		order("FBC");
+		// ₦8,000 + ₦5,000 is more than the ₦10,000 left: nothing is taken.
+		List<String> both = List.of(lineFor("Cholesterol panel"), lineFor("Full blood count"));
+		assertThat(call(post(base + "/deposit-payments"), nurseToken, Map.of("chargeIds", both), 409).get("error").asString())
+			.contains("Nothing was taken");
+		JsonNode r = call(post(base + "/deposit-payments"), nurseToken, Map.of("chargeIds", List.of(lineFor("Cholesterol panel"))), 200);
+		assertThat(r.get("method").asString()).isEqualTo("DEPOSIT");
+		assertThat(bill().get("depositLeftKobo").asLong()).isEqualTo(200000);
+
+		// The money page counts the deposit once, when it was taken.
+		JsonNode money = call(get("/api/billing/money?period=month"), adminToken, null, 200);
+		assertThat(money.get("depositsTakenKobo").asLong()).isGreaterThanOrEqualTo(1000000);
+		assertThat(money.get("takenByMethod").has("DEPOSIT")).isFalse();
+
+		// What is left goes back, never more.
+		Map<String, Object> tooMuch = Map.of("from", dp, "amountKobo", 300000, "method", "CASH", "reason", "Going home");
+		call(post(base + "/refunds"), nurseToken, tooMuch, 403);
+		call(post(base + "/refunds"), adminToken, tooMuch, 409);
+		b = call(post(base + "/refunds"), adminToken, Map.of("from", dp, "amountKobo", 200000, "method", "CASH", "reason", "Going home"), 200);
+		assertThat(b.get("depositLeftKobo").asLong()).isZero();
+		assertThat(b.get("refunds").get(0).get("reference").asString()).startsWith("RF-");
+		// A payment made from a deposit is refunded through the deposit.
+		call(post(base + "/refunds"), adminToken, Map.of("from", r.get("receipt").asString(), "amountKobo", 100, "method", "CASH",
+				"reason", "x"), 409);
+	}
+
+	@Test
+	void theAdminDiscountsALineWithAReason() throws Exception {
+		order("FBC");
+		String line = lineFor("Full blood count");
+		call(post("/api/billing/charges/" + line + "/discount"), nurseToken, Map.of("amountKobo", 100000, "reason", "Staff family"), 403);
+		call(post("/api/billing/charges/" + line + "/discount"), adminToken, Map.of("amountKobo", 600000, "reason", "Too much"), 400);
+		JsonNode b = call(post("/api/billing/charges/" + line + "/discount"), adminToken,
+				Map.of("amountKobo", 100000, "reason", "Staff family"), 200);
+		assertThat(b.get("due").get(0).get("amountKobo").asLong()).isEqualTo(400000);
+		assertThat(b.get("due").get(0).get("discountReason").asString()).isEqualTo("Staff family");
+		// Waiving it all takes it off the bill.
+		b = call(post("/api/billing/charges/" + line + "/discount"), adminToken, Map.of("amountKobo", 500000, "reason", "Waived"), 200);
+		assertThat(b.get("due")).isEmpty();
+	}
+
+	@Test
+	void aFlaggedPaymentIsRefundedOrMarkedLookedAt() throws Exception {
+		String urine = order("URINE").get("id").asString();
+		JsonNode paid = call(post("/api/billing/patients/" + ada.getId() + "/desk-payments"), nurseToken,
+				Map.of("chargeIds", List.of(lineFor("Urine test")), "method", "TRANSFER_AT_DESK"), 200);
+		call(post("/api/orders/" + urine + "/cancel"), doctorToken, null, 200);
+		JsonNode review = call(get("/api/billing/review"), adminToken, null, 200);
+		assertThat(review.findValuesAsString("receipt")).contains(paid.get("receipt").asString());
+		call(post("/api/billing/patients/" + ada.getId() + "/refunds"), adminToken, Map.of("from", paid.get("receipt").asString(),
+				"amountKobo", 250000, "method", "TRANSFER_AT_DESK", "reason", "Test cancelled"), 200);
+		assertThat(call(get("/api/billing/review"), adminToken, null, 200).findValuesAsString("receipt"))
+			.doesNotContain(paid.get("receipt").asString());
+		call(post("/api/billing/patients/" + ada.getId() + "/refunds"), adminToken, Map.of("from", paid.get("receipt").asString(),
+				"amountKobo", 1, "method", "CASH", "reason", "Again"), 409);
+		call(get("/api/billing/review"), nurseToken, null, 403);
+	}
+
 }
