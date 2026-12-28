@@ -33,7 +33,10 @@ public class AmbulanceController {
 
 	private final CurrentUserService currentUser;
 
-	public AmbulanceController(AmbulanceService service, CurrentUserService currentUser) {
+	private final RouteService routes;
+
+	public AmbulanceController(AmbulanceService service, CurrentUserService currentUser, RouteService routes) {
+		this.routes = routes;
 		this.service = service;
 		this.currentUser = currentUser;
 	}
@@ -59,6 +62,29 @@ public class AmbulanceController {
 		}
 		mark(service.patientOf(id));
 		return service.job(id);
+	}
+
+	/** The road to where the van is going, and a directions link for the crew's phone. */
+	@GetMapping("/ambulance/jobs/{id}/route")
+	public RouteService.RouteView route(@PathVariable UUID id) {
+		SignedInUser me = currentUser.signedIn();
+		boolean allowed = switch (me.getRole()) {
+			case NURSE, DOCTOR, ADMIN -> true;
+			case CREW -> service.onCrew(me.getId(), id);
+			default -> false;
+		};
+		if (!allowed) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your role cannot do this.");
+		}
+		mark(service.patientOf(id));
+		return routes.route(id);
+	}
+
+	/** The browser map key and the hospital's pin, for the map image. Staff only. */
+	@GetMapping("/ambulance/map-config")
+	public RouteService.MapConfig mapConfig() {
+		require(Role.NURSE, Role.DOCTOR, Role.ADMIN, Role.CREW);
+		return routes.config();
 	}
 
 	@PostMapping("/ambulance/jobs")

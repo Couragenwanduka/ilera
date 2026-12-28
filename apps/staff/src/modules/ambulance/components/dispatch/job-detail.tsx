@@ -1,3 +1,4 @@
+import JobRoute from '../job-route'
 import { Link } from 'react-router'
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
@@ -36,7 +37,6 @@ const JobDetail = ({ id, freeVans }: { id: string; freeVans: Van[] }) => {
   const j: AmbulanceJob = job.data
   const live = !['CLOSED', 'CANCELLED', 'PASSED_ON'].includes(j.status)
   const who = j.patientName ? `${j.patientName}${j.hospitalNumber ? ` · ${j.hospitalNumber}` : ''}` : j.patientDescription ?? 'Not known yet'
-  const map = j.latitude != null && j.longitude != null ? `https://www.openstreetmap.org/?mlat=${j.latitude}&mlon=${j.longitude}#map=17/${j.latitude}/${j.longitude}` : null
 
   return (
     <div className="flex flex-col gap-3">
@@ -50,11 +50,12 @@ const JobDetail = ({ id, freeVans }: { id: string; freeVans: Van[] }) => {
       <dl className="grid gap-2 sm:grid-cols-2">
         <Row k="Patient">{who}{j.allergies.length > 0 && <span className="block text-sm font-semibold text-[#8A3F0E]">! Allergic to {j.allergies.join(', ')}</span>}</Row>
         <Row k="Caller">{j.callerName ?? 'Not given'}{j.callerPhone && <> · <a className="font-mono font-semibold text-accent" href={`tel:${j.callerPhone}`}>{j.callerPhone}</a></>}</Row>
-        <Row k="Where">{j.locationText}{map && <> · <a className="font-semibold text-accent" href={map} target="_blank" rel="noreferrer">Pin on the map</a></>}</Row>
+        <Row k="Where">{j.locationText}{j.latitude != null ? ' · pin from the phone' : ''}</Row>
         <Row k="Van">{j.van ? `${j.van}${j.crew.length ? ` · ${j.crew.join(' and ')}` : ''}` : 'None yet'}</Row>
         <Row k="Going to">{j.destination}</Row>
         {j.closeReason && <Row k={j.status === 'PASSED_ON' ? 'Passed on' : 'Cancelled'}>{j.closeReason}</Row>}
       </dl>
+      <JobRoute job={j} />
 
       {j.status === 'NEW' && (
         <section aria-label="Send a van" className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-line p-3.5">

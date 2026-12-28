@@ -653,8 +653,17 @@ no demo data, so they only work with the API.
   no virus scan, and big files would be better in object storage. There are no
   push notifications, and messages send no text; the apps check for new
   messages every few seconds.
-- Ambulances: there is no map, travel time or route advice; the location is
-  the caller's words and, from the app, an optional phone pin. The edge-case
+- Ambulances: the dispatch and crew screens show a Google map image (pickup
+  P, hospital H), the road distance and drive time with traffic now, and a
+  "Directions in Google Maps" link for the crew's phone. The pickup is the
+  app's phone pin, or else the caller's words. The route is worked out on the
+  server (`GET /api/ambulance/jobs/{id}/route`) and kept on the job until
+  either end changes. Settings: `GOOGLE_MAPS_SERVER_KEY` (Routes API, stays in
+  the API), `GOOGLE_MAPS_BROWSER_KEY` (Maps Static API; limit it to the staff
+  app's address in Google Cloud) and `HOSPITAL_LATITUDE`/`HOSPITAL_LONGITUDE`
+  for "This hospital". Without them the screens say what is missing and the
+  job goes on. The pickup place goes to Google to draw the map and work out
+  the route. There is no live van position and no route line on the map. The edge-case
   pages are still demo screens. There are no ambulance fees, and the call-in
   screen keeps notes only: no transcript. The CPR coach steps are English
   only.

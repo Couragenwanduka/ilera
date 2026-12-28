@@ -1,3 +1,4 @@
+import JobRoute from '../job-route'
 import { ErrorCard, Loading } from '@ilera/ui'
 import { useState } from 'react'
 import { useCrewAction, useCrewHandover, useCrewLeaving, useCrewMe, useCrewOnScene, useCrewVanReady, useCrewVitals } from '../../hooks/use-ambulance'
@@ -33,7 +34,6 @@ const Job = ({ j }: { j: AmbulanceJob }) => {
   const [v, setV] = useState({ pulse: '', bpSys: '', bpDia: '', spo2: '', respRate: '' })
   const [h, setH] = useState<ReturnType<typeof draft> | null>(null)
   const who = j.patientName ?? j.patientDescription ?? 'Not known yet'
-  const map = j.latitude != null && j.longitude != null ? `https://www.openstreetmap.org/?mlat=${j.latitude}&mlon=${j.longitude}#map=17/${j.latitude}/${j.longitude}` : null
   const working = j.status === 'ON_SCENE' || j.status === 'TRANSPORTING'
   const hv = h ?? draft(j)
 
@@ -48,7 +48,7 @@ const Job = ({ j }: { j: AmbulanceJob }) => {
       <div className={card}>
         <p className="text-xs font-semibold text-[#7F93AE]">Where</p>
         <p className="text-[15px]">{j.locationText}</p>
-        {map && <a className="text-sm font-semibold text-[#2EC4A6]" href={map} target="_blank" rel="noreferrer">Open the pin on a map</a>}
+        <JobRoute job={j} dark />
       </div>
       <div className={card}>
         <p className="text-xs font-semibold text-[#7F93AE]">Patient</p>

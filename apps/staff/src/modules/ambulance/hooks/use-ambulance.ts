@@ -10,6 +10,12 @@ export const useAmbulanceBoard = () => useQuery({ queryKey: [...AMB, 'board'], q
 export const useAmbulanceJob = (id: string | null) =>
   useQuery({ queryKey: [...AMB, 'job', id], queryFn: () => ambulanceApi.ambulanceJob(id!), enabled: !!id, refetchInterval: 10_000 })
 
+/** Worked out again when the pickup or the destination changes. */
+export const useJobRoute = (id: string, ends: string) =>
+  useQuery({ queryKey: [...AMB, 'route', id, ends], queryFn: () => ambulanceApi.jobRoute(id), staleTime: 5 * 60_000, refetchInterval: false })
+
+export const useMapConfig = () => useQuery({ queryKey: [...AMB, 'map-config'], queryFn: ambulanceApi.mapConfig, staleTime: Infinity, refetchInterval: false })
+
 export const useCrewMe = () => useQuery({ queryKey: [...AMB, 'crew'], queryFn: ambulanceApi.crewMe, refetchInterval: 10_000 })
 
 export const useNewCall = () => useInvalidating(AMB, (c: NewCall) => ambulanceApi.newCall(c))

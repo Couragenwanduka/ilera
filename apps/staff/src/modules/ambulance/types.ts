@@ -65,3 +65,8 @@ export type PlannedTrip = {
   andBack: boolean; needs: string | null; status: TripStatus; van: string | null; confirmedAt: string | null; doneAt: string | null
   cancelledAt: string | null; cancelReason: string | null; createdAt: string
 }
+
+/** The road to where the van is going. km and minutes are null when the map cannot say; problem says why. */
+export type JobRoute = { km: number | null; minutes: number | null; workedOutAt: string | null; problem: string | null; directions: string | null }
+
+export type MapConfig = { browserKey: string | null; hospitalLat: number | null; hospitalLng: number | null }

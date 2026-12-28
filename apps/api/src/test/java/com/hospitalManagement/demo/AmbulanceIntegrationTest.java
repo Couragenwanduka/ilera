@@ -200,6 +200,14 @@ class AmbulanceIntegrationTest {
 		JsonNode job = call(post("/api/ambulance/jobs"), nurseToken, call("RED"), 201);
 		String id = job.get("id").asString();
 		assertThat(job.get("reference").asString()).startsWith("JOB-");
+
+		// No map keys in tests: the route says what is missing, and nobody outside the
+		// job's people can ask for it.
+		JsonNode route = call(get("/api/ambulance/jobs/" + id + "/route"), nurseToken, null, 200);
+		assertThat(route.get("km").isNull()).isTrue();
+		assertThat(route.get("problem").asString()).isNotBlank();
+		call(get("/api/ambulance/jobs/" + id + "/route"), patientToken, null, 403);
+		call(get("/api/ambulance/map-config"), patientToken, null, 403);
 		assertThat(state(job)).isEqualTo("NEW");
 
 		// The crew has nothing until a van is sent.
