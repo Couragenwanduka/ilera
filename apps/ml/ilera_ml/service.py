@@ -14,11 +14,11 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 import mlflow
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from mlflow.tracking import MlflowClient
 from pydantic import BaseModel, Field
 
-from . import deterioration
+from . import deterioration, speech
 from .features import FEATURE_VERSION, frame
 from .train import MODEL_NAME
 
@@ -161,3 +161,26 @@ def predict_deterioration(req: DeteriorationRequest) -> dict:
         return {**info, "scores": []}
     scores = model.predict_proba(deterioration.frame([r.model_dump() for r in req.rows]))[:, 1]
     return {**info, "scores": [round(float(s), 4) for s in scores]}
+
+
+@app.post("/transcribe", dependencies=[Depends(check_secret)])
+async def transcribe(request: Request) -> dict:
+    """Dictated notes to text, English only. The audio is read from memory and not kept."""
+    if not request.headers.get("content-type", "").startswith("audio/"):
+        raise HTTPException(415, "Send the recording as audio.")
+    body = await request.body()
+    if not body:
+        raise HTTPException(400, "The recording is empty.")
+    if len(body) > speech.MAX_BYTES:
+        raise HTTPException(413, "That recording is too long. Keep each one under 10 minutes.")
+    try:
+        text, seconds = speech.whisper(body)
+    except speech.NotInstalled as e:
+        raise HTTPException(503, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(413, str(e)) from e
+    except Exception as e:  # the decoder rejects audio it cannot read
+        raise HTTPException(422, "We could not read that recording. Try again.") from e
+    finally:
+        del body
+    return {"text": text, "seconds": round(seconds, 1), "language": "en"}

@@ -5,6 +5,7 @@ import { Avatar, Note, PageHead, Panel, Title } from '@/components/ui'
 import { btn, inputCls } from '@/components/styles'
 import { initials, lagosTime } from '@/lib/format'
 import { PrescribeCard } from '@/modules/pharmacy'
+import { DictateButton } from '@/modules/dictation'
 import { useDoctorDay, useFinishVisit, useSaveNote, useVisitNote } from '../../hooks/use-visits'
 import type { FollowUp, NoteDraft, VisitDetail, VisitNote } from '../../types'
 import { AllergyPills } from '../status-pills'
@@ -31,6 +32,7 @@ const Editor = ({ visit, note }: { visit: VisitDetail; note: VisitNote }) => {
         <div className="flex flex-col gap-5">
           <Panel label="Notes"><Title>Notes</Title>
             <label className="flex flex-col gap-1 text-sm font-semibold">What you found and did<textarea rows={6} className={inputCls} value={d.notes} onChange={set('notes')} disabled={locked} /></label>
+            {!locked && <DictateButton onText={(t) => setD((x) => ({ ...x, notes: x.notes ? `${x.notes.trimEnd()}\n${t}` : t }))} />}
             <label className="flex flex-col gap-1 text-sm font-semibold">Diagnosis<input className={inputCls} value={d.diagnosis} onChange={set('diagnosis')} disabled={locked} placeholder="e.g. High blood pressure · I10" /></label>
           </Panel>
           <Panel label="For the patient"><Title>For the patient, in plain words</Title>

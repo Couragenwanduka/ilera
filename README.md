@@ -221,6 +221,20 @@ admin) and shows it as a link a phone can dial. Each fetch is in the audit
 log under the patient. Nothing places the call for you: there is no phone
 system behind it, and emergency pages still do not ring a phone.
 
+Dictated notes (Whisper, English only): "Speak the note" under a visit note
+and under a call's notes records the person's own microphone in the browser,
+sends it to `POST /api/dictation` (doctor or nurse), which passes it to the
+model service's `/transcribe`, and adds the text to the box to check and edit.
+The audio is read from memory and not written to disk or kept by either
+service, and nothing is tied to a patient until the person saves the note.
+On a call it shows only after the call ends, so the other side is not
+recorded. Off until the model service has faster-whisper:
+`cd apps/ml && uv add faster-whisper`, then rebuild; the first request
+downloads the model (`WHISPER_MODEL`, default `small.en`, about 500 MB, into
+`WHISPER_DIR` if set). Until then the button says speech to text is not
+installed. Whole-call transcripts (both voices) are not built: they need the
+patient's consent and recording on the calls service.
+
 Text messages (BulkSMS Nigeria): off unless `SMS_ENABLED=true` and
 `BULKSMSNIGERIA_API_TOKEN` is set. `BULKSMSNIGERIA_SANDBOX` is on by default:
 the sandbox takes messages without delivering them; set it to `false` only

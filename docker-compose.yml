@@ -67,6 +67,9 @@ services:
       # Training reads only the research schema, through a login that can read nothing else.
       # Make it once with `make research-login`. The service itself never reads the database.
       ML_DATABASE_URL: postgresql://ilera_research:${RESEARCH_DB_PASSWORD:-}@db:5432/hospital
+      # Dictation: needs faster-whisper in apps/ml (see the README). The model downloads into /data once.
+      WHISPER_MODEL: ${WHISPER_MODEL:-small.en}
+      WHISPER_DIR: /data/whisper
     volumes: [ml-data:/data]
 
   # Voice and video calls (mediasoup). Browsers send media straight to it over UDP 40000-40100,

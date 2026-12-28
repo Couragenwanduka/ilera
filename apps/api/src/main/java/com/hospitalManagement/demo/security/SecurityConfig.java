@@ -158,6 +158,11 @@ public class SecurityConfig {
 				.requestMatchers("/api/billing/**")
 				.hasAnyRole("PATIENT", "DOCTOR", "NURSE", "PHARMACIST", "ADMIN")
 
+				// Dictated notes go to the model service on our own server and are not
+				// kept.
+				.requestMatchers("/api/dictation")
+				.hasAnyRole("DOCTOR", "NURSE")
+
 				.anyRequest()
 				.authenticated())
 			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

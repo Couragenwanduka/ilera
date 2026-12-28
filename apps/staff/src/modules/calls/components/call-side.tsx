@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DictateButton } from '@/modules/dictation'
 import { Note, Panel, Switch, Title } from '@/components/ui'
 import { btn, inputCls } from '@/components/styles'
 import { lagosTime } from '@/lib/format'
@@ -90,6 +91,8 @@ const Notes = ({ call }: { call: CallInfo }) => {
         <label className="flex flex-col gap-1.5 text-sm font-semibold">What was agreed
           <textarea rows={3} maxLength={2000} className={inputCls} value={body} onChange={(e) => setBody(e.target.value)} />
         </label>
+        {/* Not while the call is live: the microphone would pick up the other side too. */}
+        {call.status !== 'LIVE' && call.status !== 'RINGING' && <DictateButton onText={(t) => setBody((b) => (b ? `${b.trimEnd()} ${t}` : t).slice(0, 2000))} />}
         {call.about
           ? <Switch on={toRecord} onChange={setToRecord} label={`Add it to ${first}'s record`} hint={toRecord ? 'With the time and the names of everyone in the call' : 'Kept with this call only'} />
           : <Note>Pick who the call is about to add the note to their record.</Note>}
