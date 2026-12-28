@@ -24,3 +24,4 @@ export const useConsentForm = (id: string | null) =>
   useQuery({ queryKey: [...THEATRE, 'consent', id], queryFn: () => theatreApi.consentForm(id!), enabled: !!id, refetchInterval: 15_000 })
 export const useExplain = () => useInvalidating(THEATRE, theatreApi.explain)
 export const useNurseWith = () => useInvalidating(THEATRE, theatreApi.nurseWith)
+export const useAnswerQuestion = () => useInvalidating(THEATRE, theatreApi.answer)

@@ -55,6 +55,11 @@ public class MenuCountsService {
 				SELECT count(*) FROM lab_result r JOIN lab_order o ON o.id = r.order_id
 				WHERE o.ordered_by = ? AND r.signed_at IS NULL
 				""", doctorId));
+		// Patients' questions waiting for this surgeon before they sign a consent.
+		m.put("/theatre", count("""
+				SELECT count(*) FROM consent_question q JOIN surgery s ON s.id = q.surgery_id
+				WHERE s.surgeon_id = ? AND s.status = 'BOOKED' AND q.answer IS NULL
+				""", doctorId));
 		return m;
 	}
 

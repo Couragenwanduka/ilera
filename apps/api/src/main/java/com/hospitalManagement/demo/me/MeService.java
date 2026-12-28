@@ -123,7 +123,15 @@ public class MeService {
 
 	public record ConsentForm(UUID surgeryId, String procedure, OffsetDateTime startsAt, String theatre, String surgeon,
 			String whatHappens, String why, String risks, String ifNo, String withNurse, boolean nurseHereNow,
-			OffsetDateTime signedAt, String questions) {
+			OffsetDateTime signedAt, List<ConsentQuestion> questions) {
+	}
+
+	/** A patient's question to the surgeon, and the answer once given. */
+	public record ConsentQuestion(UUID id, String text, OffsetDateTime askedAt, String answer, String answeredBy,
+			OffsetDateTime answeredAt) {
+	}
+
+	public record Answer(@NotBlank @Size(max = 600) String text) {
 	}
 
 	public record Sign(boolean understood, boolean nurseHere) {
@@ -522,14 +530,44 @@ public class MeService {
 		return form(surgeryId);
 	}
 
+	/** At most this many questions waiting for the surgeon at once. */
+	static final int OPEN_QUESTIONS = 5;
+
 	@Transactional
 	public ConsentForm ask(UUID me, UUID surgeryId, String text) {
 		ownSurgery(me, surgeryId);
-		if (jdbc.update("UPDATE procedure_consent SET questions = ?, asked_at = ? WHERE surgery_id = ? AND signed_at IS NULL", text.trim(),
-				OffsetDateTime.now(clock), surgeryId) == 0) {
+		// Locks the consent, so two questions sent at once still count against the limit.
+		if (jdbc.queryForList("SELECT surgery_id FROM procedure_consent WHERE surgery_id = ? AND signed_at IS NULL FOR UPDATE",
+				UUID.class, surgeryId).isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "There is no consent waiting for you on this surgery.");
 		}
+		if (jdbc.queryForObject("SELECT count(*) FROM consent_question WHERE surgery_id = ? AND answer IS NULL", Integer.class,
+				surgeryId) >= OPEN_QUESTIONS) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"The surgeon has not answered your earlier questions yet. Ask the nurse if it is urgent.");
+		}
+		jdbc.update("INSERT INTO consent_question (id, surgery_id, text, asked_at) VALUES (?, ?, ?, ?)", UUID.randomUUID(), surgeryId,
+				text.trim(), OffsetDateTime.now(clock));
 		return form(surgeryId);
+	}
+
+	/** A doctor answers in writing; the patient reads it in the app before signing. Kept as written. */
+	@Transactional
+	public ConsentForm answer(UUID surgeryId, UUID questionId, String text, UUID doctor) {
+		if (jdbc.update("""
+				UPDATE consent_question SET answer = ?, answered_by = ?, answered_at = ?
+				WHERE id = ? AND surgery_id = ? AND answer IS NULL
+				""", text.trim(), doctor, OffsetDateTime.now(clock), questionId, surgeryId) == 0) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "That question is already answered, or it is not on this consent.");
+		}
+		return form(surgeryId);
+	}
+
+	private List<ConsentQuestion> questions(UUID surgeryId) {
+		return jdbc.query("""
+				SELECT id, text, asked_at, answer, answered_by, answered_at FROM consent_question WHERE surgery_id = ? ORDER BY asked_at
+				""", (rs, i) -> new ConsentQuestion(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, OffsetDateTime.class),
+				rs.getString(4), staffNames.of(rs.getObject(5, UUID.class)), rs.getObject(6, OffsetDateTime.class)), surgeryId);
 	}
 
 	public ConsentForm staffForm(UUID surgeryId) {
@@ -542,19 +580,21 @@ public class MeService {
 	private ConsentForm form(UUID surgeryId) {
 		List<ConsentForm> f = jdbc.query("""
 				SELECT s.procedure, s.starts_at, t.name, s.surgeon_id, c.what_happens, c.why, c.risks, c.if_no, c.with_nurse, c.with_at,
-				    c.signed_at, c.questions
+				    c.signed_at
 				FROM procedure_consent c JOIN surgery s ON s.id = c.surgery_id JOIN theatre t ON t.id = s.theatre_id WHERE c.surgery_id = ?
 				""", (rs, i) -> {
 			OffsetDateTime withAt = rs.getObject(10, OffsetDateTime.class);
 			boolean here = withAt != null && withAt.isAfter(OffsetDateTime.now(clock).minusMinutes(NURSE_WINDOW_MINUTES));
 			return new ConsentForm(surgeryId, rs.getString(1), rs.getObject(2, OffsetDateTime.class), rs.getString(3),
 					staffNames.of(rs.getObject(4, UUID.class)), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8),
-					staffNames.of(rs.getObject(9, UUID.class)), here, rs.getObject(11, OffsetDateTime.class), rs.getString(12));
+					staffNames.of(rs.getObject(9, UUID.class)), here, rs.getObject(11, OffsetDateTime.class), null);
 		}, surgeryId);
 		if (f.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The surgeon has not written the consent yet.");
 		}
-		return f.get(0);
+		ConsentForm c = f.get(0);
+		return new ConsentForm(c.surgeryId(), c.procedure(), c.startsAt(), c.theatre(), c.surgeon(), c.whatHappens(), c.why(), c.risks(),
+				c.ifNo(), c.withNurse(), c.nurseHereNow(), c.signedAt(), questions(surgeryId));
 	}
 
 	private String surgeryStatus(UUID surgeryId) {

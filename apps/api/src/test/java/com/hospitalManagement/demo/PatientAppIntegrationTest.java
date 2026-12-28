@@ -444,7 +444,19 @@ class PatientAppIntegrationTest {
 
 		call(post("/api/surgeries/" + surgery + "/consent-form/with-me"), nurseToken, null, 200);
 		call(post("/api/me/consents/" + surgery + "/sign"), patientToken, Map.of("understood", false, "nurseHere", true), 400);
-		call(post("/api/me/consents/" + surgery + "/questions"), patientToken, Map.of("text", "Can I drive after?"), 200);
+		JsonNode asked = call(post("/api/me/consents/" + surgery + "/questions"), patientToken, Map.of("text", "Can I drive after?"), 200);
+		String q = asked.get("questions").get(0).get("id").asString();
+		assertThat(asked.get("questions").get(0).get("answer").isNull()).isTrue();
+		assertThat(call(get("/api/menu-counts"), doctorToken, null, 200).toString()).contains("\"/theatre\":1");
+		// Only a doctor answers, once; the answer is kept as written.
+		call(post("/api/surgeries/" + surgery + "/consent-questions/" + q + "/answer"), nurseToken, Map.of("text", "No"), 403);
+		JsonNode answered = call(post("/api/surgeries/" + surgery + "/consent-questions/" + q + "/answer"), doctorToken,
+				Map.of("text", "Not for a week. We will check the wound first."), 200);
+		assertThat(answered.get("questions").get(0).get("answer").asString()).startsWith("Not for a week");
+		assertThat(answered.get("questions").get(0).get("answeredBy").isNull()).isFalse();
+		call(post("/api/surgeries/" + surgery + "/consent-questions/" + q + "/answer"), doctorToken, Map.of("text", "Changed"), 409);
+		assertThat(call(get("/api/me/consents/" + surgery), patientToken, null, 200).get("questions").get(0).get("answer").asString())
+			.startsWith("Not for a week");
 		JsonNode signed = call(post("/api/me/consents/" + surgery + "/sign"), patientToken, Map.of("understood", true, "nurseHere", true), 200);
 		assertThat(signed.get("signedAt").isNull()).isFalse();
 		assertThat(signed.get("withNurse").asString()).isEqualTo("Nurse Test");

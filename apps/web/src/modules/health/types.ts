@@ -8,7 +8,7 @@ export type Medicines = { today: string; taken: number; total: number; medicines
 export type ConsentForm = {
   surgeryId: string; procedure: string; startsAt: string; theatre: string; surgeon: string | null
   whatHappens: string; why: string; risks: string; ifNo: string; withNurse: string | null; nurseHereNow: boolean
-  signedAt: string | null; questions: string | null
+  signedAt: string | null; questions: ConsentQuestion[]
 }
 
 export type Flag = 'NORMAL' | 'HIGH' | 'LOW' | 'ABNORMAL' | 'CRITICAL'
@@ -17,3 +17,5 @@ export type MyResult = {
   id: string; reference: string; testName: string; kind: string; reportedAt: string; signedAt: string | null
   signedBy: string | null; message: string | null; values: ResultValue[]
 }
+
+export type ConsentQuestion = { id: string; text: string; askedAt: string; answer: string | null; answeredBy: string | null; answeredAt: string | null }

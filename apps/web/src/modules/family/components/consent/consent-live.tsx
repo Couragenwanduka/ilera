@@ -49,15 +49,26 @@ const Form = ({ surgeryId }: { surgeryId: string }) => {
         ))}
       </ol>
 
-      {c.questions && <p className="m-0 rounded-2xl bg-white px-4 py-3 text-sm"><span className="font-semibold">Your question: </span>{c.questions}<br /><span className="text-muted">Ask the surgeon before you sign.</span></p>}
+      {c.questions.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {c.questions.map((q) => (
+            <li key={q.id} className="flex flex-col gap-1 rounded-2xl bg-white px-4 py-3 text-sm">
+              <span><span className="font-semibold">You asked: </span>{q.text}</span>
+              {q.answer
+                ? <span><span className="font-semibold">{q.answeredBy ?? 'The surgeon'} answered: </span>{q.answer}</span>
+                : <span className="text-muted">Not answered yet. You can wait for the answer, or ask the surgeon or nurse in person before you sign.</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       {!signed && (asking ? (
         <div className="flex flex-col gap-2 rounded-3xl bg-white p-4">
           <textarea rows={3} aria-label="Your question" value={question} onChange={(e) => setQuestion(e.target.value)} className="rounded-2xl border-[1.5px] border-line p-3 text-base outline-none focus:border-indigo" />
           {ask.isError && <p role="alert" className="m-0 text-sm text-alarm">{ask.error.message}</p>}
-          <button type="button" disabled={!question.trim() || ask.isPending} onClick={() => ask.mutate({ surgeryId, text: question }, { onSuccess: () => setAsking(false) })} className="h-11 rounded-xl bg-indigo text-sm font-semibold text-white">Save my question</button>
+          <button type="button" disabled={!question.trim() || ask.isPending} onClick={() => ask.mutate({ surgeryId, text: question }, { onSuccess: () => { setAsking(false); setQuestion('') } })} className="h-11 rounded-xl bg-indigo text-sm font-semibold text-white">Send to the surgeon</button>
         </div>
       ) : (
-        <button type="button" onClick={() => setAsking(true)} className="h-12 rounded-2xl bg-transparent font-semibold text-indigo">Write down a question first</button>
+        <button type="button" onClick={() => setAsking(true)} className="h-12 rounded-2xl bg-transparent font-semibold text-indigo">Ask the surgeon a question</button>
       ))}
 
       {c.withNurse && !signed && <p className="m-0 text-sm text-muted">{c.withNurse} {c.nurseHereNow ? 'is with you.' : 'opened this earlier. Ask a nurse to open it again.'}</p>}

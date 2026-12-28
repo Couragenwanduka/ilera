@@ -22,6 +22,8 @@ export type NewSurgery = { patientId: string; procedure: string; minutes: number
 export type ConsentForm = {
   surgeryId: string; procedure: string; startsAt: string; theatre: string; surgeon: string | null
   whatHappens: string | null; why: string | null; risks: string | null; ifNo: string | null
-  withNurse: string | null; nurseHereNow: boolean; signedAt: string | null; questions: string | null
+  withNurse: string | null; nurseHereNow: boolean; signedAt: string | null; questions: ConsentQuestion[]
 }
 export type Explain = { whatHappens: string; why: string; risks: string; ifNo: string }
+
+export type ConsentQuestion = { id: string; text: string; askedAt: string; answer: string | null; answeredBy: string | null; answeredAt: string | null }

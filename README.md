@@ -551,8 +551,13 @@ no demo data, so they only work with the API.
       (`POST .../consent-form/with-me`).
     - Only the patient signs, on their own phone
       (`POST /api/me/consents/{id}/sign`). Signing ticks the theatre's consent
-      check in the nurse's name. Questions go with
-      `POST /api/me/consents/{id}/questions`.
+      check in the nurse's name.
+    - The patient asks the surgeon in writing
+      (`POST /api/me/consents/{id}/questions`, up to five waiting at once).
+      A doctor answers each one
+      (`POST /api/surgeries/{id}/consent-questions/{questionId}/answer`), and
+      the patient reads the answer before signing. Questions and answers are
+      kept as written. The surgeon's Theatre menu counts unanswered ones.
 
 ## Known gaps
 
@@ -726,8 +731,10 @@ no demo data, so they only work with the API.
     the bill off, a stay shows no amounts. Results, notes and consents are
     never shared. Links the desk makes for a child start with all four on,
     and the app has no way yet for a parent to change a child's switches.
-  - The surgeon's answer to a consent question is not built; the patient
-    asks the surgeon in person.
+  - Signing is not blocked while a question is unanswered: the screen says
+    so, and the patient decides. Nobody is told by SMS or push when a
+    question or an answer arrives; it shows the next time the screen is
+    opened.
   - The consent text is English only. Other languages are read aloud by a
     nurse until a checked translation exists.
 - The API's Spring Java Format check fails on some files, so the API scripts

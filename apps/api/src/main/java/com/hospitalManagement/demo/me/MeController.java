@@ -162,6 +162,12 @@ public class MeController {
 		return me.explain(id, in, require(Role.DOCTOR).getId());
 	}
 
+	@PostMapping("/api/surgeries/{id}/consent-questions/{questionId}/answer")
+	public MeService.ConsentForm answer(@PathVariable UUID id, @PathVariable UUID questionId,
+			@RequestBody @Valid MeService.Answer in) {
+		return me.answer(id, questionId, in.text(), require(Role.DOCTOR).getId());
+	}
+
 	@PostMapping("/api/surgeries/{id}/consent-form/with-me")
 	public MeService.ConsentForm withMe(@PathVariable UUID id) {
 		return me.nurseWith(id, require(Role.NURSE).getId());

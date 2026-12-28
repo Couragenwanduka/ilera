@@ -12,4 +12,6 @@ export const theatreApi = {
   consentForm: (id: string) => request<ConsentForm>(`/surgeries/${id}/consent-form`),
   explain: ({ id, ...e }: Explain & { id: string }) => request<ConsentForm>(`/surgeries/${id}/consent-form`, { method: 'PUT', body: JSON.stringify(e) }),
   nurseWith: (id: string) => post<ConsentForm>(`/surgeries/${id}/consent-form/with-me`),
+  answer: ({ id, questionId, text }: { id: string; questionId: string; text: string }) =>
+    post<ConsentForm>(`/surgeries/${id}/consent-questions/${questionId}/answer`, { text }),
 }
