@@ -6,6 +6,7 @@ import { btn } from '@/components/styles'
 import { ORDERS, PATIENTS, TESTS, type Order } from '@/lib/demo/data'
 import { isLive } from '@/lib/config'
 import OrdersLive from './orders-live'
+import Select from '@/components/select'
 
 const OrdersDemo = () => {
   const confirm = useConfirm()
@@ -27,9 +28,7 @@ const OrdersDemo = () => {
         <div className="flex flex-wrap items-center gap-3">
           <Title>New order for</Title>
           <span className="flex items-center gap-2"><Avatar ini={p.ini} size={30} />
-            <select aria-label="Patient" className="rounded-xl border-[1.5px] border-line bg-white px-3 py-1.5 font-semibold text-ink" value={who} onChange={(e) => { setWho(e.target.value); setPicked([]) }}>
-              {PATIENTS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
+            <Select aria-label="Patient" size="compact" value={who} onChange={(v) => { setWho(v); setPicked([]) }} options={PATIENTS.map((x) => ({ value: x.id, label: x.name }))} />
           </span>
         </div>
         <p className="sub text-sm">Tap the tests to add them</p>

@@ -1,8 +1,8 @@
 import { ErrorCard, Loading } from '@ilera/ui'
-import { inputCls } from '@/components/styles'
 import { Panel, Title } from '@/components/ui'
 import { shortDate } from '@/lib/format'
 import { useOnCall, useSetOnCall } from '../../hooks/use-admin'
+import Select from '@/components/select'
 
 // Who is on call each night. Stepping up in an emergency turns to them when no doctor is working.
 const OnCallPanel = () => {
@@ -21,11 +21,9 @@ const OnCallPanel = () => {
         {r.nights.map((n) => (
           <li key={n.date} className="flex flex-wrap items-center gap-3 py-2">
             <span className="w-28 text-sm font-semibold">{shortDate(n.date)}</span>
-            <select aria-label={`On call, ${shortDate(n.date)}`} className={`${inputCls} flex-1`} disabled={set.isPending}
-              value={n.doctors[0]?.id ?? ''} onChange={(e) => set.mutate({ date: n.date, doctorIds: e.target.value ? [e.target.value] : [] })}>
-              <option value="">Nobody on call</option>
-              {r.doctors.map((d) => <option key={d.id} value={d.id}>{d.name}{d.specialization ? ` · ${d.specialization}` : ''}</option>)}
-            </select>
+            <Select aria-label={`On call, ${shortDate(n.date)}`} className="flex-1" disabled={set.isPending}
+              value={n.doctors[0]?.id ?? ''} onChange={(v) => set.mutate({ date: n.date, doctorIds: v ? [v] : [] })}
+              options={[{ value: '', label: 'Nobody on call' }, ...r.doctors.map((d) => ({ value: d.id, label: `${d.name}${d.specialization ? ` · ${d.specialization}` : ''}` }))]} />
           </li>
         ))}
       </ul>

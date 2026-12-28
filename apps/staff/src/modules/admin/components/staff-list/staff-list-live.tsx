@@ -6,6 +6,7 @@ import { Note, PageHead, Panel, Pill, Title } from '@/components/ui'
 import { useAddPerson, usePeople, useSetActive, useSetupCode } from '../../hooks/use-admin'
 import type { NewPerson, Person, SetupCode, StaffRole } from '../../types'
 import SetupCodeNote from '../setup-code-note'
+import Select from '@/components/select'
 
 const ROLE: Record<StaffRole, string> = { DOCTOR: 'Doctor', NURSE: 'Nurse', PHARMACIST: 'Pharmacist', CREW: 'Ambulance crew', LAB: 'Lab', ADMIN: 'Admin' }
 const ADDABLE: StaffRole[] = ['NURSE', 'PHARMACIST', 'CREW', 'LAB']
@@ -22,7 +23,7 @@ const AddForm = ({ onDone }: { onDone: (p: Person, s: SetupCode) => void }) => {
         <label className="flex flex-col gap-1 text-sm font-semibold">First name<input className={inputCls} value={f.firstName} onChange={set('firstName')} required maxLength={80} /></label>
         <label className="flex flex-col gap-1 text-sm font-semibold">Last name<input className={inputCls} value={f.lastName} onChange={set('lastName')} required maxLength={80} /></label>
         <label className="flex flex-col gap-1 text-sm font-semibold">Role
-          <select className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as StaffRole })}>{ADDABLE.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select>
+          <Select value={f.role} onChange={(v) => setF({ ...f, role: v as StaffRole })} options={ADDABLE.map((r) => ({ value: r, label: ROLE[r] }))} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">Where they work<input className={inputCls} value={f.unit} onChange={set('unit')} required maxLength={120} placeholder="e.g. Ward 2" /></label>
         <label className="flex flex-col gap-1 text-sm font-semibold">Email<input type="email" className={inputCls} value={f.email} onChange={set('email')} required maxLength={200} /></label>

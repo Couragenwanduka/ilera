@@ -9,6 +9,7 @@ import {
   useAcceptReferral, useBookReferral, useCancelReferral, useDeclineReferral, useDepartments, useReferralBoard, useReferralLetter, useSendReferral,
 } from '../../hooks/use-referrals'
 import type { Referral, ReferralStatus } from '../../types'
+import Select from '@/components/select'
 
 const STATUS: Record<ReferralStatus, [string, 'muted' | 'indigo' | 'kola' | 'safe' | 'alarm']> = {
   SENT: ['Waiting for a yes', 'muted'], ACCEPTED: ['Accepted, to book', 'indigo'], BOOKED: ['Booked', 'kola'],
@@ -28,10 +29,7 @@ const NewForm = ({ onDone }: { onDone: () => void }) => {
       <PatientPicker today={[]} patient={patient} onPick={setPatient} />
       <div className="grid gap-3 md:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">To
-          <select className={inputCls} value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })}>
-            <option value="">Pick a clinic</option>
-            {depts.data?.map((d) => <option key={d.id}>{d.name}</option>)}
-          </select>
+          <Select value={f.department} onChange={(v) => setF({ ...f, department: v })} placeholder="Pick a clinic" options={(depts.data ?? []).map((d) => ({ value: d.name, label: d.name }))} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">Why, in a line
           <input className={inputCls} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="e.g. kidney function going down" />

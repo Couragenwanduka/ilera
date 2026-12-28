@@ -5,6 +5,7 @@ import { Note, PageHead, Panel, Title } from '@/components/ui'
 import { useAddDoctor, useDepartmentList, useSetupCode } from '../../hooks/use-admin'
 import type { NewDoctor, SetupCode } from '../../types'
 import SetupCodeNote from '../setup-code-note'
+import Select from '@/components/select'
 
 // Doctors sign in to the staff app with their staff number and a PIN they choose.
 // The older email-and-password field still needs a value, so it gets a long random one nobody sees.
@@ -48,7 +49,7 @@ const AddDoctorLive = () => {
             {field('phoneNumber', 'Phone', 'tel')}
             {field('dateOfBirth', 'Date of birth', 'date')}
             <label className="flex flex-col gap-1 text-sm font-semibold">Sex
-              <select className={inputCls} value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value as NewDoctor['gender'] })}>{['Female', 'Male', 'Other'].map((g) => <option key={g}>{g}</option>)}</select>
+              <Select value={f.gender} onChange={(v) => setF({ ...f, gender: v as NewDoctor['gender'] })} options={['Female', 'Male', 'Other'].map((g) => ({ value: g, label: g }))} />
             </label>
             <div className="sm:col-span-2">{field('address', 'Address')}</div>
           </div>
@@ -57,10 +58,7 @@ const AddDoctorLive = () => {
           <Title>Work</Title>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm font-semibold">Department
-              <select className={inputCls} value={f.department} onChange={set('department')} required>
-                <option value="">Pick one</option>
-                {depts.data?.map((d) => <option key={d.id}>{d.name}</option>)}
-              </select>
+              <Select value={f.department} onChange={(v) => setF({ ...f, department: v })} placeholder="Pick one" options={(depts.data ?? []).map((d) => ({ value: d.name, label: d.name }))} />
             </label>
             {field('specialization', 'Speciality')}
             {field('licenseNumber', 'MDCN licence number')}
@@ -73,7 +71,7 @@ const AddDoctorLive = () => {
         </Panel>
         <div className="flex flex-col gap-2 xl:col-span-2">
           {(add.error ?? code.error) && <Note tone="alarm">{(add.error ?? code.error)!.message}</Note>}
-          <button type="submit" className={btn.primary} disabled={add.isPending || code.isPending}>{add.isPending || code.isPending ? 'Adding…' : 'Add the doctor and make a setup code'}</button>
+          <button type="submit" className={btn.primary} disabled={add.isPending || code.isPending || !f.department}>{add.isPending || code.isPending ? 'Adding…' : 'Add the doctor and make a setup code'}</button>
         </div>
       </form>
     </>

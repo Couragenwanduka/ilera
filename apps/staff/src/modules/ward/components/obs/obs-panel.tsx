@@ -7,6 +7,7 @@ import { AllergyPills, type Consciousness, type NewReading, News2Card, News2Pill
 import { patientLine } from '@/modules/records'
 import { useObs, useRecordObs, useSetObsEvery } from '../../hooks/use-ward'
 import { OBS_EVERY, type HandoverPatient, type Obs, type Stay } from '../../types'
+import Select from '@/components/select'
 
 type Key = 'bp' | 'pulse' | 'temp' | 'ox' | 'breath'
 const FIELDS: Array<{ key: Key; label: string; unit: string; placeholder: string }> = [
@@ -111,11 +112,9 @@ const ObsPanel = ({ stay, bed, plan }: { stay: Stay; bed: string; plan: Handover
 
       <div className="flex flex-col gap-1.5 rounded-2xl bg-desk p-3.5">
         <label className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">How often obs are due
-          <select className={`${inputCls} max-w-[200px]`} value={plan?.obsEveryHours ?? ''} disabled={every.isPending || !plan}
-            onChange={(e) => every.mutate({ admissionId: stay.admissionId, everyHours: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">Not set</option>
-            {OBS_EVERY.map((h) => <option key={h} value={h}>Every {h} {h === 1 ? 'hour' : 'hours'}</option>)}
-          </select>
+          <Select className="max-w-[200px]" value={plan?.obsEveryHours != null ? String(plan.obsEveryHours) : ''} disabled={every.isPending || !plan}
+            onChange={(v) => every.mutate({ admissionId: stay.admissionId, everyHours: v ? Number(v) : null })}
+            options={[{ value: '', label: 'Not set' }, ...OBS_EVERY.map((h) => ({ value: String(h), label: `Every ${h} ${h === 1 ? 'hour' : 'hours'}` }))]} />
         </label>
         <p className="sub text-[13px]">
           {plan?.obsEveryHours && plan.obsDueAt
@@ -150,10 +149,8 @@ const ObsPanel = ({ stay, bed, plan }: { stay: Stay; bed: string; plan: Handover
             </span>
           </fieldset>
           <label className="flex flex-col gap-1.5 rounded-2xl bg-desk p-3.5 text-[13px] font-semibold">Alertness
-            <select className={inputCls} value={alertness ?? ''} onChange={(e) => { setAlertness((e.target.value || undefined) as Consciousness | undefined); setJustSaved(false) }}>
-              <option value="">Choose</option>
-              {ALERTNESS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-            </select>
+            <Select value={alertness ?? ''} onChange={(v) => { setAlertness((v || undefined) as Consciousness | undefined); setJustSaved(false) }} placeholder="Choose"
+              options={ALERTNESS.map(([v, label]) => ({ value: v, label }))} />
           </label>
         </div>
         <div className="grid gap-3 sm:grid-cols-[200px_1fr]">

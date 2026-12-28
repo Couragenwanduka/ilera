@@ -5,6 +5,7 @@ import { Panel, Pill, Title } from '@/components/ui'
 import { lagosTime, lagosWeekday } from '@/lib/format'
 import { useCancelTrip, useConfirmTrip, usePlannedTrips, useTripDone } from '../../hooks/use-ambulance'
 import type { PlannedTrip, TripStatus, Van } from '../../types'
+import Select from '@/components/select'
 
 const TRIP_KIND = { HOME: 'Going home', TRANSFER: 'To another hospital', TEST: 'For dialysis or a test' } as const
 const STATUS: Record<TripStatus, string> = { REQUESTED: 'Waiting for a van', CONFIRMED: 'Confirmed', DONE: 'Done', CANCELLED: 'Cancelled' }
@@ -32,10 +33,8 @@ const TripRow = ({ t, vans }: { t: PlannedTrip; vans: Van[] }) => {
       </div>
       {open && (
         <div className="flex flex-wrap gap-2">
-          <select aria-label={`Van for ${t.reference}`} className={`${inputCls} w-36`} value={van} onChange={(e) => setVan(e.target.value)}>
-            <option value="">{t.van ? `Change van` : 'Pick a van'}</option>
-            {vans.filter((v) => v.state !== 'OFF_ROAD').map((v) => <option key={v.id} value={v.id}>{v.callSign}</option>)}
-          </select>
+          <Select aria-label={`Van for ${t.reference}`} className="w-36!" value={van} onChange={setVan} placeholder={t.van ? 'Change van' : 'Pick a van'}
+            options={vans.filter((v) => v.state !== 'OFF_ROAD').map((v) => ({ value: v.id, label: v.callSign }))} />
           <button type="button" className={btn.small} disabled={!van || confirm.isPending} onClick={() => confirm.mutate({ id: t.id, ambulanceId: van }, { onSuccess: () => setVan('') })}>
             {t.status === 'CONFIRMED' ? 'Change van' : 'Confirm'}
           </button>

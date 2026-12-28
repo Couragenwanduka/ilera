@@ -9,6 +9,7 @@ import { useCaseBay, useCaseColour, useCaseNote, useCaseSeen, useCloseCase, useD
 import { COLOUR, OUTCOMES } from '../../lib/colour'
 import type { BayLine, Colour, ErCase, Outcome } from '../../types'
 import CaseVitals from './case-vitals'
+import Select from '@/components/select'
 
 const PageDoctor = ({ c }: { c: ErCase }) => {
   const doctors = useDoctors()
@@ -20,10 +21,8 @@ const PageDoctor = ({ c }: { c: ErCase }) => {
     <div className="flex flex-col gap-2">
       {open && <Note tone={open.answer === 'COMING' ? 'safe' : 'kola'}>{open.passedToDoctor ?? open.doctor}: {open.answer === 'COMING' ? `coming · said yes ${open.answeredAt ? lagosTime(open.answeredAt) : ''}` : `paged ${lagosTime(open.pagedAt)}, no answer yet`}</Note>}
       <div className="flex flex-wrap gap-2">
-        <select aria-label="Doctor to page" className={`${inputCls} max-w-[240px]`} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
-          <option value="">Pick a doctor</option>
-          {doctors.data?.map((d) => <option key={d.id} value={d.id}>Dr {d.firstName} {d.lastName} · {d.department}</option>)}
-        </select>
+        <Select aria-label="Doctor to page" className="max-w-[240px]" value={doctorId} onChange={setDoctorId} placeholder="Pick a doctor"
+          options={(doctors.data ?? []).map((d) => ({ value: d.id, label: `Dr ${d.firstName} ${d.lastName} · ${d.department}` }))} />
         {/* No confirm step: paging in an emergency must be one tap. */}
         <button type="button" className={`${btn.primary} flex-1`} disabled={!doctorId || page.isPending}
           onClick={() => page.mutate({ caseId: c.id, doctorId, place, summary: `${c.colour} · ${c.complaint}`.slice(0, 200) }, { onSuccess: () => setDoctorId('') })}>
@@ -56,10 +55,8 @@ const Close = ({ c }: { c: ErCase }) => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <select aria-label="What happened next" className={`${inputCls} max-w-[260px]`} value={outcome} onChange={(e) => setOutcome(e.target.value as Outcome)}>
-          <option value="">When they are stable…</option>
-          {OUTCOMES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
+        <Select aria-label="What happened next" className="max-w-[260px]" value={outcome} onChange={(v) => setOutcome(v as Outcome)} placeholder="When they are stable…"
+          options={OUTCOMES.map(([v, l]) => ({ value: v, label: l }))} />
         <input aria-label="Note" placeholder="Note (optional)" className={`${inputCls} flex-1`} value={note} onChange={(e) => setNote(e.target.value)} />
         <button type="button" className={btn.secondary} disabled={!outcome || close.isPending}
           onClick={async () => { if (outcome && await confirm({ title: 'Close this case?', body: 'It leaves the board and any open page is closed.', yes: 'Close case' })) close.mutate({ id: c.id, outcome, note }) }}>Close case</button>
@@ -117,10 +114,8 @@ const CasePanel = ({ id, role, bays }: { id: string; role: 'NURSE' | 'DOCTOR'; b
                 className={`h-9 rounded-xl px-3 font-mono text-xs font-medium ${c.colour === k ? COLOUR[k].card : 'border border-line bg-white'}`}>{k}</button>
             ))}
             {bays && (
-              <select aria-label="Bay" className="ml-auto h-9 rounded-xl border border-line bg-white px-2 text-sm" value={c.bay ?? ''} onChange={(e) => bay.mutate({ id: c.id, bay: e.target.value })}>
-                <option value="" disabled>Move to a bay</option>
-                {bays.map((b) => <option key={b.code} value={b.code} disabled={!!b.occupant && b.occupant.id !== c.id}>{b.label}{b.occupant && b.occupant.id !== c.id ? ' (in use)' : ''}</option>)}
-              </select>
+              <Select aria-label="Bay" size="compact" className="ml-auto h-9! font-normal" value={c.bay ?? ''} onChange={(v) => bay.mutate({ id: c.id, bay: v })} placeholder="Move to a bay"
+                options={bays.map((b) => ({ value: b.code, label: `${b.label}${b.occupant && b.occupant.id !== c.id ? ' (in use)' : ''}`, disabled: !!b.occupant && b.occupant.id !== c.id }))} />
             )}
           </div>
           {role === 'NURSE' && <PageDoctor c={c} />}

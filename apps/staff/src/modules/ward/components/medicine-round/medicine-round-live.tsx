@@ -8,6 +8,7 @@ import { useWardPick } from '../../hooks/use-ward-pick'
 import type { DoseStatus, RoundDose } from '../../types'
 import WardSelect from '../ward-select'
 import PrnPanel from './prn-panel'
+import Select from '@/components/select'
 
 const RIGHTS = ['Right person', 'Right medicine', 'Right dose', 'Right time', 'Right way']
 const DONE: Record<DoseStatus, string> = { GIVEN: 'Given', HELD: 'Held', REFUSED: 'Refused' }
@@ -34,9 +35,8 @@ const DoseRow = ({ d }: { d: RoundDose }) => {
       {d.checkFirst && <Note tone="kola"><span className="font-bold">! </span>{d.checkFirst}</Note>}
       {notGiven ? (
         <div className="flex flex-wrap items-end gap-2">
-          <select aria-label="What happened" className={`${inputCls} max-w-[150px]`} value={notGiven.status} onChange={(e) => setNotGiven({ ...notGiven, status: e.target.value as 'HELD' | 'REFUSED' })}>
-            <option value="HELD">Held</option><option value="REFUSED">Refused</option>
-          </select>
+          <Select aria-label="What happened" className="max-w-[150px]" value={notGiven.status} onChange={(v) => setNotGiven({ ...notGiven, status: v as 'HELD' | 'REFUSED' })}
+            options={[{ value: 'HELD', label: 'Held' }, { value: 'REFUSED', label: 'Refused' }]} />
           <input aria-label="Why" placeholder="Why" className={`${inputCls} flex-1`} value={notGiven.reason} onChange={(e) => setNotGiven({ ...notGiven, reason: e.target.value })} />
           <button type="button" className={btn.small} disabled={!notGiven.reason.trim() || record.isPending} onClick={() => record.mutate({ orderId: d.orderId, time: d.time, status: notGiven.status, reason: notGiven.reason.trim(), bandChecked: false })}>Save</button>
           <button type="button" className={btn.small} onClick={() => setNotGiven(null)}>Cancel</button>

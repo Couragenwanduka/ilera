@@ -9,6 +9,7 @@ import { useCount, useCupboard, useCupboardMoves, useIssue } from '../../hooks/u
 import { useWardPick } from '../../hooks/use-ward-pick'
 import type { CupboardLine } from '../../types'
 import WardSelect from '../ward-select'
+import Select from '@/components/select'
 
 const MOVE = { ISSUED: 'From the pharmacy', GIVEN: 'Given', COUNTED: 'Counted' }
 
@@ -65,10 +66,8 @@ const IssueForm = ({ wardId }: { wardId: string }) => {
         e.preventDefault()
         issue.mutate({ wardId, medicineId, quantity: Number(qty) }, { onSuccess: () => { setQty(''); setMedicineId('') } })
       }}>
-        <select aria-label="Medicine to send" className={inputCls} value={medicineId} onChange={(e) => setMedicineId(e.target.value)}>
-          <option value="">Pick a medicine</option>
-          {medicines.data?.map((x) => <option key={x.id} value={x.id}>{x.name} {x.strength} · {x.inStock} on the shelf</option>)}
-        </select>
+        <Select aria-label="Medicine to send" value={medicineId} onChange={setMedicineId} placeholder="Pick a medicine"
+          options={(medicines.data ?? []).map((x) => ({ value: x.id, label: `${x.name} ${x.strength} · ${x.inStock} on the shelf` }))} />
         <input aria-label="How many to send" inputMode="numeric" className={inputCls} value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="How many" />
         {issue.isError && <p role="alert" className="text-sm text-alarm">! {issue.error.message}</p>}
         <button className={`${btn.primary} self-start`} disabled={!medicineId || !Number(qty) || issue.isPending}>

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { btn, inputCls } from '@/components/styles'
 import { Note, PageHead, Panel, Pill, Title } from '@/components/ui'
 import { useDayVisits, useDoctorList, useMoveVisit, type VisitRow } from '@/modules/admin'
+import Select from '@/components/select'
 
 const lagosToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
 
@@ -16,7 +17,7 @@ const Move = ({ r, onDone }: { r: VisitRow; onDone: () => void }) => {
       <Title>Move {r.patient}</Title>
       <p className="sub text-sm">Now {r.time.slice(0, 5)} with {r.doctor}. Only to a doctor in {r.department}.</p>
       <label className="flex flex-col gap-1 text-sm font-semibold">Doctor
-        <select className={inputCls} value={m.doctorId} onChange={(e) => setM({ ...m, doctorId: e.target.value })}>{same.map((d) => <option key={d.id} value={d.id}>Dr {d.firstName} {d.lastName}</option>)}</select>
+        <Select value={m.doctorId} onChange={(v) => setM({ ...m, doctorId: v })} options={same.map((d) => ({ value: d.id, label: `Dr ${d.firstName} ${d.lastName}` }))} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">Day<input type="date" min={lagosToday()} className={inputCls} value={m.date} onChange={(e) => setM({ ...m, date: e.target.value })} /></label>

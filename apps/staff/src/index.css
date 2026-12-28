@@ -24,7 +24,7 @@ button:disabled { cursor: not-allowed; }
 /* One focus sign only. Fields show it with their own border (focus:border-accent); buttons and
    links get a ring on their edge, for keyboard use only (:focus-visible skips mouse clicks). */
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--color-accent); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, [role="combobox"]:focus-visible { outline: none; border-color: var(--color-accent); }
 
 /* Panels and text that change in Night Shift. */
 @layer components {

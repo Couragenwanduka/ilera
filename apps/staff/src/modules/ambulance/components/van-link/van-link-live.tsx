@@ -5,6 +5,7 @@ import { Note, Panel, Title } from '@/components/ui'
 import { btn } from '@/components/styles'
 import { lagosTime } from '@/lib/format'
 import { useAmbulanceBoard, useAmbulanceJob, useDestinations, useJobDestination } from '../../hooks/use-ambulance'
+import Select from '@/components/select'
 
 // A doctor follows a van on the way: what the crew sent, and where the patient should go.
 const VanLinkLive = () => {
@@ -29,9 +30,8 @@ const VanLinkLive = () => {
           <Panel label="From the van">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Title>From the van</Title>
-              <select aria-label="Job" className="h-10 rounded-xl border border-line bg-white px-3 text-sm font-semibold" value={id ?? ''} onChange={(e) => setPicked(e.target.value)}>
-                {live.map((x) => <option key={x.id} value={x.id}>{x.van} · {x.reference} · {x.priority ?? 'not triaged'}</option>)}
-              </select>
+              <Select aria-label="Job" size="compact" value={id ?? ''} onChange={setPicked}
+                options={live.map((x) => ({ value: x.id, label: `${x.van} · ${x.reference} · ${x.priority ?? 'not triaged'}` }))} />
             </div>
             {job.isPending && <Loading label="Loading the job" />}
             {job.isError && <ErrorCard title="We could not load this job." body={job.error.message} />}

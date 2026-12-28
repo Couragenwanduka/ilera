@@ -6,6 +6,7 @@ import { useCancelPrescription, useMedicines, usePrescribe, useVisitPrescription
 import { RX_STATUS } from '../lib/format'
 import { lagosTime } from '@/lib/format'
 import type { PatientSummary } from '@/modules/records'
+import Select from '@/components/select'
 
 type Line = { medicineId: string; directions: string; quantity: string }
 const blank: Line = { medicineId: '', directions: '', quantity: '' }
@@ -51,10 +52,8 @@ const PrescribeCard = ({ visitId, patient }: { visitId: string; patient: Patient
 
       {lines.map((l, i) => (
         <div key={i} className="grid gap-2 rounded-2xl bg-desk p-3 sm:grid-cols-[1.2fr_2fr_120px]">
-          <select aria-label="Medicine" className={inputCls} value={l.medicineId} onChange={(e) => set(i, { medicineId: e.target.value })}>
-            <option value="">Choose a medicine</option>
-            {medicines.data?.map((m) => <option key={m.id} value={m.id}>{m.name} {m.strength} · {m.form}</option>)}
-          </select>
+          <Select aria-label="Medicine" value={l.medicineId} onChange={(v) => set(i, { medicineId: v })} placeholder="Choose a medicine"
+            options={(medicines.data ?? []).map((m) => ({ value: m.id, label: `${m.name} ${m.strength} · ${m.form}` }))} />
           <input aria-label="How to take it" className={inputCls} value={l.directions} onChange={(e) => set(i, { directions: e.target.value })} placeholder="How to take it, as the label should read" />
           <input aria-label="How many" className={`${inputCls} font-mono`} inputMode="numeric" value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value.replace(/\D/g, '') })} placeholder="How many" />
           {lines.length > 1 && <button type="button" className="sub justify-self-end text-sm font-semibold sm:col-span-3" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button>}

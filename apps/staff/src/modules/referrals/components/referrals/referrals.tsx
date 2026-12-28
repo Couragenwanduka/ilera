@@ -5,6 +5,7 @@ import { btn, inputCls } from '@/components/styles'
 import { CLINICS, PATIENTS, REFERRALS, type Referral } from '@/lib/demo/data'
 import { isLive } from '@/lib/config'
 import ReferralsLive from './referrals-live'
+import Select from '@/components/select'
 
 const COLUMNS: Array<{ key: Referral['stage']; label: string; hint: string }> = [
   { key: 'sent', label: 'Sent', hint: 'Waiting for them to say yes' },
@@ -37,10 +38,10 @@ const ReferralsDemo = () => {
           <Title>Refer a patient</Title>
           <div className="grid gap-3 md:grid-cols-3">
             <label className="flex flex-col gap-1 text-sm font-semibold">Patient
-              <select className={inputCls} value={form.who} onChange={(e) => setForm({ ...form, who: e.target.value })}>{PATIENTS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+              <Select value={form.who} onChange={(v) => setForm({ ...form, who: v })} options={PATIENTS.map((p) => ({ value: p.id, label: p.name }))} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold">To
-              <select className={inputCls} value={form.clinic} onChange={(e) => setForm({ ...form, clinic: e.target.value })}>{CLINICS.map((c) => <option key={c}>{c}</option>)}</select>
+              <Select value={form.clinic} onChange={(v) => setForm({ ...form, clinic: v })} options={CLINICS.map((c) => ({ value: c, label: c }))} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold">Why, in a line
               <input className={inputCls} value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} placeholder="e.g. kidney function going down" />

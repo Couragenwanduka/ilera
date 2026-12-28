@@ -8,6 +8,7 @@ import { useCleanBed, useWard, useWards } from '../../hooks/use-ward'
 import type { BedView } from '../../types'
 import { lagosDay } from '@/lib/format'
 import { patientLine } from '@/modules/records'
+import Select from '@/components/select'
 
 const STYLE: Record<BedView['state'], string> = {
   OCCUPIED: 'bg-teal-soft text-teal',
@@ -36,9 +37,7 @@ const WardLive = () => {
   return (
     <>
       <PageHead kicker="Beds, who is in them, and what they need" title="Ward and beds" right={
-        <select aria-label="Ward" className="h-10 rounded-xl border border-line bg-white px-3 text-sm font-semibold" value={id ?? ''} onChange={(e) => { setWardId(e.target.value); setPicked(null); clean.reset() }}>
-          {wards.data.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </select>
+        <Select aria-label="Ward" size="compact" value={id ?? ''} onChange={(v) => { setWardId(v); setPicked(null); clean.reset() }} options={wards.data.map((x) => ({ value: x.id, label: x.name }))} />
       } />
       {ward.isPending && <Loading label="Loading beds" />}
       {ward.isError && <ErrorCard title="We could not load this ward." body={ward.error.message} />}

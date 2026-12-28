@@ -5,6 +5,7 @@ import { btn, inputCls } from '@/components/styles'
 import { lagosTime, shortDate } from '@/lib/format'
 import { useAddTimeOff, useRemoveTimeOff, useWeek } from '../../hooks/use-schedule'
 import type { Week } from '../../types'
+import Select from '@/components/select'
 
 const ROW = 56
 const lagosToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
@@ -57,7 +58,7 @@ const ScheduleLive = () => {
             <label className="flex flex-col gap-1 text-sm font-semibold">From<input type="time" step={900} className={inputCls} value={off.starts} onChange={(e) => setOff({ ...off, starts: e.target.value })} /></label>
             <label className="flex flex-col gap-1 text-sm font-semibold">To<input type="time" step={900} className={inputCls} value={off.ends} onChange={(e) => setOff({ ...off, ends: e.target.value })} /></label>
             <label className="flex flex-col gap-1 text-sm font-semibold">Why
-              <select className={inputCls} value={off.reason} onChange={(e) => setOff({ ...off, reason: e.target.value })}>{['Personal', 'Study leave', 'Theatre', 'Meeting'].map((x) => <option key={x}>{x}</option>)}</select>
+              <Select value={off.reason} onChange={(v) => setOff({ ...off, reason: v })} options={['Personal', 'Study leave', 'Theatre', 'Meeting'].map((x) => ({ value: x, label: x }))} />
             </label>
             <button type="button" className={btn.primary} disabled={add.isPending || off.ends <= off.starts}
               onClick={async () => { if (await confirm({ title: 'Block this time off?', body: 'Patients can no longer book it.', yes: 'Block it' })) add.mutate(off, { onSuccess: () => setOff(null) }) }}>Block it</button>

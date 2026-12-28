@@ -8,6 +8,7 @@ import { useBookSurgery, useTheatreSlots } from '../../hooks/use-theatre'
 import type { Urgency } from '../../types'
 import { lagosTime, lagosWeekday } from '@/lib/format'
 import { kobo, usePrices } from '@/modules/billing'
+import Select from '@/components/select'
 
 const URG: Array<{ key: Urgency; label: string; sub: string }> = [
   { key: 'TODAY', label: 'Today', sub: 'Life at risk' }, { key: 'WEEK', label: 'This week', sub: 'Gets worse if it waits' }, { key: 'PLANNED', label: 'Planned', sub: 'Within a month' },
@@ -54,9 +55,8 @@ const BookSurgeryLive = () => {
               <input className={inputCls} value={procedure} onChange={(e) => setProcedure(e.target.value)} placeholder="e.g. Hernia repair" maxLength={160} />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-semibold">How long
-              <select className={inputCls} value={minutes} onChange={(e) => { setMinutes(Number(e.target.value)); setSlot(0) }}>
-                {LENGTHS.map((m) => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} ${m === 60 ? 'hour' : 'hours'}`}</option>)}
-              </select>
+              <Select value={String(minutes)} onChange={(v) => { setMinutes(Number(v)); setSlot(0) }}
+                options={LENGTHS.map((m) => ({ value: String(m), label: m < 60 ? `${m} minutes` : `${m / 60} ${m === 60 ? 'hour' : 'hours'}` }))} />
             </label>
             <Title>How soon</Title>
             <div role="radiogroup" aria-label="How soon" className="grid gap-2 md:grid-cols-3">

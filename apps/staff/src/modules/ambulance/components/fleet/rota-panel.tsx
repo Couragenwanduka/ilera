@@ -3,6 +3,7 @@ import { Panel, Title } from '@/components/ui'
 import { shortDate } from '@/lib/format'
 import { useRota, useSetShift } from '../../hooks/use-ambulance'
 import type { Shift } from '../../types'
+import Select from '@/components/select'
 
 const LABEL = { DAY: 'Day', NIGHT: 'Night', OFF: 'Off' } as const
 
@@ -32,11 +33,10 @@ const RotaPanel = () => {
                   const v: Shift | 'OFF' = c.shifts[d] ?? 'OFF'
                   return (
                     <td key={d} className="px-1 py-2">
-                      <select aria-label={`${c.name}, ${shortDate(d)}`} value={v} disabled={set.isPending}
-                        onChange={(e) => set.mutate({ staffId: c.staffId, date: d, shift: e.target.value as Shift | 'OFF' })}
-                        className={`h-9 w-full rounded-lg border border-line px-1.5 text-[13px] ${v === 'NIGHT' ? 'bg-indigo text-white' : v === 'DAY' ? 'bg-safe' : 'bg-white'}`}>
-                        {(Object.keys(LABEL) as Array<keyof typeof LABEL>).map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}
-                      </select>
+                      <Select aria-label={`${c.name}, ${shortDate(d)}`} value={v} disabled={set.isPending} size="cell"
+                        onChange={(x) => set.mutate({ staffId: c.staffId, date: d, shift: x as Shift | 'OFF' })}
+                        className={v === 'NIGHT' ? 'bg-indigo text-white' : v === 'DAY' ? 'bg-safe text-ink' : ''}
+                        options={(Object.keys(LABEL) as Array<keyof typeof LABEL>).map((k) => ({ value: k, label: LABEL[k] }))} />
                     </td>
                   )
                 })}

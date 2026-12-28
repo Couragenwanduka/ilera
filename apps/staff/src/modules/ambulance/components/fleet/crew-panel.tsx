@@ -1,8 +1,8 @@
 import { ErrorCard, Loading } from '@ilera/ui'
-import { inputCls } from '@/components/styles'
 import { Panel, Pill, Title } from '@/components/ui'
 import { useCrew, useMoveCrew } from '../../hooks/use-ambulance'
 import type { Van } from '../../types'
+import Select from '@/components/select'
 
 // Who rides in which van. A van on a job keeps its crew until the job ends.
 const CrewPanel = ({ vans }: { vans: Van[] }) => {
@@ -23,11 +23,9 @@ const CrewPanel = ({ vans }: { vans: Van[] }) => {
               <span className="sub font-mono text-xs">{c.staffNumber}</span>
             </span>
             {c.onShiftNow ? <Pill tone="safe">On shift</Pill> : <Pill tone="muted">Off shift</Pill>}
-            <select aria-label={`Van for ${c.name}`} className={`${inputCls} w-36`} value={c.vanId ?? ''} disabled={move.isPending}
-              onChange={(e) => move.mutate({ staffId: c.staffId, ambulanceId: e.target.value || null })}>
-              <option value="">No van</option>
-              {vans.map((v) => <option key={v.id} value={v.id}>{v.callSign}{v.state === 'ON_JOB' ? ' · on a job' : ''}</option>)}
-            </select>
+            <Select aria-label={`Van for ${c.name}`} className="w-36!" value={c.vanId ?? ''} disabled={move.isPending}
+              onChange={(v) => move.mutate({ staffId: c.staffId, ambulanceId: v || null })}
+              options={[{ value: '', label: 'No van' }, ...vans.map((v) => ({ value: v.id, label: `${v.callSign}${v.state === 'ON_JOB' ? ' · on a job' : ''}` }))]} />
           </li>
         ))}
       </ul>

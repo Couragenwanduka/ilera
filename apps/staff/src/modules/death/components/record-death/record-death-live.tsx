@@ -7,6 +7,7 @@ import { useStaff } from '@/lib/session'
 import { PatientPicker, type PatientSummary } from '@/modules/records'
 import { useColleagues, usePrepare, useSignDeath } from '../../hooks/use-death'
 import type { DeathView, Prepare, ToldHow } from '../../types'
+import Select from '@/components/select'
 
 const lagosNow = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())
 const lagosToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
@@ -52,10 +53,7 @@ const Form = ({ q, prep }: { q: { patientId?: string; erCaseId?: string }; prep:
               <p className="flex flex-col gap-1 text-sm font-semibold">Confirmed by<span className="rounded-xl bg-desk px-3.5 py-2.5 font-normal">{me?.name ?? 'You'}</span></p>
             </div>
             <label className="flex flex-col gap-1 text-sm font-semibold">Checked with a second person
-              <select className={inputCls} value={checker} onChange={(e) => setChecker(e.target.value)}>
-                <option value="">A nurse or another doctor</option>
-                {second.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <Select value={checker} onChange={setChecker} placeholder="A nurse or another doctor" options={second.map((c) => ({ value: c.id, label: c.name }))} />
             </label>
           </Panel>
           <Panel label="Cause">

@@ -5,6 +5,7 @@ import { Choice, Note, PageHead, Panel, Title } from '@/components/ui'
 import { lagosDay, lagosTime } from '@/lib/format'
 import { useAddLesson, useAmbulanceBoard, useLessonDone, useLookBack, useOnset } from '../../hooks/use-ambulance'
 import type { Lesson, LessonKind, LookBack } from '../../types'
+import Select from '@/components/select'
 
 const TONE = ['bg-kola', 'bg-teal', 'bg-teal', 'bg-alarm', 'bg-teal', 'bg-teal']
 
@@ -90,9 +91,8 @@ const LookBackLive = () => {
     <>
       <PageHead kicker={lb.data ? `${lb.data.reference} · ${lb.data.complaint}${lb.data.destination ? ` · to ${lb.data.destination}` : ''}` : 'Finished jobs'} title="Look back"
         right={board.data.recent.length > 0 && (
-          <select aria-label="Job" className="h-10 rounded-xl border border-line bg-white px-3 text-sm font-semibold" value={id ?? ''} onChange={(e) => setPicked(e.target.value)}>
-            {board.data.recent.map((j) => <option key={j.id} value={j.id}>{j.reference} · {lagosTime(j.createdAt)} · {j.complaint.slice(0, 30)}</option>)}
-          </select>
+          <Select aria-label="Job" size="compact" value={id ?? ''} onChange={setPicked}
+            options={board.data.recent.map((j) => ({ value: j.id, label: `${j.reference} · ${lagosTime(j.createdAt)} · ${j.complaint.slice(0, 30)}` }))} />
         )} />
       {!id && <p className="sub">No finished jobs yet.</p>}
       {lb.isPending && id && <Loading label="Loading" />}

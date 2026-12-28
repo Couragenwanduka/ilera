@@ -3,6 +3,7 @@ import { Choice } from '@/components/ui'
 import { btn, inputCls } from '@/components/styles'
 import { useMedicines } from '@/modules/pharmacy'
 import { useOrderMed } from '../../hooks/use-ward'
+import Select from '@/components/select'
 
 const EMPTY = { medicineId: '', dose: '', route: 'by mouth', times: '', why: '', checkFirst: '', kind: 'FIXED' as 'FIXED' | 'PRN', every: '', most: '', units: '1' }
 
@@ -27,10 +28,8 @@ const OrderForm = ({ admissionId }: { admissionId: string }) => {
       }, { onSuccess: () => setF(EMPTY) })
     }}>
       <label className="flex flex-col gap-1.5 text-sm font-semibold">Medicine
-        <select className={inputCls} value={f.medicineId} onChange={set('medicineId')}>
-          <option value="">Pick a medicine</option>
-          {medicines.data?.map((m) => <option key={m.id} value={m.id}>{m.name} {m.strength} · {m.form}</option>)}
-        </select>
+        <Select value={f.medicineId} onChange={(v) => set('medicineId')({ target: { value: v } })} placeholder="Pick a medicine"
+          options={(medicines.data ?? []).map((m) => ({ value: m.id, label: `${m.name} ${m.strength} · ${m.form}` }))} />
       </label>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">Dose<input className={inputCls} maxLength={40} value={f.dose} onChange={set('dose')} placeholder="e.g. 500 mg" /></label>

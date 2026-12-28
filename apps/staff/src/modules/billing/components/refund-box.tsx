@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { btn, inputCls } from '@/components/styles'
 import { useRefund } from '../hooks/use-billing'
 import { kobo } from '../lib/format'
+import Select from '@/components/select'
 
 // Records money given back by hand, from a receipt (RC-…) or a deposit (DP-…). The admin only.
 const RefundBox = ({ patientId, from, upToKobo, label = 'Give money back' }: { patientId: string; from: string; upToKobo: number; label?: string }) => {
@@ -26,10 +27,8 @@ const RefundBox = ({ patientId, from, upToKobo, label = 'Give money back' }: { p
       <p className="text-sm font-semibold">Give back from <span className="font-mono">{from}</span> · up to {kobo(upToKobo)}</p>
       <div className="flex flex-wrap gap-2">
         <input aria-label="Amount given back, in naira" inputMode="decimal" className={`${inputCls} w-32`} value={naira} onChange={(e) => setNaira(e.target.value.replace(/[^\d.]/g, ''))} />
-        <select aria-label="How it goes back" className={`${inputCls} w-36`} value={method} onChange={(e) => setMethod(e.target.value as 'CASH' | 'TRANSFER_AT_DESK')}>
-          <option value="TRANSFER_AT_DESK">Transfer</option>
-          <option value="CASH">Cash</option>
-        </select>
+        <Select aria-label="How it goes back" className="w-36!" value={method} onChange={(v) => setMethod(v as 'CASH' | 'TRANSFER_AT_DESK')}
+          options={[{ value: 'TRANSFER_AT_DESK', label: 'Transfer' }, { value: 'CASH', label: 'Cash' }]} />
       </div>
       <input aria-label="Why it is given back" className={inputCls} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why, e.g. test cancelled" />
       {refund.isError && <p role="alert" className="text-sm text-alarm">! {refund.error.message}</p>}

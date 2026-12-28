@@ -9,6 +9,7 @@ import { useQueue, useRecordVitals, useVisit } from '../../hooks/use-visits'
 import type { Consciousness, NewReading, Reading, VisitDetail } from '../../types'
 import { initials, lagosTime, minutesSince } from '@/lib/format'
 import { patientLine } from '@/modules/records'
+import Select from '@/components/select'
 
 const ALERTNESS: [Consciousness, string][] = [
   ['ALERT', 'Alert'],
@@ -121,10 +122,8 @@ const VitalsForm = ({ visit }: { visit: VisitDetail }) => {
           </span>
         </fieldset>
         <label className="flex flex-col gap-1.5 rounded-2xl bg-desk p-3.5 text-[13px] font-semibold">Alertness
-          <select className={inputCls} value={alertness ?? ''} onChange={(e) => { setAlertness((e.target.value || undefined) as Consciousness | undefined); setResult(null) }}>
-            <option value="">Choose</option>
-            {ALERTNESS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-          </select>
+          <Select value={alertness ?? ''} onChange={(v) => { setAlertness((v || undefined) as Consciousness | undefined); setResult(null) }} placeholder="Choose"
+            options={ALERTNESS.map(([v, label]) => ({ value: v, label }))} />
         </label>
       </div>
       <label className="flex flex-col gap-1.5 text-sm font-semibold">Note for the doctor <span className="sub font-normal">short, what you saw</span>

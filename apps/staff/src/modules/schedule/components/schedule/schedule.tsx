@@ -1,10 +1,11 @@
 import { useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Choice, PageHead, Panel, Title } from '@/components/ui'
-import { btn, inputCls } from '@/components/styles'
+import { btn } from '@/components/styles'
 import { clock, weekDay } from '@/lib/time'
 import { isLive } from '@/lib/config'
 import ScheduleLive from './schedule-live'
+import Select from '@/components/select'
 
 type Kind = 'clinic' | 'online' | 'ward' | 'break' | 'free' | 'off' | 'done'
 type Block = { day: number; h: number; len: number; label: string; kind: Kind }
@@ -57,16 +58,16 @@ const ScheduleDemo = () => {
           <Title>Block time off</Title>
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm font-semibold">Day
-              <select className={inputCls} value={off.day} onChange={(e) => setOff({ ...off, day: Number(e.target.value) })}>{days.map((d, i) => <option key={i} value={i}>{d.short} {d.day}</option>)}</select>
+              <Select value={String(off.day)} onChange={(v) => setOff({ ...off, day: Number(v) })} options={days.map((d, i) => ({ value: String(i), label: `${d.short} ${d.day}` }))} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold">From
-              <select className={inputCls} value={off.from} onChange={(e) => setOff({ ...off, from: Number(e.target.value), to: Math.max(off.to, Number(e.target.value) + 1) })}>{hours.map((h) => <option key={h} value={h}>{clock(h)}</option>)}</select>
+              <Select value={String(off.from)} onChange={(v) => setOff({ ...off, from: Number(v), to: Math.max(off.to, Number(v) + 1) })} options={hours.map((h) => ({ value: String(h), label: clock(h) }))} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold">To
-              <select className={inputCls} value={off.to} onChange={(e) => setOff({ ...off, to: Number(e.target.value) })}>{hours.map((h) => h + 1).filter((h) => h > off.from).map((h) => <option key={h} value={h}>{clock(h)}</option>)}</select>
+              <Select value={String(off.to)} onChange={(v) => setOff({ ...off, to: Number(v) })} options={hours.map((h) => h + 1).filter((h) => h > off.from).map((h) => ({ value: String(h), label: clock(h) }))} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold">Why
-              <select className={inputCls} value={off.why} onChange={(e) => setOff({ ...off, why: e.target.value })}>{['Personal', 'Study leave', 'Theatre', 'Meeting'].map((w) => <option key={w}>{w}</option>)}</select>
+              <Select value={off.why} onChange={(v) => setOff({ ...off, why: v })} options={['Personal', 'Study leave', 'Theatre', 'Meeting'].map((w) => ({ value: w, label: w }))} />
             </label>
             <button type="button" className={btn.primary} onClick={async () => { if (await confirm({ title: 'Block this time off?', body: 'Patients can no longer book it.', yes: 'Block it' })) { blockTime() } }}>Block it</button>
           </div>

@@ -9,6 +9,7 @@ import {
   useBelongings, useBillTalk, useColleagues, useDeath, useDeaths, useFamilyCall, useIdCheck, useMortuary, usePoliceCleared, useRelease, useReleaseForm,
 } from '../../hooks/use-death'
 import type { BillTalk, DeathView, IdKind } from '../../types'
+import Select from '@/components/select'
 
 const WHEN: Array<[BillTalk, string, string]> = [['AFTER', 'After the burial', 'Patient support calls in 7 days'], ['PLAN', 'A payment plan', 'Monthly, no interest'], ['WAIVE_ASK', 'Ask to waive it', 'Goes to the finance lead']]
 const IDS: Array<[IdKind, string]> = [['NIN', 'NIN card'], ['PASSPORT', 'Passport'], ['DRIVERS', "Driver's licence"], ['VOTERS', "Voter's card"], ['OTHER', 'Other']]
@@ -26,10 +27,8 @@ const Belongings = ({ d }: { d: DeathView }) => {
         <div className="flex flex-col gap-2">
           <textarea rows={2} aria-label="Items, one per line" placeholder="One item per line, e.g. a watch" className={inputCls} value={items} onChange={(e) => setItems(e.target.value)} />
           <div className="flex flex-wrap gap-2">
-            <select aria-label="Second person" className={`${inputCls} max-w-[240px]`} value={second} onChange={(e) => setSecond(e.target.value)}>
-              <option value="">Counted with…</option>
-              {colleagues.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            <Select aria-label="Second person" className="max-w-[240px]" value={second} onChange={setSecond} placeholder="Counted with…"
+              options={(colleagues.data ?? []).map((c) => ({ value: c.id, label: c.name }))} />
             <button type="button" className={btn.small} disabled={!items.trim() || !second || add.isPending}
               onClick={() => add.mutate({ id: d.id, items: items.split('\n').map((x) => x.trim()).filter(Boolean), secondBy: second }, { onSuccess: () => setItems('') })}>Save</button>
           </div>
@@ -113,7 +112,7 @@ const Detail = ({ id }: { id: string }) => {
                       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto]">
                         <input aria-label="Their name" placeholder="Their name" className={inputCls} value={kin.kinName} onChange={(e) => setKin({ ...kin, kinName: e.target.value })} />
                         <input aria-label="Relation" placeholder="Son, wife…" className={inputCls} value={kin.relation} onChange={(e) => setKin({ ...kin, relation: e.target.value })} />
-                        <select aria-label="ID seen" className={inputCls} value={kin.idKind} onChange={(e) => setKin({ ...kin, idKind: e.target.value as IdKind })}>{IDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                        <Select aria-label="ID seen" value={kin.idKind} onChange={(v) => setKin({ ...kin, idKind: v as IdKind })} options={IDS.map(([v, l]) => ({ value: v, label: l }))} />
                         <button type="button" className={btn.small} disabled={!kin.kinName.trim() || !kin.relation.trim() || idCheck.isPending} onClick={() => idCheck.mutate({ id: d.id, ...kin }, { onSuccess: () => setKin(null) })}>Checked</button>
                       </div>
                     )}

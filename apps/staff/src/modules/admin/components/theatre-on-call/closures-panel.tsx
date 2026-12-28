@@ -4,6 +4,7 @@ import { btn, inputCls } from '@/components/styles'
 import { Panel, Title } from '@/components/ui'
 import { lagosTime, lagosWeekday } from '@/lib/format'
 import { useCloseTheatre, useClosures, useReopenTheatre, useTheatres } from '../../hooks/use-admin'
+import Select from '@/components/select'
 
 /** "2026-12-29T08:00" typed in Lagos (UTC+1 all year) to an instant. */
 const fromLagos = (local: string) => `${local}:00+01:00`
@@ -33,10 +34,7 @@ const ClosuresPanel = () => {
         }
       }}>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">Theatre
-          <select className={inputCls} value={theatre} onChange={(e) => setTheatre(e.target.value)}>
-            <option value="">Every theatre</option>
-            {theatres.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          <Select value={theatre} onChange={setTheatre} options={[{ value: '', label: 'Every theatre' }, ...(theatres.data ?? []).map((t) => ({ value: t.id, label: t.name }))]} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">Why
           <input className={inputCls} maxLength={160} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Deep clean, light being fixed" />

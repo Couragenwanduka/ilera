@@ -3,6 +3,7 @@ import { btn, inputCls } from '@/components/styles'
 import { Note } from '@/components/ui'
 import { useClearScheme, useHmos, useSetScheme } from '../hooks/use-billing'
 import type { Scheme } from '../types'
+import Select from '@/components/select'
 
 // The patient's HMO or NHIA scheme. Only lines added after it is saved are split.
 const SchemeBox = ({ patientId, scheme }: { patientId: string; scheme: Scheme | null | undefined }) => {
@@ -28,10 +29,7 @@ const SchemeBox = ({ patientId, scheme }: { patientId: string; scheme: Scheme | 
           <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); set.mutate({ patientId, hmoId, enroleeNumber: enrolee.trim() }, { onSuccess: () => setOpen(false) }) }}>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm font-semibold">Scheme
-                <select className={inputCls} value={hmoId} onChange={(e) => setHmoId(e.target.value)}>
-                  <option value="">Choose…</option>
-                  {active.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-                </select>
+                <Select value={hmoId} onChange={setHmoId} options={active.map((h) => ({ value: h.id, label: h.name }))} />
               </label>
               <label className="flex flex-col gap-1 text-sm font-semibold">Enrolee number
                 <input className={inputCls} value={enrolee} maxLength={40} onChange={(e) => setEnrolee(e.target.value)} />

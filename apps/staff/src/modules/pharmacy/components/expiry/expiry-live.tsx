@@ -5,6 +5,7 @@ import { Note, PageHead, Panel, Pill, Title } from '@/components/ui'
 import { shortDate } from '@/lib/format'
 import { useExpiry, useWriteOff } from '../../hooks/use-pharmacy'
 import type { Batch, WriteOffReason } from '../../types'
+import Select from '@/components/select'
 
 const RANGES: Array<[string, number]> = [['2 weeks', 14], ['1 month', 30], ['90 days', 90]]
 const REASONS: Array<[WriteOffReason, string]> = [['EXPIRED', 'Out of date'], ['DAMAGED', 'Damaged'], ['SENT_BACK', 'Sent back to the store']]
@@ -20,7 +21,7 @@ const WriteOff = ({ b, onDone }: { b: Batch; onDone: () => void }) => {
     <div className="flex flex-col gap-2 rounded-xl bg-white p-3">
       <div className="grid gap-2 sm:grid-cols-[90px_1fr]">
         <label className="flex flex-col text-xs font-semibold">How many<input type="number" min={1} max={b.left} className={inputCls} value={qty} onChange={(e) => setQty(Math.min(b.left, Math.max(1, Number(e.target.value) || 1)))} /></label>
-        <label className="flex flex-col text-xs font-semibold">Why<select className={inputCls} value={reason} onChange={(e) => setReason(e.target.value as WriteOffReason)}>{REASONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="flex flex-col text-xs font-semibold">Why<Select value={reason} onChange={(v) => setReason(v as WriteOffReason)} options={REASONS.map(([k, l]) => ({ value: k, label: l }))} /></label>
       </div>
       <input aria-label="Note" placeholder="Note (optional)" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
       {w.isError && <Note tone="alarm">{w.error.message}</Note>}

@@ -6,6 +6,7 @@ import { Note, PageHead, Panel, Title } from '@/components/ui'
 import { useStaff } from '@/lib/session'
 import { useCertificate, useCertify, useDeath } from '../../hooks/use-death'
 import type { CertAutopsy, CertCause, CertManner, CertPregnancy, Certificate, DeathView } from '../../types'
+import Select from '@/components/select'
 
 const lagosFull = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
@@ -144,14 +145,14 @@ const Write = ({ death }: { death: DeathView }) => {
         <Title>About the death</Title>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-semibold">Manner of death
-            <select className={inputCls} value={manner} onChange={(e) => setManner(e.target.value as CertManner)}><option value="">Choose…</option>{MANNER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <Select value={manner} onChange={(v) => setManner(v as CertManner)} options={MANNER.map(([k, v]) => ({ value: k, label: v }))} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">Autopsy
-            <select className={inputCls} value={autopsy} onChange={(e) => setAutopsy(e.target.value as CertAutopsy)}><option value="">Choose…</option>{AUTOPSY.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <Select value={autopsy} onChange={(v) => setAutopsy(v as CertAutopsy)} options={AUTOPSY.map(([k, v]) => ({ value: k, label: v }))} />
           </label>
           {female && (
             <label className="flex flex-col gap-1 text-sm font-semibold">Pregnancy (optional)
-              <select className={inputCls} value={pregnancy} onChange={(e) => setPregnancy(e.target.value as CertPregnancy)}><option value="">Not answered</option>{PREGNANCY.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+              <Select value={pregnancy} onChange={(v) => setPregnancy(v as CertPregnancy | '')} options={[{ value: '', label: 'Not answered' }, ...PREGNANCY.map(([k, v]) => ({ value: k, label: v }))]} />
             </label>
           )}
           <label className="flex flex-col gap-1 text-sm font-semibold">Your MDCN number

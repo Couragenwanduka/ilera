@@ -8,6 +8,7 @@ import { dayLabel, NOW } from '@/lib/time'
 import NotFound from '@/components/not-found'
 import { isLive } from '@/lib/config'
 import NoteLive from './visit-note-live'
+import Select from '@/components/select'
 
 type Med = { name: string; dose: string; how: string; days: string; was?: string }
 const FOLLOW = ['In 2 weeks', 'In 4 weeks', 'In 3 months', 'No follow-up']
@@ -99,7 +100,7 @@ const NoteDemo = () => {
           </Panel>
           <Panel label="Follow-up">
             <Title>Follow-up</Title>
-            <select aria-label="Follow-up" className={inputCls} value={follow} onChange={(e) => setFollow(e.target.value)}>{FOLLOW.map((f) => <option key={f}>{f}</option>)}</select>
+            <Select aria-label="Follow-up" value={follow} onChange={setFollow} options={FOLLOW.map((f) => ({ value: f, label: f }))} />
           </Panel>
           <div className="flex gap-2">
             <button type="button" className={`${btn.secondary} flex-1`} onClick={() => setSaved(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit' }).format(new Date()))}>Save draft</button>
