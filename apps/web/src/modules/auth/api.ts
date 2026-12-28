@@ -4,6 +4,8 @@ export type SignUp = {
   firstName: string; lastName: string; email: string; password: string; phoneNumber: string; address: string; dateOfBirth: string
   gender: 'FEMALE' | 'MALE' | 'OTHER'; emergencyContactName: string; emergencyContactPhone: string; emergencyContactRelationship: string
   reminders: boolean
+  /** Seen at the hospital before: the number and the one-time code the desk gave. */
+  hospitalNumber?: string; appCode?: string
 }
 
 export const authApi = {

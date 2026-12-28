@@ -19,6 +19,7 @@ const SignUpPage = () => {
   const [f, setF] = useState<SignUp>(EMPTY)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [seenBefore, setSeenBefore] = useState(false)
   const set = (k: keyof SignUp) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const short = f.password.length > 0 && f.password.length < 10
 
@@ -27,7 +28,8 @@ const SignUpPage = () => {
     setError(null)
     setBusy(true)
     try {
-      const { token } = await authApi.signUp({ ...f, email: f.email.trim() })
+      const { hospitalNumber, appCode, ...rest } = f
+      const { token } = await authApi.signUp(seenBefore ? { ...rest, email: f.email.trim(), hospitalNumber: hospitalNumber?.trim(), appCode: appCode?.trim() } : { ...rest, email: f.email.trim() })
       setSession({ token, me: await api.me(token) })
       navigate('/', { replace: true })
     } catch (err) {
@@ -60,6 +62,22 @@ const SignUpPage = () => {
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-1 flex-col gap-4 px-5 pt-6 pb-6">
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white p-4">
+            <span className="flex flex-col"><span className="text-[15px] font-semibold">I have been seen at the hospital before</span>
+              <span className="text-[13px] text-muted">Use the app code the desk gave you, so your visits and results are in the app.</span></span>
+            <input type="checkbox" role="switch" checked={seenBefore} onChange={() => setSeenBefore(!seenBefore)} className="h-6 w-6 shrink-0 accent-indigo" />
+          </label>
+          {seenBefore && (
+            <div className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+              <label className="flex flex-col gap-1.5 text-sm font-semibold">Hospital number
+                <input className={`${field} font-mono uppercase`} placeholder="PT-00000" value={f.hospitalNumber ?? ''} onChange={set('hospitalNumber')} required maxLength={20} autoCapitalize="characters" />
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm font-semibold">App code from the desk
+                <input className={`${field} font-mono uppercase tracking-widest`} placeholder="XXXX-XXXX" value={f.appCode ?? ''} onChange={set('appCode')} required maxLength={20} autoCapitalize="characters" autoComplete="off" />
+              </label>
+              <p className="m-0 text-[13px] text-muted">No code? Ask at the front desk with your ID. Without one, you can still make a new account.</p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">{text('firstName', 'First name', 'text', 'given-name')}{text('lastName', 'Last name', 'text', 'family-name')}</div>
           {text('email', 'Email', 'email', 'email')}
           <label className="flex flex-col gap-1.5 text-sm font-semibold">Password

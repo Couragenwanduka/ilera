@@ -8,7 +8,8 @@ export const request = async <T>(path: string, init: RequestInit = {}): Promise<
   // JSON bodies are strings; a FormData upload sets its own type and boundary.
   if (typeof init.body === 'string') headers.set('Content-Type', 'application/json')
   const t = token()
-  if (t) headers.set('Authorization', `Bearer ${t}`)
+  // A token passed in (just after sign-in or sign-up) wins over one saved earlier.
+  if (t && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${t}`)
 
   let res: Response
   try {

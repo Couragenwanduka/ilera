@@ -7,6 +7,7 @@ import { initials, lagosDay, lagosTime } from '@/lib/format'
 import { useAddAllergy, useRecord } from '../../hooks/use-records'
 import { patientLine } from '../../lib/format'
 import type { PatientRecord } from '../../types'
+import AppCodePanel from '../app-code'
 
 const TABS = ['Overview', 'Visits', 'Results', 'Medicines', 'Stays'] as const
 type Tab = (typeof TABS)[number]
@@ -147,6 +148,7 @@ const RecordLive = () => {
                 ))}</ul>
               </Panel>
             )}
+            <AppCodePanel id={p.id} hospitalNumber={p.hospitalNumber} />
             <Panel label="Next of kin"><Title>Next of kin</Title>
               {r.nextOfKin ? (
                 <>

@@ -507,6 +507,10 @@ no demo data, so they only work with the API.
   - `POST /api/auth/sign-up` (no sign-in) makes an account and signs the
     patient in. The password must be 10 to 72 characters. It records their
     answer on reminders.
+  - Sign-up can take `hospitalNumber` and `appCode`: the account then joins
+    that walk-in's record (the desk's name stays; a birthday on file must
+    match). `GET`/`POST /api/visits/patients/{id}/app-code` (nurse, doctor
+    or admin) shows whether the patient has an account and gives a code.
   - `POST /api/auth/password-reset` (no sign-in) `{email}` always answers
     202 and emails a link only to a living patient's account.
     `POST /api/auth/password-reset/confirm` `{token, password}` sets the new
@@ -703,8 +707,12 @@ no demo data, so they only work with the API.
   - Signing can't be undone in the app: a wrong record needs a database fix
     by hand.
 - Patient app:
-  - Sign-up always makes a new record. A walk-in who signs up later is not
-    matched to their desk record; the desk merges them by hand.
+  - A walk-in joins their desk record at sign-up with their hospital number
+    and a one-time app code. The desk gives the code (check-in after a
+    walk-in, or Admin > Patients) after checking ID. It works once for 7 days,
+    five wrong tries end it, and only its hash is kept. Without a code,
+    sign-up makes a new record, and two records for one person are still
+    merged by hand.
   - There is no email or phone check at sign-up.
   - Patients can reset a forgotten password from the sign-in screen. The
     link is emailed, works once for 30 minutes, and at most three are sent an

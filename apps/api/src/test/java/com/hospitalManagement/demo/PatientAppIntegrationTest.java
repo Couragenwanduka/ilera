@@ -245,6 +245,49 @@ class PatientAppIntegrationTest {
 	}
 
 	@Test
+	void aWalkInSignsUpWithTheDeskCodeAndKeepsTheirRecord() throws Exception {
+		JsonNode walk = call(post("/api/visits/walk-in"), nurseToken,
+				Map.of("name", "Kemi Walk" + run, "phone", "08000000071", "reason", "Cough", "priority", "ROUTINE"), 201);
+		UUID id = UUID.fromString(walk.get("patient").get("id").asString());
+		String number = jdbc.queryForObject("SELECT hospital_number FROM patients WHERE id = ?", String.class, id);
+		Integer visits = jdbc.queryForObject("SELECT count(*) FROM visit WHERE patient_id = ?", Integer.class, id);
+		assertThat(visits).isEqualTo(1);
+
+		assertThat(call(get("/api/visits/patients/" + id + "/app-code"), nurseToken, null, 200).get("hasAccount").asBoolean()).isFalse();
+		call(post("/api/visits/patients/" + id + "/app-code"), patientToken, null, 403);
+		String code = call(post("/api/visits/patients/" + id + "/app-code"), nurseToken, null, 200).get("code").asString();
+		assertThat(code).matches("[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}");
+		assertThat(jdbc.queryForObject("SELECT code_hash FROM patient_app_code WHERE patient_id = ?", String.class, id)).doesNotContain(code);
+
+		String email = "kemi-" + run + "@test.ilera.ng";
+		Map<String, Object> m = signUp(email, "a-good-pass-1");
+		m.put("hospitalNumber", number);
+		m.put("appCode", "2222-2222");
+		open(post("/api/auth/sign-up"), m, 400);
+		assertThat(jdbc.queryForObject("SELECT wrong_tries FROM patient_app_code WHERE patient_id = ?", Integer.class, id)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM patients WHERE email_hash = ?", Integer.class, patientService.hashEmail(email)))
+			.isZero();
+
+		// Lower case and without the dash still works.
+		m.put("appCode", code.toLowerCase().replace("-", ""));
+		JsonNode made = open(post("/api/auth/sign-up"), m, 201);
+		String token = "Bearer " + made.get("token").asString();
+		JsonNode profile = call(get("/api/me/profile"), token, null, 200);
+		assertThat(profile.get("hospitalNumber").asString()).isEqualTo(number);
+		// The desk's name stays; the visit is still on the same record.
+		assertThat(jdbc.queryForObject("SELECT last_name FROM patients WHERE id = ?", String.class, id)).isEqualTo("Walk" + run);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM visit WHERE patient_id = ?", Integer.class, id)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT gender FROM patients WHERE id = ?", String.class, id)).isEqualTo("MALE");
+		assertThat(call(get("/api/visits/patients/" + id + "/app-code"), nurseToken, null, 200).get("hasAccount").asBoolean()).isTrue();
+		call(post("/api/visits/patients/" + id + "/app-code"), nurseToken, null, 409);
+
+		// The code is spent: it cannot open the record a second time.
+		Map<String, Object> again = signUp("other-" + run + "@test.ilera.ng", "a-good-pass-1");
+		again.put("hospitalNumber", number);
+		again.put("appCode", code);
+		open(post("/api/auth/sign-up"), again, 400);
+	}
+	@Test
 	void aNewPatientSignsUpAndKeepsTheirProfile() throws Exception {
 		String email = "Chidi-" + run + "@Test.ilera.ng";
 		open(post("/api/auth/sign-up"), signUp(email, "short"), 400);

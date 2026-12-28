@@ -7,6 +7,7 @@ import ReminderList from './reminder-list'
 import { DeskPayment } from '@/modules/billing'
 import { useStaff } from '@/lib/session'
 import { AllergyPills, StatusPill } from '../status-pills'
+import { AppCodePanel } from '@/modules/records'
 import { useCheckIn, useFrontDesk, useMarkMissed, useWalkIn } from '../../hooks/use-visits'
 import type { Priority } from '../../types'
 
@@ -28,6 +29,7 @@ const CheckinLive = () => {
   const [walk, setWalk] = useState({ name: '', phone: '', why: '' })
   const [level, setLevel] = useState<Priority>('ROUTINE')
   const [done, setDone] = useState<string | null>(null)
+  const [lastWalkIn, setLastWalkIn] = useState<{ id: string; hospitalNumber: string } | null>(null)
   const [billFor, setBillFor] = useState<{ id: string; name: string } | null>(null)
   // On a narrow screen the bill opens below the list, so bring it into view when it opens.
   const showBill = useCallback((el: HTMLDivElement | null) => {
@@ -40,7 +42,7 @@ const CheckinLive = () => {
   const add = () => {
     if (!walk.name.trim()) return
     walkIn.mutate({ name: walk.name.trim(), phone: walk.phone.trim() || undefined, reason: walk.why.trim() || undefined, priority: level }, {
-      onSuccess: (r) => { setDone(`${r.patient.name} is in the queue · ${r.patient.hospitalNumber}`); setWalk({ name: '', phone: '', why: '' }); setLevel('ROUTINE') },
+      onSuccess: (r) => { setDone(`${r.patient.name} is in the queue · ${r.patient.hospitalNumber}`); setLastWalkIn({ id: r.patient.id, hospitalNumber: r.patient.hospitalNumber }); setWalk({ name: '', phone: '', why: '' }); setLevel('ROUTINE') },
     })
   }
 
@@ -122,6 +124,7 @@ const CheckinLive = () => {
             <button className={btn.primary} disabled={!walk.name.trim() || walkIn.isPending}>{walkIn.isPending ? 'Adding…' : 'Add to the queue'}</button>
             {walkIn.isError && <p role="alert" className="text-sm text-[#8A3F0E]"><span className="font-bold">! </span>{walkIn.error.message} What you typed is kept.</p>}
             {done && <p role="status" className="text-sm font-semibold text-teal">✓ {done}</p>}
+            {lastWalkIn && <AppCodePanel key={lastWalkIn.id} id={lastWalkIn.id} hospitalNumber={lastWalkIn.hospitalNumber} />}
           </form>
         </Panel>
         <ReminderList />

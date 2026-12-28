@@ -25,3 +25,6 @@ export type PatientRecord = {
   nextOfKin: { name: string; relationship: string | null; phoneEnd: string | null } | null
   callNotes: Array<{ at: string; by: string | null; with: string | null; body: string }>
 }
+
+export type AppCodeStatus = { hasAccount: boolean; codeExpiresAt: string | null }
+export type AppCode = { code: string; expiresAt: string }

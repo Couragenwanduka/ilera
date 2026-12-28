@@ -14,3 +14,10 @@ export const useAddAllergy = () => {
   const qc = useQueryClient()
   return useMutation({ mutationFn: recordsApi.addAllergy, onSuccess: (_, v) => qc.invalidateQueries({ queryKey: ['records', v.id] }) })
 }
+
+export const useAppCode = (id: string) => useQuery({ queryKey: ['records', id, 'app-code'], queryFn: () => recordsApi.appCode(id) })
+
+export const useGiveAppCode = () => {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: recordsApi.giveAppCode, onSuccess: (_, id) => qc.invalidateQueries({ queryKey: ['records', id, 'app-code'] }) })
+}

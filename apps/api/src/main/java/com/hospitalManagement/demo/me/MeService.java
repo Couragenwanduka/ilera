@@ -46,7 +46,13 @@ public class MeService {
 			@NotBlank @Size(max = 30) String phoneNumber, @NotBlank @Size(max = 255) String address,
 			@NotNull @Past LocalDate dateOfBirth, @NotNull Patient.Gender gender,
 			@NotBlank @Size(max = 160) String emergencyContactName, @NotBlank @Size(max = 30) String emergencyContactPhone,
-			@NotBlank @Size(max = 40) String emergencyContactRelationship, boolean reminders) {
+			@NotBlank @Size(max = 40) String emergencyContactRelationship, boolean reminders,
+			@Size(max = 20) String hospitalNumber, @Size(max = 20) String appCode) {
+
+		/** Seen at the hospital before: join the desk's record with the code they gave. */
+		boolean claiming() {
+			return hospitalNumber != null && !hospitalNumber.isBlank();
+		}
 	}
 
 	public record NextVisit(UUID id, String forName, boolean forMe, LocalDate date, LocalTime time, String doctor,
@@ -138,6 +144,8 @@ public class MeService {
 
 	private final ConsentService consents;
 
+	private final com.hospitalManagement.demo.patients.AppCodeService appCodes;
+
 	private final BillingService billing;
 
 	private final AmbulanceService ambulance;
@@ -150,7 +158,9 @@ public class MeService {
 
 	public MeService(JdbcTemplate jdbc, PatientRepository patients, PatientService patientService, ConsentService consents,
 			BillingService billing, AmbulanceService ambulance, StaffNames staffNames, Clock clock,
-			@org.springframework.beans.factory.annotation.Value("${pharmacy.line:}") String pharmacyLine) {
+			@org.springframework.beans.factory.annotation.Value("${pharmacy.line:}") String pharmacyLine,
+			com.hospitalManagement.demo.patients.AppCodeService appCodes) {
+		this.appCodes = appCodes;
 		this.jdbc = jdbc;
 		this.patients = patients;
 		this.patientService = patientService;
@@ -189,7 +199,16 @@ public class MeService {
 		d.setEmergencyContactName(in.emergencyContactName().trim());
 		d.setEmergencyContactPhone(in.emergencyContactPhone().trim());
 		d.setEmergencyContactRelationship(in.emergencyContactRelationship().trim());
-		Patient p = patientService.createPatient(d);
+		Patient p;
+		if (in.claiming()) {
+			if (in.appCode() == null || in.appCode().isBlank()) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Type the app code the desk gave you.");
+			}
+			p = patientService.claim(appCodes.check(in.hospitalNumber(), in.appCode()), d);
+		}
+		else {
+			p = patientService.createPatient(d);
+		}
 		consents.record(p.getId(), ConsentKind.REMINDERS, in.reminders(), REMINDERS_WORDING,
 				p.getId());
 		return p;

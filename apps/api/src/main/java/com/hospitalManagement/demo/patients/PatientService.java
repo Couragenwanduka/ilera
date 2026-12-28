@@ -174,9 +174,33 @@ public class PatientService {
     private jakarta.persistence.EntityManager entityManager;
 
     /**
-     * A walk-in seen before they have an account: a name and, if they have one, a phone number.
-     * They can claim the record later by signing up with the same phone.
+     * A walk-in makes their app account on the record the desk already holds. The desk's name
+     * and any birthday it has stay; the contact details are the ones typed now.
      */
+    @org.springframework.transaction.annotation.Transactional
+    public Patient claim(UUID id, PatientDTO d) {
+        Patient p = decrypted(repository.findById(id).orElseThrow());
+        if (p.getDateOfBirth() != null && !p.getDateOfBirth().equals(d.getDateOfBirth())) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "The date of birth does not match the hospital's record. Ask the desk to check it.");
+        }
+        p.setEmail(d.getEmail());
+        p.setEmailHash(hashEmail(d.getEmail()));
+        p.setPassword(new BCryptPasswordEncoder().encode(d.getPassword()));
+        p.setPhoneNumber(d.getPhoneNumber());
+        p.setAddress(d.getAddress());
+        p.setDateOfBirth(d.getDateOfBirth());
+        if (p.getGender() == null || p.getGender() == Patient.Gender.UNKNOWN) {
+            p.setGender(d.getGender());
+        }
+        p.setEmergencyContactName(d.getEmergencyContactName());
+        p.setEmergencyContactPhone(d.getEmergencyContactPhone());
+        p.setEmergencyContactRelationship(d.getEmergencyContactRelationship());
+        encryptSensitiveFields(p);
+        return repository.saveAndFlush(p);
+    }
+
+    /** A walk-in seen before they have an account: a name and, if they have one, a phone number. */
     public Patient createWalkIn(String firstName, String lastName, String phoneNumber) {
         Patient patient = new Patient();
         patient.setFirstName(firstName);

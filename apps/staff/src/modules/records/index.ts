@@ -5,3 +5,4 @@ export { default as PatientsListPage } from './components/patients-list/patients
 export { usePickedPatient } from './hooks/use-picked-patient'
 export type { PatientSummary } from './types'
 export { patientLine } from './lib/format'
+export { default as AppCodePanel } from './components/app-code'
