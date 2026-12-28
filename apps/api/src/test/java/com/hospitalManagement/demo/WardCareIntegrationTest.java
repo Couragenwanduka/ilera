@@ -195,6 +195,29 @@ class WardCareIntegrationTest {
 		assertThat(held).isEqualTo(1);
 	}
 
+	private int nurseCount(String path) throws Exception {
+		return call(get("/api/menu-counts"), nurseToken, null, 200).get("counts").get(path).asInt();
+	}
+
+	@Test
+	void theNurseMenuCountsDosesOwedAndPatientsWithNoHandoverNote() throws Exception {
+		admit();
+		int handover = nurseCount("/nurse/handover");
+		call(put("/api/admissions/" + admissionId + "/handover"), nurseToken, Map.of("about", "Settled"), 200);
+		assertThat(nurseCount("/nurse/handover")).isEqualTo(handover - 1);
+
+		int owed = nurseCount("/nurse/medicines");
+		String orderId = call(post("/api/admissions/" + admissionId + "/meds"), doctorToken, Map.of("medicineId", medicineId,
+				"dose", "40 mg", "route", "by mouth", "times", List.of("00:00")), 201).get("id").asString();
+		// Ordered just now: today's 00:00 had passed already, so it is not owed.
+		assertThat(nurseCount("/nurse/medicines")).isEqualTo(owed);
+		jdbc.update("UPDATE ward_med_order SET ordered_at = now() - interval '2 days' WHERE id = ?::uuid", orderId);
+		assertThat(nurseCount("/nurse/medicines")).isEqualTo(owed + 1);
+		call(post("/api/ward-meds/" + orderId + "/doses"), nurseToken, Map.of("time", "00:00", "status", "GIVEN",
+				"bandChecked", true), 201);
+		assertThat(nurseCount("/nurse/medicines")).isEqualTo(owed);
+	}
+
 	@Test
 	void handoverNotesAndTasksCarryToTheNextShift() throws Exception {
 		admit();

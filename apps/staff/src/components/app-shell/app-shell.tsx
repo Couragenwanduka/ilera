@@ -10,6 +10,7 @@ import { IncomingCall } from '@/modules/calls'
 import { isLive } from '@/lib/config'
 import { useUnreadMessages } from '@/modules/messages'
 import useMenuCounts from './use-menu-counts'
+import PharmacyWindow from './pharmacy-window'
 
 type NavItem = { to: string; label: string; icon: IconName; badge?: string; hot?: boolean }
 const NAV: Record<DeskRole, NavItem[]> = {
@@ -97,7 +98,7 @@ const Shell = () => {
     if (!isLive) return n.badge
     const count = n.icon === 'messages' ? unread : (menu?.counts[n.to] ?? 0)
     if (count <= 0) return undefined
-    return n.to === '/pharmacy/stock' ? `${count} low` : n.to === '/admin/staff' ? `${count} new` : String(count)
+    return n.to === '/pharmacy/stock' ? `${count} low` : n.to === '/admin/staff' ? `${count} new` : n.to === '/nurse/medicines' ? `${count} due` : String(count)
   }
   const look = LOOK[role]
 
@@ -141,7 +142,7 @@ const Shell = () => {
               ) : <span className={`text-xs ${look.sub}`}>5 departments · 61 staff</span>}
             </div>
           )}
-          {/* The window hours are not kept anywhere yet, so the live menu leaves this out. */}
+          {role === 'Pharmacist' && isLive && menu && <PharmacyWindow window={menu.window} look={look} />}
           {role === 'Pharmacist' && !isLive && (
             <div className="flex flex-col gap-1 rounded-2xl bg-white/8 p-3">
               <span className={`flex justify-between text-[13px] ${look.text}`}><span>Ground floor window</span><span className="font-mono">open</span></span>

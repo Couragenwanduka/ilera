@@ -28,6 +28,9 @@ public class MenuCountsService {
 	/** How long the patient's waiting room may go quiet before they no longer count as waiting. */
 	static final int ONLINE_WAIT_SECONDS = 30;
 
+	/** A ward patient counts for handover when nobody has written them a note in this many hours. */
+	static final int HANDOVER_HOURS = 12;
+
 	private final JdbcTemplate jdbc;
 
 	private final Clock clock;
@@ -71,6 +74,19 @@ public class MenuCountsService {
 		m.put("/nurse/theatre-prep", count("""
 				SELECT count(*) FROM surgery WHERE status = 'BOOKED' AND starts_at >= ? AND starts_at < ?
 				""", dayStart, dayStart.plusDays(1)));
+		// Ward doses whose time today has come, with nothing recorded yet. A time before the order was made is not owed.
+		m.put("/nurse/medicines", count("""
+				SELECT count(*) FROM ward_med_order o
+				JOIN admission a ON a.id = o.admission_id
+				CROSS JOIN LATERAL (SELECT (?::date + t::time) AT TIME ZONE 'Africa/Lagos' AS due_at FROM unnest(o.times) t) d
+				WHERE a.status = 'ADMITTED' AND o.stopped_at IS NULL AND d.due_at <= ? AND d.due_at >= o.ordered_at
+				    AND NOT EXISTS (SELECT 1 FROM ward_dose w WHERE w.order_id = o.id AND w.due_at = d.due_at)
+				""", today, now()));
+		m.put("/nurse/handover", count("""
+				SELECT count(*) FROM admission a
+				WHERE a.status = 'ADMITTED'
+				    AND NOT EXISTS (SELECT 1 FROM handover_note h WHERE h.admission_id = a.id AND h.written_at > ?)
+				""", now().minusHours(HANDOVER_HOURS)));
 		return m;
 	}
 

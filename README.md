@@ -543,9 +543,11 @@ no demo data, so they only work with the API.
   wait of up to 30 seconds) is kept in memory, so it only works with one API
   instance and starts again when the API restarts.
 - The staff side menu counts come from `GET /api/menu-counts`, polled every
-  30 seconds. The nurse's Medicines and Handover items have no count yet, and
-  the pharmacy window hours box is hidden in live mode (the hours are not kept
-  anywhere).
+  30 seconds. The nurse's Medicines count is ward doses whose time today has
+  come with nothing recorded; Handover is ward patients with no handover note
+  in the last 12 hours (there are no set shift times). The pharmacist sets the
+  window hours from the menu (`PUT /api/pharmacy/window`); there is one window
+  and no weekend or holiday hours.
 - The medicine list and allergy groups in `V5__pharmacy.sql` are development
   data. A pharmacist must review them before real use. The allergy check only
   catches allergies that are written down, and there are no dose or

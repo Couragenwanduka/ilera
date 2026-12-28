@@ -5,7 +5,11 @@ export type MenuCounts = {
   /** Keyed by the menu item's path. A path that is not here has no count. */
   counts: Record<string, number>
   hospital: { departments: number; staff: number } | null
+  /** The pharmacy window's hours, for pharmacists. Null when none are set. */
+  window: PharmacyWindow | null
 }
+
+export type PharmacyWindow = { place: string; opens: string; closes: string; nightCover: string | null; open: boolean }
 
 /** What waits on each screen in the signed-in person's menu. */
 const useMenuCounts = (enabled: boolean) =>

@@ -3,6 +3,7 @@ package com.hospitalManagement.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
@@ -174,9 +175,22 @@ class MenuCountsIntegrationTest {
 		assertThat(n(nurse, "/nurse/vitals")).isEqualTo(vitals + 1);
 		assertThat(nurse.get("counts").has("/emergency")).isFalse();
 
-		JsonNode pharmacy = call(get("/api/menu-counts"), staff("pharm", Role.PHARMACIST), null, 200);
+		String pharmToken = staff("pharm", Role.PHARMACIST);
+		JsonNode pharmacy = call(get("/api/menu-counts"), pharmToken, null, 200);
 		assertThat(pharmacy.get("counts").has("/pharmacy/stock")).isTrue();
 		assertThat(pharmacy.get("counts").has("/nurse/vitals")).isFalse();
+
+		Map<String, Object> hours = Map.of("place", "Ground floor window", "opens", "00:00", "closes", "23:59",
+				"nightCover", "Ward 2 cupboard");
+		call(put("/api/pharmacy/window"), nurseToken, hours, 403);
+		call(put("/api/pharmacy/window"), pharmToken, Map.of("place", "Window", "opens", "08:00", "closes", "08:00"), 400);
+		call(put("/api/pharmacy/window"), pharmToken, Map.of("place", "Window", "opens", "8am", "closes", "18:00"), 400);
+		call(put("/api/pharmacy/window"), pharmToken, hours, 200);
+		JsonNode window = call(get("/api/menu-counts"), pharmToken, null, 200).get("window");
+		assertThat(window.get("place").asString()).isEqualTo("Ground floor window");
+		assertThat(window.get("closes").asString()).isEqualTo("23:59");
+		assertThat(window.get("open").asBoolean()).isTrue();
+		assertThat(call(get("/api/menu-counts"), nurseToken, null, 200).get("window").isNull()).isTrue();
 
 		JsonNode admin = call(get("/api/menu-counts"), admin(), null, 200);
 		assertThat(admin.get("counts").has("/admin/fleet")).isTrue();
