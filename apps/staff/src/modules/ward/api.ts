@@ -1,10 +1,20 @@
 import { post, request } from '@/lib/api'
 import type {
-  Admission, BedForecast, Checklist, HandoverNote, HandoverPatient, NewAdmission, NewDose, NewTask, Obs, Round, Shift, WardDetail, WardSummary, WardTask,
+  Admission, BedForecast, Checklist, CupboardLine, CupboardMove, MedOrder, NewMedOrder, PrnLine, HandoverNote, HandoverPatient, NewAdmission, NewDose, NewTask, Obs, Round, Shift, WardDetail, WardSummary, WardTask,
 } from './types'
 import type { NewReading } from '@/modules/visits'
 
 export const wardApi = {
+  orders: (admissionId: string) => request<MedOrder[]>(`/admissions/${admissionId}/meds`),
+  order: ({ admissionId, ...o }: NewMedOrder & { admissionId: string }) => post<MedOrder>(`/admissions/${admissionId}/meds`, o),
+  stopOrder: (orderId: string) => post<MedOrder>(`/ward-meds/${orderId}/stop`),
+  prn: (wardId: string) => request<PrnLine[]>(`/wards/${wardId}/prn`),
+  givePrn: ({ orderId, ...d }: { orderId: string; reason: string; bandChecked: boolean }) => post<PrnLine>(`/ward-meds/${orderId}/prn-doses`, d),
+  cupboard: (wardId: string) => request<CupboardLine[]>(`/wards/${wardId}/cupboard`),
+  cupboardMoves: (wardId: string, medicineId: string) => request<CupboardMove[]>(`/wards/${wardId}/cupboard/${medicineId}/moves`),
+  issue: ({ wardId, ...i }: { wardId: string; medicineId: string; quantity: number }) => post<CupboardLine[]>(`/wards/${wardId}/cupboard/issue`, i),
+  count: ({ wardId, medicineId, ...c }: { wardId: string; medicineId: string; count: number; note: string }) =>
+    request<CupboardLine[]>(`/wards/${wardId}/cupboard/${medicineId}/count`, { method: 'PUT', body: JSON.stringify(c) }),
   bedForecast: () => request<BedForecast>('/forecasts/beds'),
   wards: () => request<WardSummary[]>('/wards'),
   ward: (id: string) => request<WardDetail>(`/wards/${id}`),

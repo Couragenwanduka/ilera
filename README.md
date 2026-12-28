@@ -565,9 +565,11 @@ no demo data, so they only work with the API.
 - Unit costs on restock requests are what the pharmacist types: there is
   no supplier price list or budget yet. Ward supplies (gloves, drips) are not
   stocked, only medicines.
-- Ward doses are not taken off pharmacy stock: the ward cupboard is not
-  tracked yet. Ward medicine times are fixed clock times; there are no
-  "as needed" (PRN) orders yet.
+- Ward cupboard stock counts units, not doses: the doctor says how many
+  units one dose takes. Only the pharmacy can fill a cupboard, and there is no
+  return from a ward back to the pharmacy shelf yet. As-needed (PRN) limits are
+  whatever the doctor types; Ìlera holds the nurse to them but never suggests
+  them, and nobody has checked them clinically.
 - Billing has no HMO or NHIA cover. Refunds are recorded in the app but the
   money goes back by hand (cash or transfer); nothing is sent back through
   Paystack. A discount needs only the admin's reason, with no second approval.

@@ -24,7 +24,7 @@ public class StockMovement {
 
 	public enum Reason {
 
-		DISPENSED, RECEIVED, COUNTED, WRITTEN_OFF
+		DISPENSED, RECEIVED, COUNTED, WRITTEN_OFF, TO_WARD
 
 	}
 

@@ -7,6 +7,7 @@ import { useRecordDose, useRound } from '../../hooks/use-ward'
 import { useWardPick } from '../../hooks/use-ward-pick'
 import type { DoseStatus, RoundDose } from '../../types'
 import WardSelect from '../ward-select'
+import PrnPanel from './prn-panel'
 
 const RIGHTS = ['Right person', 'Right medicine', 'Right dose', 'Right time', 'Right way']
 const DONE: Record<DoseStatus, string> = { GIVEN: 'Given', HELD: 'Held', REFUSED: 'Refused' }
@@ -79,7 +80,7 @@ const MedicineRoundLive = () => {
       {r && (
         <div className="grid gap-5 xl:grid-cols-[1fr_300px]">
           <div className="flex flex-col gap-4">
-            {r.patients.length ? <p className="text-[15px] font-semibold" role="status">{r.done} of {r.due} recorded</p> : <p className="sub">No ward medicines are ordered for today.</p>}
+            {r.patients.length ? <p className="text-[15px] font-semibold" role="status">{r.done} of {r.due} recorded</p> : <p className="sub">No fixed-time ward medicines today.</p>}
             {r.patients.filter((p) => p.doses.length).map((p) => (
               <Panel key={p.admissionId} label={`${p.bed ?? ''}, ${p.patient.name}`}>
                 <p className="flex flex-wrap items-baseline gap-2">
@@ -89,6 +90,7 @@ const MedicineRoundLive = () => {
                 <ul className="flex flex-col gap-2">{p.doses.map((d) => <DoseRow key={`${d.orderId}-${d.time}`} d={d} />)}</ul>
               </Panel>
             ))}
+            <PrnPanel wardId={id} />
           </div>
           <Panel label="Before every dose" className="self-start">
             <p className="text-[15px] font-semibold">Before every dose</p>

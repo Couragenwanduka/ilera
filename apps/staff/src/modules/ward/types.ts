@@ -72,3 +72,20 @@ export type Obs = {
 export const OBS_EVERY = [1, 2, 4, 6, 8, 12, 24] as const
 
 export type Checklist = { meds: 'AT_PHARMACY' | 'NONE'; followUp: 'BOOKED' | 'NOT_NEEDED'; home: 'FAMILY' | 'TRANSPORT' | 'OWN_WAY' }
+
+export type MedOrder = {
+  id: string; admissionId: string; medicineId: string; medicine: string; dose: string; route: string; times: string[]; why: string | null
+  checkFirst: string | null; orderedBy: string; orderedAt: string; stoppedBy: string | null; stoppedAt: string | null
+  prn: boolean; prnEveryHours: number | null; prnMaxADay: number | null; unitsPerDose: number
+}
+export type NewMedOrder = {
+  medicineId: string; dose: string; route: string; times: string[]; why: string; checkFirst: string
+  prn: boolean; prnEveryHours: number | null; prnMaxADay: number | null; unitsPerDose: number
+}
+export type PrnLine = {
+  orderId: string; admissionId: string; bed: string | null; patient: PatientSummary; medicine: string; dose: string; route: string
+  why: string | null; checkFirst: string | null; everyHours: number; maxADay: number; givenLast24h: number
+  lastGivenAt: string | null; lastGivenBy: string | null; lastReason: string | null; nextFrom: string | null
+}
+export type CupboardLine = { medicineId: string; medicine: string; onHand: number; givenLast7Days: number; countedBy: string | null; countedAt: string | null; needsCount: boolean }
+export type CupboardMove = { reason: 'ISSUED' | 'GIVEN' | 'COUNTED'; change: number; note: string | null; by: string | null; at: string }

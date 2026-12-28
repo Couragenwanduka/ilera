@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import Shell from '@/components/app-shell/app-shell'
 import { RequireStaff, SignInPage } from '@/modules/auth'
-import { AdmitPage, BedsPage, DischargePage, HandoverPage, MedicineRoundPage, ObsPage, WardPage } from '@/modules/ward'
+import { AdmitPage, BedsPage, CupboardPage, DischargePage, WardMedsPage, HandoverPage, MedicineRoundPage, ObsPage, WardPage } from '@/modules/ward'
 import { BookSurgeryPage, TheatreDayPage, TheatrePrepPage } from '@/modules/theatre'
 import { CallLive, DoctorCallPage, NurseCallPage, PharmacyCallPage } from '@/modules/calls'
 import { DeathNoticePage, RecordDeathPage, ReleaseBodyPage } from '@/modules/death'
@@ -45,6 +45,7 @@ export const router = createBrowserRouter([
       { path: '/emergency/van', element: <VanLinkPage /> },
       { path: '/admit', element: <AdmitPage /> },
       { path: '/discharge', element: <DischargePage /> },
+      { path: '/ward-meds', element: <WardMedsPage /> },
       { path: '/theatre', element: <TheatreDayPage /> },
       { path: '/theatre/book', element: <BookSurgeryPage /> },
       { path: '/record-death', element: <RecordDeathPage /> },
@@ -62,6 +63,7 @@ export const router = createBrowserRouter([
       { path: 'ward', element: <WardPage /> },
       { path: 'obs', element: <ObsPage /> },
       { path: 'medicines', element: <MedicineRoundPage /> },
+      { path: 'cupboard', element: <CupboardPage /> },
       { path: 'handover', element: <HandoverPage /> },
       { path: 'messages', element: <NurseMessagesPage /> },
       { path: 'messages/call', element: <NurseCallPage /> },
@@ -86,6 +88,7 @@ export const router = createBrowserRouter([
       { path: 'stock', element: <StockPage /> },
       { path: 'restock', element: <RestockPage /> },
       { path: 'expiry', element: <ExpiryPage /> },
+      { path: 'cupboards', element: <CupboardPage pharmacy /> },
       { path: 'messages', element: <PharmacyMessagesPage /> },
       { path: 'messages/call', element: <PharmacyCallPage /> },
       { path: 'messages/call/:callId', element: <CallLive /> },

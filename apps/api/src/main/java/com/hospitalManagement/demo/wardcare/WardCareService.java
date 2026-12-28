@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.hospitalManagement.demo.config.ClockConfig;
 import com.hospitalManagement.demo.patients.Patient;
 import com.hospitalManagement.demo.patients.PatientRepository;
+import com.hospitalManagement.demo.pharmacy.CupboardService;
 import com.hospitalManagement.demo.pharmacy.HoldLog;
 import com.hospitalManagement.demo.pharmacy.Medicine;
 import com.hospitalManagement.demo.pharmacy.MedicineRepository;
@@ -34,8 +35,9 @@ import com.hospitalManagement.demo.visits.VisitViews.PatientSummary;
 import com.hospitalManagement.demo.visits.VitalSigns;
 import com.hospitalManagement.demo.visits.VitalSignsRepository;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -63,15 +65,32 @@ public class WardCareService {
 	public record ObsEvery(Integer everyHours) {
 	}
 
+	/**
+	 * A ward medicine. Fixed times, or "as needed" (prn) with the doctor's own shortest gap and most
+	 * in 24 hours; unitsPerDose is how many tablets or vials one dose takes from the cupboard.
+	 */
 	public record NewOrder(@NotNull UUID medicineId, @NotBlank @Size(max = 40) String dose,
 			@NotBlank @Size(max = 40) String route,
-			@NotEmpty @Size(max = 8) List<@Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d", message = "use HH:MM") String> times,
-			@Size(max = 120) String why, @Size(max = 200) String checkFirst) {
+			@Size(max = 8) List<@Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d", message = "use HH:MM") String> times,
+			@Size(max = 120) String why, @Size(max = 200) String checkFirst, Boolean prn,
+			@Min(1) @Max(72) Integer prnEveryHours, @Min(1) @Max(24) Integer prnMaxADay,
+			@Min(1) @Max(20) Integer unitsPerDose) {
 	}
 
 	public record Order(UUID id, UUID admissionId, UUID medicineId, String medicine, String dose, String route,
 			List<String> times, String why, String checkFirst, String orderedBy, OffsetDateTime orderedAt,
-			String stoppedBy, OffsetDateTime stoppedAt) {
+			String stoppedBy, OffsetDateTime stoppedAt, boolean prn, Integer prnEveryHours, Integer prnMaxADay,
+			int unitsPerDose) {
+	}
+
+	/** An as-needed dose: what it was given for, after the wristband check. */
+	public record NewPrnDose(@NotBlank @Size(max = 300) String reason, boolean bandChecked) {
+	}
+
+	/** One as-needed medicine on the ward and where it stands against the doctor's limits. */
+	public record PrnLine(UUID orderId, UUID admissionId, String bed, PatientSummary patient, String medicine,
+			String dose, String route, String why, String checkFirst, int everyHours, int maxADay, int givenLast24h,
+			OffsetDateTime lastGivenAt, String lastGivenBy, String lastReason, OffsetDateTime nextFrom) {
 	}
 
 	public record Dose(UUID orderId, String medicine, String dose, String route, String why, String checkFirst,
@@ -130,8 +149,12 @@ public class WardCareService {
 
 	private final Clock clock;
 
+	private final CupboardService cupboard;
+
 	public WardCareService(JdbcTemplate jdbc, VitalSignsRepository vitals, PatientRepository patients,
-			PatientSummaries summaries, MedicineRepository medicines, HoldLog holds, StaffNames staffNames, Clock clock) {
+			PatientSummaries summaries, MedicineRepository medicines, HoldLog holds, StaffNames staffNames, Clock clock,
+			CupboardService cupboard) {
+		this.cupboard = cupboard;
 		this.jdbc = jdbc;
 		this.vitals = vitals;
 		this.patients = patients;
@@ -216,13 +239,24 @@ public class WardCareService {
 		if (same != null && same > 0) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This medicine is already ordered for this stay. Stop that order to change it.");
 		}
-		TreeSet<String> times = new TreeSet<>(in.times());
+		boolean prn = Boolean.TRUE.equals(in.prn());
+		TreeSet<String> times = new TreeSet<>(in.times() == null ? List.of() : in.times());
+		if (prn && (!times.isEmpty() || in.prnEveryHours() == null || in.prnMaxADay() == null)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"An as-needed medicine has no fixed times. Say the shortest gap between doses and the most in 24 hours.");
+		}
+		if (!prn && times.isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick at least one time, or make it as needed.");
+		}
 		UUID id = UUID.randomUUID();
 		jdbc.update("""
-				INSERT INTO ward_med_order (id, admission_id, medicine_id, dose, route, times, why, check_first, ordered_by, ordered_at)
-				VALUES (?, ?, ?, ?, ?, ?::varchar(5)[], ?, ?, ?, ?)
+				INSERT INTO ward_med_order (id, admission_id, medicine_id, dose, route, times, why, check_first, ordered_by,
+				    ordered_at, prn, prn_every_hours, prn_max_a_day, units_per_dose)
+				VALUES (?, ?, ?, ?, ?, ?::varchar(5)[], ?, ?, ?, ?, ?, ?, ?, ?)
 				""", id, admissionId, in.medicineId(), in.dose().trim(), in.route().trim(), "{" + String.join(",", times) + "}",
-				blank(in.why()), blank(in.checkFirst()), doctorId, OffsetDateTime.now(clock));
+				blank(in.why()), blank(in.checkFirst()), doctorId, OffsetDateTime.now(clock), prn,
+				prn ? in.prnEveryHours() : null, prn ? in.prnMaxADay() : null,
+				in.unitsPerDose() == null ? 1 : in.unitsPerDose());
 		return orders("WHERE o.id = ?", id).get(0);
 	}
 
@@ -308,6 +342,9 @@ public class WardCareService {
 		if (o.stoppedAt() != null) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "The doctor stopped this order.");
 		}
+		if (o.prn()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This medicine is as needed: record it from the as-needed list.");
+		}
 		if (!o.times().contains(in.time())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This medicine is not due at " + in.time() + ".");
 		}
@@ -325,12 +362,117 @@ public class WardCareService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This dose is already recorded.");
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
+		UUID doseId = UUID.randomUUID();
 		jdbc.update("""
 				INSERT INTO ward_dose (id, order_id, due_at, status, reason, band_checked, done_by, done_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-				""", UUID.randomUUID(), orderId, due, in.status().name(), reason, in.bandChecked(), nurseId, now);
+				""", doseId, orderId, due, in.status().name(), reason, in.bandChecked(), nurseId, now);
+		if (in.status() == DoseStatus.GIVEN) {
+			cupboard.given(wardOf(o.admissionId()), o.medicineId(), o.unitsPerDose(), doseId, nurseId);
+		}
 		return new Dose(o.id(), o.medicine(), o.dose(), o.route(), o.why(), o.checkFirst(), in.time(), due,
 				in.status().name(), reason, staffNames.of(nurseId), now);
+	}
+
+	// ---- As needed (PRN) ---------------------------------------------------------------------
+
+	/** The as-needed medicines on a ward, each with when the next dose may be given. */
+	public List<PrnLine> prn(UUID wardId) {
+		List<Order> active = orders("""
+				JOIN admission a ON a.id = o.admission_id
+				WHERE a.ward_id = ? AND a.status = 'ADMITTED' AND o.stopped_at IS NULL AND o.prn
+				ORDER BY m.name
+				""", wardId);
+		if (active.isEmpty()) {
+			return List.of();
+		}
+		Map<UUID, Object[]> stays = new LinkedHashMap<>();
+		jdbc.query("SELECT a.id, b.label, a.patient_id FROM admission a LEFT JOIN bed b ON b.id = a.bed_id WHERE a.ward_id = ?",
+				rs -> {
+					stays.put(rs.getObject(1, UUID.class), new Object[] { rs.getString(2), rs.getObject(3, UUID.class) });
+				}, wardId);
+		var people = summaries.of(patients.findAllById(active.stream().map(o -> (UUID) stays.get(o.admissionId())[1]).distinct().toList()));
+		List<PrnLine> out = new ArrayList<>();
+		for (Order o : active) {
+			Object[] stay = stays.get(o.admissionId());
+			out.add(prnLine(o, (String) stay[0], people.get((UUID) stay[1])));
+		}
+		out.sort(java.util.Comparator.comparing(PrnLine::bed, java.util.Comparator.nullsLast(String::compareTo)));
+		return out;
+	}
+
+	/**
+	 * Gives one as-needed dose. It goes ahead only within the doctor's order: the shortest gap since
+	 * the last dose, and no more than the most in 24 hours. Past either, the doctor is asked.
+	 */
+	@Transactional
+	public PrnLine givePrn(UUID orderId, NewPrnDose in, UUID nurseId) {
+		jdbc.queryForList("SELECT id FROM ward_med_order WHERE id = ? FOR UPDATE", UUID.class, orderId);
+		List<Order> found = orders("WHERE o.id = ?", orderId);
+		if (found.isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that order.");
+		}
+		Order o = found.get(0);
+		UUID patientId = admitted(o.admissionId());
+		if (!o.prn()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This medicine has fixed times: give it on the round.");
+		}
+		if (o.stoppedAt() != null) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "The doctor stopped this order.");
+		}
+		if (!in.bandChecked()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check the wristband first: right person, then give.");
+		}
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		PrnLine before = prnLine(o, null, null);
+		if (before.givenLast24h() >= before.maxADay()) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, before.givenLast24h()
+					+ " given in the last 24 hours, the most the doctor's order allows. The next one can be from "
+					+ clock(before.nextFrom()) + ". Ask the doctor if it is needed sooner.");
+		}
+		if (before.nextFrom() != null) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "The last dose was at " + clock(before.lastGivenAt())
+					+ ". The doctor's order allows the next one from " + clock(before.nextFrom()) + ". Ask the doctor if it is needed sooner.");
+		}
+		UUID doseId = UUID.randomUUID();
+		jdbc.update("""
+				INSERT INTO ward_dose (id, order_id, due_at, status, reason, band_checked, done_by, done_at)
+				VALUES (?, ?, ?, 'GIVEN', ?, true, ?, ?)
+				""", doseId, orderId, now, in.reason().trim(), nurseId, now);
+		cupboard.given(wardOf(o.admissionId()), o.medicineId(), o.unitsPerDose(), doseId, nurseId);
+		return prnLine(o, null, summaries.of(List.of(patients.findById(patientId).orElseThrow())).get(patientId));
+	}
+
+	private PrnLine prnLine(Order o, String bed, PatientSummary patient) {
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		List<Object[]> given = jdbc.query("""
+				SELECT done_at, done_by, reason FROM ward_dose WHERE order_id = ? AND status = 'GIVEN' AND done_at > ?
+				ORDER BY done_at DESC
+				""", (rs, i) -> new Object[] { rs.getObject(1, OffsetDateTime.class), rs.getObject(2, UUID.class), rs.getString(3) },
+				o.id(), now.minusHours(24));
+		Object[] last = given.isEmpty() ? null : given.get(0);
+		OffsetDateTime lastAt = last == null ? null : (OffsetDateTime) last[0];
+		OffsetDateTime next = lastAt == null ? null : lastAt.plusHours(o.prnEveryHours());
+		if (given.size() >= o.prnMaxADay()) {
+			// The oldest of the doses in the window has to fall out of the 24 hours first.
+			OffsetDateTime outOfWindow = ((OffsetDateTime) given.get(o.prnMaxADay() - 1)[0]).plusHours(24);
+			next = next == null || outOfWindow.isAfter(next) ? outOfWindow : next;
+		}
+		return new PrnLine(o.id(), o.admissionId(), bed, patient, o.medicine(), o.dose(), o.route(), o.why(), o.checkFirst(),
+				o.prnEveryHours(), o.prnMaxADay(), given.size(), lastAt, last == null ? null : staffNames.of((UUID) last[1]),
+				last == null ? null : (String) last[2], next != null && next.isAfter(now) ? next : null);
+	}
+
+	/** "14:05", or "14:05 on 29 Dec" when it is not today. */
+	private String clock(OffsetDateTime at) {
+		var local = at.atZoneSameInstant(ClockConfig.LAGOS);
+		String time = local.toLocalTime().withSecond(0).withNano(0).toString();
+		return local.toLocalDate().equals(today()) ? time
+				: time + " on " + local.getDayOfMonth() + " " + local.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK);
+	}
+
+	private UUID wardOf(UUID admissionId) {
+		return jdbc.queryForObject("SELECT ward_id FROM admission WHERE id = ?", UUID.class, admissionId);
 	}
 
 	// ---- Handover ---------------------------------------------------------------------------
@@ -485,13 +627,15 @@ public class WardCareService {
 	private List<Order> orders(String where, Object... args) {
 		return jdbc.query("""
 				SELECT o.id, o.admission_id, o.medicine_id, m.name || ' ' || m.strength, o.dose, o.route, o.times, o.why,
-				    o.check_first, o.ordered_by, o.ordered_at, o.stopped_by, o.stopped_at
+				    o.check_first, o.ordered_by, o.ordered_at, o.stopped_by, o.stopped_at, o.prn, o.prn_every_hours,
+				    o.prn_max_a_day, o.units_per_dose
 				FROM ward_med_order o JOIN medicine m ON m.id = o.medicine_id
 				""" + where, (rs, i) -> new Order(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
 				rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5), rs.getString(6),
 				List.of((String[]) rs.getArray(7).getArray()), rs.getString(8), rs.getString(9),
 				staffNames.of(rs.getObject(10, UUID.class)), rs.getObject(11, OffsetDateTime.class),
-				staffNames.of(rs.getObject(12, UUID.class)), rs.getObject(13, OffsetDateTime.class)), args);
+				staffNames.of(rs.getObject(12, UUID.class)), rs.getObject(13, OffsetDateTime.class), rs.getBoolean(14),
+				rs.getObject(15, Integer.class), rs.getObject(16, Integer.class), rs.getInt(17)), args);
 	}
 
 	/** order id → time → [status, reason, by, at] for one day. */

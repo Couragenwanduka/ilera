@@ -23,6 +23,7 @@ const NAV: Record<DeskRole, NavItem[]> = {
     { to: '/online', label: 'Online visits', icon: 'online', badge: '2' },
     { to: '/results', label: 'Results to review', icon: 'results', badge: '3', hot: true },
     { to: '/orders', label: 'Orders', icon: 'orders' },
+    { to: '/ward-meds', label: 'Ward medicines', icon: 'meds' },
     { to: '/referrals', label: 'Referrals', icon: 'referrals' },
     { to: '/messages', label: 'Messages', icon: 'messages', badge: '2' },
   ],
@@ -36,6 +37,7 @@ const NAV: Record<DeskRole, NavItem[]> = {
     { to: '/nurse/obs', label: 'Ward obs', icon: 'vitals' },
     { to: '/nurse/theatre-prep', label: 'Theatre prep', icon: 'theatre', badge: '1' },
     { to: '/nurse/medicines', label: 'Medicines', icon: 'meds', badge: '12:00' },
+    { to: '/nurse/cupboard', label: 'Ward cupboard', icon: 'stock' },
     { to: '/nurse/handover', label: 'Handover', icon: 'handover', badge: '5' },
     { to: '/nurse/messages', label: 'Messages', icon: 'messages', badge: '1' },
   ],
@@ -46,6 +48,7 @@ const NAV: Record<DeskRole, NavItem[]> = {
     { to: '/pharmacy/stock', label: 'Stock', icon: 'stock', badge: '3 low' },
     { to: '/pharmacy/restock', label: 'Restock requests', icon: 'restock' },
     { to: '/pharmacy/expiry', label: 'Expiring soon', icon: 'expiry', badge: '6' },
+    { to: '/pharmacy/cupboards', label: 'Ward cupboards', icon: 'ward' },
     { to: '/pharmacy/messages', label: 'Messages', icon: 'messages', badge: '1' },
   ],
   Admin: [

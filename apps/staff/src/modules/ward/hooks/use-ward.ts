@@ -65,3 +65,19 @@ export const useSetObsEvery = () => {
 }
 
 export const useShift = () => useQuery({ queryKey: ['shift'], queryFn: wardApi.shift, refetchInterval: 30_000 })
+
+export const useMedOrders = (admissionId: string | null) =>
+  useQuery({ queryKey: ['ward-meds', admissionId], queryFn: () => wardApi.orders(admissionId!), enabled: !!admissionId })
+export const useOrderMed = () => useInvalidating(['ward-meds'], wardApi.order)
+export const useStopMed = () => useInvalidating(['ward-meds'], wardApi.stopOrder)
+
+export const usePrn = (wardId: string | null) =>
+  useQuery({ queryKey: ['round', 'prn', wardId], queryFn: () => wardApi.prn(wardId!), enabled: !!wardId, refetchInterval: 60_000 })
+export const useGivePrn = () => useInvalidating(['round'], wardApi.givePrn)
+
+export const useCupboard = (wardId: string | null) =>
+  useQuery({ queryKey: ['cupboard', wardId], queryFn: () => wardApi.cupboard(wardId!), enabled: !!wardId })
+export const useCupboardMoves = (wardId: string, medicineId: string | null) =>
+  useQuery({ queryKey: ['cupboard', wardId, 'moves', medicineId], queryFn: () => wardApi.cupboardMoves(wardId, medicineId!), enabled: !!medicineId })
+export const useIssue = () => useInvalidating(['cupboard'], wardApi.issue)
+export const useCount = () => useInvalidating(['cupboard'], wardApi.count)

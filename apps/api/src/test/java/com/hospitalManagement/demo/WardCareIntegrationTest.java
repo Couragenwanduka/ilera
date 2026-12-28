@@ -335,4 +335,72 @@ class WardCareIntegrationTest {
 		return "Bearer " + jwt.generateToken(a.getEmail(), Role.ADMIN.authority());
 	}
 
+	@Test
+	void anAsNeededMedicineKeepsToTheDoctorsGapAndDailyMost() throws Exception {
+		admit();
+		Map<String, Object> prn = new java.util.HashMap<>(Map.of("medicineId", medicineId, "dose", "1 g", "route", "by mouth",
+				"prn", true, "prnEveryHours", 4, "prnMaxADay", 2, "why", "Pain"));
+		Map<String, Object> noLimits = new java.util.HashMap<>(prn);
+		noLimits.remove("prnMaxADay");
+		call(post("/api/admissions/" + admissionId + "/meds"), doctorToken, noLimits, 400);
+		Map<String, Object> withTimes = new java.util.HashMap<>(prn);
+		withTimes.put("times", List.of("08:00"));
+		call(post("/api/admissions/" + admissionId + "/meds"), doctorToken, withTimes, 400);
+		String orderId = call(post("/api/admissions/" + admissionId + "/meds"), doctorToken, prn, 201).get("id").asString();
+
+		// It is not on the round; it is on the ward's as-needed list.
+		assertThat(call(get("/api/wards/" + wardId + "/round"), nurseToken, null, 200).get("patients")).isEmpty();
+		JsonNode line = call(get("/api/wards/" + wardId + "/prn"), nurseToken, null, 200).get(0);
+		assertThat(line.get("everyHours").asInt()).isEqualTo(4);
+		assertThat(line.get("nextFrom").isNull()).isTrue();
+
+		String give = "/api/ward-meds/" + orderId + "/prn-doses";
+		call(post(give), doctorToken, Map.of("reason", "Pain 6/10", "bandChecked", true), 403);
+		call(post(give), nurseToken, Map.of("reason", "Pain 6/10", "bandChecked", false), 400);
+		call(post(give), nurseToken, Map.of("reason", " ", "bandChecked", true), 400);
+		call(post("/api/ward-meds/" + orderId + "/doses"), nurseToken, Map.of("time", "08:00", "status", "GIVEN", "bandChecked", true), 400);
+		line = call(post(give), nurseToken, Map.of("reason", "Pain 6/10", "bandChecked", true), 201);
+		assertThat(line.get("givenLast24h").asInt()).isEqualTo(1);
+		assertThat(line.get("nextFrom").isNull()).isFalse();
+		// Too soon after the last one.
+		assertThat(call(post(give), nurseToken, Map.of("reason", "Pain again", "bandChecked", true), 409).get("error").asString())
+			.contains("Ask the doctor");
+		// Five hours later it may go again; then the 24-hour most is reached.
+		jdbc.update("UPDATE ward_dose SET done_at = done_at - interval '5 hours', due_at = due_at - interval '5 hours' WHERE order_id = ?::uuid", orderId);
+		call(post(give), nurseToken, Map.of("reason", "Pain 5/10", "bandChecked", true), 201);
+		jdbc.update("UPDATE ward_dose SET done_at = done_at - interval '5 hours', due_at = due_at - interval '5 hours' WHERE order_id = ?::uuid", orderId);
+		assertThat(call(post(give), nurseToken, Map.of("reason", "Pain 7/10", "bandChecked", true), 409).get("error").asString())
+			.contains("the most the doctor's order allows");
+	}
+
+	@Test
+	void thePharmacyFillsTheWardCupboardAndDosesTakeFromIt() throws Exception {
+		admit();
+		String pharmacist = staff(Role.PHARMACIST);
+		jdbc.update("UPDATE medicine SET in_stock = 30 WHERE id = ?::uuid", medicineId);
+		String cupboard = "/api/wards/" + wardId + "/cupboard";
+		call(post(cupboard + "/issue"), nurseToken, Map.of("medicineId", medicineId, "quantity", 10), 403);
+		call(post(cupboard + "/issue"), pharmacist, Map.of("medicineId", medicineId, "quantity", 31), 409);
+		JsonNode lines = call(post(cupboard + "/issue"), pharmacist, Map.of("medicineId", medicineId, "quantity", 10), 200);
+		assertThat(lines.get(0).get("onHand").asInt()).isEqualTo(10);
+		assertThat(jdbc.queryForObject("SELECT in_stock FROM medicine WHERE id = ?::uuid", Integer.class, medicineId)).isEqualTo(20);
+
+		Map<String, Object> twoTablets = Map.of("medicineId", medicineId, "dose", "80 mg", "route", "by mouth",
+				"times", List.of("00:00"), "unitsPerDose", 2);
+		String orderId = call(post("/api/admissions/" + admissionId + "/meds"), doctorToken, twoTablets, 201).get("id").asString();
+		call(post("/api/ward-meds/" + orderId + "/doses"), nurseToken, Map.of("time", "00:00", "status", "GIVEN", "bandChecked", true), 201);
+		lines = call(get(cupboard), nurseToken, null, 200);
+		assertThat(lines.get(0).get("onHand").asInt()).isEqualTo(8);
+		assertThat(lines.get(0).get("givenLast7Days").asInt()).isEqualTo(2);
+
+		// The nurse counts 7: one is missing, and the count says so.
+		call(put(cupboard + "/" + medicineId + "/count"), adminToken, Map.of("count", 7), 403);
+		lines = call(put(cupboard + "/" + medicineId + "/count"), nurseToken, Map.of("count", 7, "note", "One dropped"), 200);
+		assertThat(lines.get(0).get("onHand").asInt()).isEqualTo(7);
+		assertThat(lines.get(0).get("countedBy").asString()).isEqualTo("Nurse Test");
+		JsonNode moves = call(get(cupboard + "/" + medicineId + "/moves"), pharmacist, null, 200);
+		assertThat(moves.findValuesAsString("reason")).containsExactly("COUNTED", "GIVEN", "ISSUED");
+		assertThat(moves.get(0).get("change").asInt()).isEqualTo(-1);
+	}
+
 }

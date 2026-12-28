@@ -88,6 +88,21 @@ public class WardCareController {
 		return service.recordDose(orderId, in, nurse);
 	}
 
+	/** An as-needed dose, within the doctor's gap and daily most. */
+	@PostMapping("/api/ward-meds/{orderId}/prn-doses")
+	@ResponseStatus(HttpStatus.CREATED)
+	public WardCareService.PrnLine prnDose(@PathVariable UUID orderId, @RequestBody @Valid WardCareService.NewPrnDose in) {
+		UUID nurse = only(Role.NURSE, "Nurses give medicines on the ward.");
+		AuditFilter.markPatient(service.patientOfOrder(orderId));
+		return service.givePrn(orderId, in, nurse);
+	}
+
+	@GetMapping("/api/wards/{wardId}/prn")
+	public List<WardCareService.PrnLine> prn(@PathVariable UUID wardId) {
+		clinical();
+		return service.prn(wardId);
+	}
+
 	@GetMapping("/api/wards/{wardId}/round")
 	public WardCareService.Round round(@PathVariable UUID wardId, @RequestParam(required = false) String time) {
 		clinical();
