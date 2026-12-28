@@ -8,10 +8,34 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.server.ResponseStatusException;
 
+@SpringBootTest
+@ActiveProfiles("test")
 class SignInThrottleTest {
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	private SignInThrottle throttle;
+
+	// Addresses of this run only, so runs never share counts.
+	private final String a = "test-" + UUID.randomUUID().toString().substring(0, 8) + "-a";
+
+	private final String b = a.replace("-a", "-b");
+
+	@BeforeEach
+	void setUp() {
+		throttle = new SignInThrottle(jdbc, clock, 3);
+	}
 
 	private Instant now = Instant.parse("2026-12-27T09:00:00Z");
 
@@ -32,35 +56,40 @@ class SignInThrottleTest {
 		}
 	};
 
-	private final SignInThrottle throttle = new SignInThrottle(clock, 3);
-
 	@Test
 	void slowsDownAnAddressAfterTheFreeTriesButNeverLocksIt() {
 		for (int i = 0; i < 3; i++) {
-			throttle.check("10.0.0.1");
-			throttle.wrong("10.0.0.1");
+			throttle.check(a);
+			throttle.wrong(a);
 		}
-		assertThatCode(() -> throttle.check("10.0.0.1")).doesNotThrowAnyException();
+		assertThatCode(() -> throttle.check(a)).doesNotThrowAnyException();
 
-		throttle.wrong("10.0.0.1");
-		assertThatThrownBy(() -> throttle.check("10.0.0.1")).isInstanceOf(ResponseStatusException.class)
+		throttle.wrong(a);
+		assertThatThrownBy(() -> throttle.check(a)).isInstanceOf(ResponseStatusException.class)
 			.hasMessageContaining("Wait");
 		// Another computer is not held up.
-		assertThatCode(() -> throttle.check("10.0.0.2")).doesNotThrowAnyException();
+		assertThatCode(() -> throttle.check(b)).doesNotThrowAnyException();
 
 		// The wait doubles, but never goes past 30 seconds.
 		for (int i = 0; i < 10; i++) {
-			throttle.wrong("10.0.0.1");
+			throttle.wrong(a);
 		}
 		now = now.plus(Duration.ofSeconds(29));
-		assertThatThrownBy(() -> throttle.check("10.0.0.1")).isInstanceOf(ResponseStatusException.class);
+		assertThatThrownBy(() -> throttle.check(a)).isInstanceOf(ResponseStatusException.class);
 		now = now.plus(Duration.ofSeconds(2));
-		assertThatCode(() -> throttle.check("10.0.0.1")).doesNotThrowAnyException();
+		assertThatCode(() -> throttle.check(a)).doesNotThrowAnyException();
 
 		// Quiet for the whole window: the count starts again.
 		now = now.plus(Duration.ofMinutes(16));
-		throttle.wrong("10.0.0.1");
-		assertThatCode(() -> throttle.check("10.0.0.1")).doesNotThrowAnyException();
+		throttle.wrong(a);
+		assertThatCode(() -> throttle.check(a)).doesNotThrowAnyException();
+
+		// A second API instance sees the same count.
+		SignInThrottle other = new SignInThrottle(jdbc, clock, 3);
+		for (int i = 0; i < 3; i++) {
+			throttle.wrong(a);
+		}
+		assertThatThrownBy(() -> other.check(a)).isInstanceOf(ResponseStatusException.class);
 	}
 
 }

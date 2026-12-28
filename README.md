@@ -566,8 +566,11 @@ no demo data, so they only work with the API.
   emails and the password reset link). Sending goes straight to Gmail SMTP
   with no queue or retry, and nothing records whether an email arrived.
 - The sign-in slowdown by address (10 free wrong tries in 15 minutes, then a
-  wait of up to 30 seconds) is kept in memory, so it only works with one API
-  instance and starts again when the API restarts.
+  wait of up to 30 seconds) is kept in the `sign_in_try` table, so every API
+  instance shares it and a restart does not reset it. The address is the
+  one nginx puts in `X-Forwarded-For`, trusted only from private-network
+  proxies (`server.forward-headers-strategy=native`). A proxy in front of
+  nginx must be on a private network too, or every caller looks like it.
 - The staff side menu counts come from `GET /api/menu-counts`, polled every
   30 seconds. The nurse's Medicines count is ward doses whose time today has
   come with nothing recorded; Handover is ward patients with no handover note
