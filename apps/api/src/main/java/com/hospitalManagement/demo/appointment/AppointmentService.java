@@ -67,17 +67,17 @@ public class AppointmentService {
         Appointment saved = appointmentRepository.save(appointment);
 
         // Notify doctor via email
-        emailSender.sendEmail(
-                doctor.getEmail(),
+        // No reason or other health details in email: the doctor reads them in the app.
+        emailSender.sendToStored(
+                doctor.getEmail(), doctor.getIv(),
                 "New Appointment Request",
                 "Dear Dr. " + doctor.getLastName() + ",\n\n" +
                         "You have a new appointment request.\n\n" +
                         "Patient : " + patient.getFirstName() + " " + patient.getLastName() + "\n" +
                         "Date    : " + dto.getAppointmentDate() + "\n" +
-                        "Time    : " + dto.getAppointmentTime() + "\n" +
-                        "Reason  : " + dto.getReason() + "\n\n" +
+                        "Time    : " + dto.getAppointmentTime() + "\n\n" +
                         "Please log in to confirm or cancel the appointment.\n\n" +
-                        "Hospital Management System"
+                        "Ìlera"
         );
 
         return AppointmentMapper.toDTO(saved);
@@ -101,8 +101,8 @@ public class AppointmentService {
         Appointment saved = appointmentRepository.save(appointment);
 
         // Notify patient with meeting link
-        emailSender.sendEmail(
-                appointment.getPatient().getEmail(),
+        emailSender.sendToStored(
+                appointment.getPatient().getEmail(), appointment.getPatient().getIv(),
                 "Appointment Confirmed",
                 "Dear " + appointment.getPatient().getFirstName() + ",\n\n" +
                         "Your appointment has been confirmed.\n\n" +
@@ -110,9 +110,8 @@ public class AppointmentService {
                         " " + appointment.getDoctor().getLastName() + "\n" +
                         "Date    : " + appointment.getAppointmentDate() + "\n" +
                         "Time    : " + appointment.getAppointmentTime() + "\n" +
-                        "Meeting : " + meetingLink + "\n\n" +
-                        "Please join the meeting on time.\n\n" +
-                        "Hospital Management System"
+                        "\nFor an online visit, open the Ìlera app at that time and join from Visits.\n\n" +
+                        "Ìlera"
         );
 
         return AppointmentMapper.toDTO(saved);
@@ -130,15 +129,15 @@ public class AppointmentService {
         appointment.setStatus(AppointmentStatus.CANCELLED);
         Appointment savedAppointment = appointmentRepository.save(appointment);
 
-        emailSender.sendEmail(
-                appointment.getPatient().getEmail(),
+        emailSender.sendToStored(
+                appointment.getPatient().getEmail(), appointment.getPatient().getIv(),
                 "Appointment Cancelled",
                 "Dear " + appointment.getPatient().getFirstName() + ",\n\n" +
                         "Your appointment on " + appointment.getAppointmentDate() +
                         " at " + appointment.getAppointmentTime() +
                         " has been cancelled.\n\n" +
                         "Please book a new appointment at your convenience.\n\n" +
-                        "Hospital Management System"
+                        "Ìlera"
         );
 
         return AppointmentMapper.toDTO(savedAppointment);

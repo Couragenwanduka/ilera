@@ -8,4 +8,6 @@ export type SignUp = {
 
 export const authApi = {
   signUp: (s: SignUp) => request<LoginResponse>('/auth/sign-up', { method: 'POST', body: JSON.stringify(s) }),
+  askReset: (email: string) => request<void>('/auth/password-reset', { method: 'POST', body: JSON.stringify({ email }) }),
+  reset: (token: string, password: string) => request<void>('/auth/password-reset/confirm', { method: 'POST', body: JSON.stringify({ token, password }) }),
 }

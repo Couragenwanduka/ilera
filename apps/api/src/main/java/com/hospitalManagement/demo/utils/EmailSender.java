@@ -19,6 +19,30 @@ public class EmailSender {
     @Value("${mail.enabled:false}")
     private boolean enabled;
 
+    private final EncryptService encryptService;
+
+    public EmailSender(EncryptService encryptService) {
+        this.encryptService = encryptService;
+    }
+
+    /**
+     * Sends to an address as it is stored on an account: encrypted with that account's IV.
+     * It is decrypted only here, just before sending, and never logged.
+     */
+    public void sendToStored(String encryptedEmail, String iv, String subject, String body) {
+        if (encryptedEmail == null || iv == null) {
+            return;
+        }
+        String address;
+        try {
+            address = encryptService.decrypt(encryptedEmail, java.util.Base64.getDecoder().decode(iv));
+        } catch (Exception e) {
+            System.out.println("Email not sent (the stored address could not be read): " + subject);
+            return;
+        }
+        sendEmail(address, subject, body);
+    }
+
     
     public void sendEmail(String recipientEmail, String subject, String body) {
         if (!enabled) {

@@ -25,7 +25,9 @@ export const request = async <T>(path: string, init: RequestInit = {}): Promise<
     try { message = (JSON.parse(text) as { error?: string }).error ?? '' } catch { /* plain text */ }
     throw new ApiError(message && message.length < 200 ? message : 'The hospital system had a problem.', res.status)
   }
-  return res.status === 204 ? (undefined as T) : ((await res.json()) as T)
+  // 202 and 204 can come with no body.
+  const body = res.status === 204 ? '' : await res.text()
+  return (body ? JSON.parse(body) : undefined) as T
 }
 
 /** A file the API sends back (a photo or PDF), as a Blob, fetched with the sign-in. */

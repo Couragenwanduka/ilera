@@ -66,6 +66,7 @@ const SignInPage = () => {
         )}
 
         <Button type="submit" busy={busy} disabled={!email || !password}>Sign in</Button>
+        {API_MODE === 'live' && <Link to="/forgot-password" className="text-center text-sm font-semibold text-indigo">Forgot your password?</Link>}
         {API_MODE === 'live' && <Link to="/sign-up" className="text-center font-semibold text-indigo">New here? Make an account</Link>}
 
         {API_MODE === 'demo' && (

@@ -27,7 +27,8 @@ public class SecurityConfig {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				// Public
-				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/staff-login", "/api/auth/staff-setup", "/api/auth/sign-up").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/staff-login", "/api/auth/staff-setup", "/api/auth/sign-up",
+						"/api/auth/password-reset", "/api/auth/password-reset/confirm").permitAll()
 				.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**").permitAll()
 				// A partner's link to say who they are bringing in: no sign-in, the code in the link is the key.
 				.requestMatchers("/api/partner-link/**").permitAll()

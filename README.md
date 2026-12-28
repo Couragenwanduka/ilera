@@ -507,6 +507,10 @@ no demo data, so they only work with the API.
   - `POST /api/auth/sign-up` (no sign-in) makes an account and signs the
     patient in. The password must be 10 to 72 characters. It records their
     answer on reminders.
+  - `POST /api/auth/password-reset` (no sign-in) `{email}` always answers
+    202 and emails a link only to a living patient's account.
+    `POST /api/auth/password-reset/confirm` `{token, password}` sets the new
+    password (204), or 410 when the link has expired or was used.
   - `GET /api/me/home`:
     - the next visit (theirs or family's)
     - results signed in the last two weeks
@@ -547,8 +551,9 @@ no demo data, so they only work with the API.
 ## Known gaps
 
 - Setup codes are shown to the admin to pass on by hand; there is no SMS.
-- Emails go to the stored (encrypted) address, so they would not arrive
-  even with `MAIL_ENABLED=true`. The services need to decrypt first.
+- Emails decrypt the stored address just before sending (appointment
+  emails and the password reset link). Sending goes straight to Gmail SMTP
+  with no queue or retry, and nothing records whether an email arrived.
 - The sign-in slowdown by address (10 free wrong tries in 15 minutes, then a
   wait of up to 30 seconds) is kept in memory, so it only works with one API
   instance and starts again when the API restarts.
@@ -700,8 +705,11 @@ no demo data, so they only work with the API.
 - Patient app:
   - Sign-up always makes a new record. A walk-in who signs up later is not
     matched to their desk record; the desk merges them by hand.
-  - There is no email or phone check at sign-up, and no password reset in
-    the app.
+  - There is no email or phone check at sign-up.
+  - Patients can reset a forgotten password from the sign-in screen. The
+    link is emailed, works once for 30 minutes, and at most three are sent an
+    hour. Resetting does not sign out a phone that is already signed in (its
+    token runs out within a day). Staff reset through the admin's setup code.
   - Reminders are stored, but no SMS is sent.
   - Family access is all or nothing (booking, the bill, the stay and the
     ambulance), with no finer choices yet.
