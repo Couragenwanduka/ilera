@@ -1,3 +1,4 @@
+import CallButton from '../call-button'
 import { ErrorCard, Loading } from '@ilera/ui'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
@@ -154,7 +155,7 @@ const RecordLive = () => {
                 <>
                   <p className="font-semibold">{r.nextOfKin.name}{r.nextOfKin.relationship ? ` · ${r.nextOfKin.relationship}` : ''}</p>
                   {r.nextOfKin.phoneEnd && <p className="sub font-mono text-sm">••• ••• {r.nextOfKin.phoneEnd}</p>}
-                  <p className="sub text-[13px]">The full number is kept encrypted. Ask the front desk to call.</p>
+                  <CallButton patientId={p.id} who="KIN" />
                 </>
               ) : <p className="sub text-sm">None on file.</p>}
             </Panel>

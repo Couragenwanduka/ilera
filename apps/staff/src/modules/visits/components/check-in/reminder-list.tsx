@@ -3,6 +3,7 @@ import { Note, Panel, Pill, Title } from '@/components/ui'
 import { btn } from '@/components/styles'
 import { useMissedForecast, useTextReminder } from '../../hooks/use-visits'
 import type { ForecastBooking } from '../../types'
+import { CallButton } from '@/modules/records'
 import { shortDate } from '@/lib/format'
 
 const TEXT: Record<NonNullable<ForecastBooking['text']>, string> = {
@@ -42,13 +43,14 @@ const ReminderList = () => {
                 <span className="flex flex-1 flex-col"><span className="font-semibold">{b.patient}</span><span className="sub text-xs"><span className="font-mono">{b.hospitalNumber}</span> · {b.doctor}</span></span>
                 <Pill tone="kola">Missed {b.missedBefore} of {b.missedBefore + b.keptBefore}{b.chance != null ? ` · about ${Math.round(b.chance * 100)}%` : ''}</Pill>
                 <TextButton b={b} />
+                <CallButton patientId={b.patientId} />
               </li>
             ))}
           </ul>
         )}
       <p className="sub text-xs">
         {f.data.usualRate != null ? `Usually ${Math.round(f.data.usualRate * 100)}% of bookings are missed. ` : 'Too few past bookings for a usual rate yet. '}
-        A guess from past bookings to plan reminder calls, never a reason to treat anyone differently. The phone number is in the patient's record. Everyone who said yes to reminders also gets a text at 17:00 the evening before.
+        A guess from past bookings to plan reminder calls, never a reason to treat anyone differently. Call shows the number, and is logged. Everyone who said yes to reminders also gets a text at 17:00 the evening before.
       </p>
     </Panel>
   )

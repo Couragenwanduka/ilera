@@ -260,6 +260,16 @@ class PatientAppIntegrationTest {
 		Integer visits = jdbc.queryForObject("SELECT count(*) FROM visit WHERE patient_id = ?", Integer.class, id);
 		assertThat(visits).isEqualTo(1);
 
+		// The desk sees the full number only by pressing Call, and that is in the audit
+		// log.
+		assertThat(call(get("/api/visits/patients/" + id + "/phone"), nurseToken, null, 200).get("phone").asString())
+			.isEqualTo("08000000071");
+		call(get("/api/visits/patients/" + id + "/phone"), patientToken, null, 403);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM audit_event WHERE patient_id = ? AND path LIKE '%/phone' AND status = 200",
+				Integer.class, id))
+			.isEqualTo(1);
+
 		assertThat(call(get("/api/visits/patients/" + id + "/app-code"), nurseToken, null, 200).get("hasAccount")
 			.asBoolean()).isFalse();
 		call(post("/api/visits/patients/" + id + "/app-code"), patientToken, null, 403);

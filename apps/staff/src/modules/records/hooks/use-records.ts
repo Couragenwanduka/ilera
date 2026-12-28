@@ -21,3 +21,6 @@ export const useGiveAppCode = () => {
   const qc = useQueryClient()
   return useMutation({ mutationFn: recordsApi.giveAppCode, onSuccess: (_, id) => qc.invalidateQueries({ queryKey: ['records', id, 'app-code'] }) })
 }
+
+/** The full number, fetched only when staff press Call. Each fetch is in the audit log. */
+export const usePhone = () => useMutation({ mutationFn: recordsApi.phone })

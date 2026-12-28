@@ -1,3 +1,4 @@
+import { CallButton } from '@/modules/records'
 import { ErrorCard, Loading, naira, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -53,6 +54,7 @@ const FamilyCall = ({ d }: { d: DeathView }) => {
       ) : (
         <>
           <p className={`text-sm ${due ? 'font-semibold text-[#8A3F0E]' : 'sub'}`}>{due ? 'Due now' : 'Due'} · {lagosDay(d.familyCallDueAt)} {lagosTime(d.familyCallDueAt)}. A short call to see how they are and what they need from the hospital.</p>
+          {d.patient && <CallButton patientId={d.patient.id} who="KIN" label="Show the next of kin's number" />}
           <textarea rows={2} maxLength={300} aria-label="Note about the call" placeholder="Optional, e.g. spoke to her son; collecting tomorrow" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} />
           {call.isError && <p role="alert" className="text-sm text-alarm">! {call.error.message}</p>}
           <button type="button" className={`${btn.secondary} self-start`} disabled={call.isPending} onClick={() => call.mutate({ id: d.id, note: note.trim() })}>{call.isPending ? 'Saving…' : 'We called them'}</button>

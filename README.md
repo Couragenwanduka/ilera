@@ -207,6 +207,14 @@ Prediction log and training data (Phase 3, first part):
   matters (Docker uses Postgres 16, where it is already so). In dev, most made-up patients say
   yes and one says no.
 
+Phone calls: screens show only the last digits of a phone number. Call
+(on the doctor's record for the next of kin, the desk's reminder list, and
+the release desk's family call) fetches the full number for that one call
+(`GET /api/visits/patients/{id}/phone?who=PATIENT|KIN`, nurse, doctor or
+admin) and shows it as a link a phone can dial. Each fetch is in the audit
+log under the patient. Nothing places the call for you: there is no phone
+system behind it, and emergency pages still do not ring a phone.
+
 Text messages (BulkSMS Nigeria): off unless `SMS_ENABLED=true` and
 `BULKSMSNIGERIA_API_TOKEN` is set. `BULKSMSNIGERIA_SANDBOX` is on by default:
 the sandbox takes messages without delivering them; set it to `false` only
