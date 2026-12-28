@@ -54,7 +54,13 @@ public class WardCareService {
 
 	public record Obs(UUID id, OffsetDateTime at, Integer systolic, Integer diastolic, Integer pulse,
 			java.math.BigDecimal temperature, Integer spo2, Integer respRate, Boolean onOxygen, String consciousness,
-			String recordedBy, News2.Result news2) {
+			java.math.BigDecimal weightKg, String note, String recordedBy, News2.Result news2) {
+	}
+
+	/** Hours between sets of obs that a doctor or nurse may choose. */
+	public static final List<Integer> OBS_EVERY = List.of(1, 2, 4, 6, 8, 12, 24);
+
+	public record ObsEvery(Integer everyHours) {
 	}
 
 	public record NewOrder(@NotNull UUID medicineId, @NotBlank @Size(max = 40) String dose,
@@ -87,7 +93,8 @@ public class WardCareService {
 	}
 
 	public record HandoverPatient(UUID admissionId, String bed, PatientSummary patient, String about, String changed,
-			String watch, String writtenBy, OffsetDateTime writtenAt, Integer lastNews2, OffsetDateTime lastObsAt) {
+			String watch, String writtenBy, OffsetDateTime writtenAt, Integer lastNews2, OffsetDateTime lastObsAt,
+			Integer obsEveryHours, String obsEverySetBy, OffsetDateTime obsDueAt) {
 	}
 
 	public record Task(UUID id, UUID wardId, UUID patientId, String patient, String what, OffsetDateTime dueAt,
@@ -165,6 +172,16 @@ public class WardCareService {
 		s.setRecordedAt(OffsetDateTime.now(clock));
 		vitals.save(s);
 		return obs(s, age(patientId));
+	}
+
+	/** Sets how often obs are due for this stay, or clears it with null. */
+	public void setObsEvery(UUID admissionId, Integer hours, UUID by) {
+		admitted(admissionId);
+		if (hours != null && !OBS_EVERY.contains(hours)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick every 1, 2, 4, 6, 8, 12 or 24 hours.");
+		}
+		jdbc.update("UPDATE admission SET obs_every_hours = ?, obs_every_set_by = ?, obs_every_set_at = ? WHERE id = ?",
+				hours, hours == null ? null : by, hours == null ? null : OffsetDateTime.now(clock), admissionId);
 	}
 
 	public List<Obs> obs(UUID admissionId) {
@@ -320,13 +337,15 @@ public class WardCareService {
 
 	public List<HandoverPatient> handover(UUID wardId) {
 		List<Object[]> rows = jdbc.query("""
-				SELECT a.id, b.label, a.patient_id, n.about, n.changed, n.watch, n.written_by, n.written_at
+				SELECT a.id, b.label, a.patient_id, n.about, n.changed, n.watch, n.written_by, n.written_at,
+				    a.obs_every_hours, a.obs_every_set_by, a.admitted_at
 				FROM admission a LEFT JOIN bed b ON b.id = a.bed_id
 				LEFT JOIN LATERAL (SELECT * FROM handover_note h WHERE h.admission_id = a.id ORDER BY h.written_at DESC LIMIT 1) n ON true
 				WHERE a.ward_id = ? AND a.status = 'ADMITTED' ORDER BY b.position
 				""", (rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
 				rs.getString(4), rs.getString(5), rs.getString(6), rs.getObject(7, UUID.class),
-				rs.getObject(8, OffsetDateTime.class) }, wardId);
+				rs.getObject(8, OffsetDateTime.class), (Integer) rs.getObject(9), rs.getObject(10, UUID.class),
+				rs.getObject(11, OffsetDateTime.class) }, wardId);
 		var people = summaries.of(patients.findAllById(rows.stream().map(r -> (UUID) r[2]).toList()));
 		return rows.stream().map(r -> {
 			PatientSummary p = people.get((UUID) r[2]);
@@ -339,8 +358,11 @@ public class WardCareService {
 				score = News2.score(v, p.age()).score();
 				at = v.getRecordedAt();
 			}
+			Integer every = r[8] == null ? null : ((Number) r[8]).intValue();
+			OffsetDateTime from = at != null ? at : (OffsetDateTime) r[10];
+			OffsetDateTime dueAt = every == null || from == null ? null : from.plusHours(every);
 			return new HandoverPatient((UUID) r[0], (String) r[1], p, (String) r[3], (String) r[4], (String) r[5],
-					staffNames.of((UUID) r[6]), (OffsetDateTime) r[7], score, at);
+					staffNames.of((UUID) r[6]), (OffsetDateTime) r[7], score, at, every, staffNames.of((UUID) r[9]), dueAt);
 		}).toList();
 	}
 
@@ -506,7 +528,7 @@ public class WardCareService {
 	private Obs obs(VitalSigns v, Integer age) {
 		return new Obs(v.getId(), v.getRecordedAt(), v.getSystolic(), v.getDiastolic(), v.getPulse(), v.getTemperature(),
 				v.getSpo2(), v.getRespRate(), v.getOnOxygen(), v.getConsciousness() == null ? null : v.getConsciousness().name(),
-				staffNames.of(v.getRecordedBy()), News2.score(v, age));
+				v.getWeightKg(), v.getNote(), staffNames.of(v.getRecordedBy()), News2.score(v, age));
 	}
 
 	private Integer age(UUID patientId) {

@@ -43,6 +43,14 @@ public class WardCareController {
 		return service.recordObs(id, in, by);
 	}
 
+	/** How often this patient's obs are due: every 1, 2, 4, 6, 8, 12 or 24 hours, or null to clear. */
+	@PutMapping("/api/admissions/{id}/obs-every")
+	public void setObsEvery(@PathVariable UUID id, @RequestBody WardCareService.ObsEvery in) {
+		UUID by = clinical();
+		AuditFilter.markPatient(service.patientOf(id));
+		service.setObsEvery(id, in.everyHours(), by);
+	}
+
 	@GetMapping("/api/admissions/{id}/obs")
 	public List<WardCareService.Obs> obs(@PathVariable UUID id) {
 		clinical();

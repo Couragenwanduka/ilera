@@ -27,5 +27,7 @@ export const wardApi = {
   taskReopen: (id: string) => post<WardTask>(`/tasks/${id}/reopen`),
   shift: () => request<Shift>('/nurse/shift'),
   obs: (admissionId: string) => request<Obs[]>(`/admissions/${admissionId}/obs`),
+  setObsEvery: ({ admissionId, everyHours }: { admissionId: string; everyHours: number | null }) =>
+    request<void>(`/admissions/${admissionId}/obs-every`, { method: 'PUT', body: JSON.stringify({ everyHours }) }),
   recordObs: ({ admissionId, reading }: { admissionId: string; reading: NewReading }) => post<Obs>(`/admissions/${admissionId}/obs`, reading),
 }

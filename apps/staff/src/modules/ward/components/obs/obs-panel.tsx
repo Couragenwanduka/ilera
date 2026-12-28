@@ -1,12 +1,12 @@
 import { ErrorCard, Loading } from '@ilera/ui'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { btn, inputCls } from '@/components/styles'
 import { Note, Title } from '@/components/ui'
 import { lagosDay, lagosTime, daysSince } from '@/lib/format'
 import { AllergyPills, type Consciousness, type NewReading, News2Card, News2Pill, type Reading } from '@/modules/visits'
 import { patientLine } from '@/modules/records'
-import { useObs, useRecordObs } from '../../hooks/use-ward'
-import type { Obs, Stay } from '../../types'
+import { useObs, useRecordObs, useSetObsEvery } from '../../hooks/use-ward'
+import { OBS_EVERY, type HandoverPatient, type Obs, type Stay } from '../../types'
 
 type Key = 'bp' | 'pulse' | 'temp' | 'ox' | 'breath'
 const FIELDS: Array<{ key: Key; label: string; unit: string; placeholder: string }> = [
@@ -21,10 +21,16 @@ const ALERTNESS: Array<[Consciousness, string]> = [
 ]
 const ALERT_WORD = Object.fromEntries(ALERTNESS) as Record<Consciousness, string>
 const EMPTY: Record<Key, string> = { bp: '', pulse: '', temp: '', ox: '', breath: '' }
+const NO_EXTRA = { weight: '', note: '' }
 
 /** The typed values as a reading, or what is wrong with them. */
-const toReading = (v: Record<Key, string>, onOxygen: boolean | undefined, consciousness: Consciousness | undefined): NewReading | string => {
+const toReading = (v: Record<Key, string>, onOxygen: boolean | undefined, consciousness: Consciousness | undefined, extra: typeof NO_EXTRA): NewReading | string => {
   const r: NewReading = { send: true, onOxygen, consciousness }
+  if (extra.weight.trim()) {
+    const kg = Number(extra.weight.trim().replace(',', '.'))
+    if (Number.isNaN(kg) || kg < 0.5 || kg > 400) return 'Weight should be a number of kilograms, like 71.5.'
+    r.weightKg = kg
+  }
   if (v.bp.trim()) {
     const m = v.bp.trim().match(/^(\d{2,3})\s*\/\s*(\d{2,3})$/)
     if (!m) return 'Write blood pressure as two numbers, like 122/78.'
@@ -44,24 +50,28 @@ const toReading = (v: Record<Key, string>, onOxygen: boolean | undefined, consci
     if (x !== undefined) Object.assign(r, { [field]: x })
   }
   if (Object.keys(r).filter((k) => r[k as keyof NewReading] !== undefined && k !== 'send').length === 0) return 'Add at least one reading.'
+  if (extra.note.trim()) r.note = extra.note.trim()
   return r
 }
 
 /** The NEWS2 card shows a reading; ward obs carry the same numbers. */
 const asReading = (o: Obs, previous: Obs | undefined): Reading => ({
   systolic: o.systolic, diastolic: o.diastolic, pulse: o.pulse, temperature: o.temperature, spo2: o.spo2, respRate: o.respRate,
-  onOxygen: o.onOxygen, consciousness: o.consciousness, weightKg: null, note: null, sent: true, recordedAt: o.at, recordedBy: o.recordedBy,
+  onOxygen: o.onOxygen, consciousness: o.consciousness, weightKg: o.weightKg, note: o.note, sent: true, recordedAt: o.at, recordedBy: o.recordedBy,
   news2: o.news2, previousScore: previous?.news2.score ?? null,
 })
 
 const when = (iso: string) => `${daysSince(iso) > 0 ? `${lagosDay(iso)} ` : ''}${lagosTime(iso)}`
+const isPast = (iso: string) => new Date(iso).getTime() < Date.now()
 const dash = (x: number | string | null) => (x == null ? '–' : String(x))
 
 // One patient's obs on the ward: take a new set, see the NEWS2 score the API works out, look back.
-const ObsPanel = ({ stay, bed }: { stay: Stay; bed: string }) => {
+const ObsPanel = ({ stay, bed, plan }: { stay: Stay; bed: string; plan: HandoverPatient | undefined }) => {
   const obs = useObs(stay.admissionId)
   const record = useRecordObs()
+  const every = useSetObsEvery()
   const [vals, setVals] = useState(EMPTY)
+  const [extra, setExtra] = useState(NO_EXTRA)
   const [onOxygen, setOnOxygen] = useState<boolean | undefined>(undefined)
   const [alertness, setAlertness] = useState<Consciousness | undefined>(undefined)
   const [problem, setProblem] = useState<string | null>(null)
@@ -73,11 +83,11 @@ const ObsPanel = ({ stay, bed }: { stay: Stay; bed: string }) => {
   const tellDoctor = justSaved && n && (n.band === 'MEDIUM' || n.band === 'HIGH')
 
   const save = () => {
-    const reading = toReading(vals, onOxygen, alertness)
+    const reading = toReading(vals, onOxygen, alertness, extra)
     if (typeof reading === 'string') { setProblem(reading); return }
     setProblem(null)
     record.mutate({ admissionId: stay.admissionId, reading }, {
-      onSuccess: () => { setVals(EMPTY); setOnOxygen(undefined); setAlertness(undefined); setJustSaved(true) },
+      onSuccess: () => { setVals(EMPTY); setExtra(NO_EXTRA); setOnOxygen(undefined); setAlertness(undefined); setJustSaved(true) },
     })
   }
 
@@ -98,6 +108,22 @@ const ObsPanel = ({ stay, bed }: { stay: Stay; bed: string }) => {
       {last && <News2Card reading={asReading(last, list[1])} />}
       {last && <p className="sub text-[13px]">Last obs {when(last.at)}{last.recordedBy ? ` by ${last.recordedBy}` : ''}</p>}
       {obs.data && list.length === 0 && <p className="sub text-sm">No obs on this stay yet.</p>}
+
+      <div className="flex flex-col gap-1.5 rounded-2xl bg-desk p-3.5">
+        <label className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">How often obs are due
+          <select className={`${inputCls} max-w-[200px]`} value={plan?.obsEveryHours ?? ''} disabled={every.isPending || !plan}
+            onChange={(e) => every.mutate({ admissionId: stay.admissionId, everyHours: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">Not set</option>
+            {OBS_EVERY.map((h) => <option key={h} value={h}>Every {h} {h === 1 ? 'hour' : 'hours'}</option>)}
+          </select>
+        </label>
+        <p className="sub text-[13px]">
+          {plan?.obsEveryHours && plan.obsDueAt
+            ? `${isPast(plan.obsDueAt) ? 'Overdue since' : 'Next set due'} ${when(plan.obsDueAt)}${plan.obsEverySetBy ? ` · set by ${plan.obsEverySetBy}` : ''}.`
+            : 'Their doctor or nurse decides how often. Ìlera only works out when the next set is due.'}
+        </p>
+        {every.isError && <p role="alert" className="text-sm text-[#8A3F0E]"><span className="font-bold">! </span>{every.error.message}</p>}
+      </div>
 
       <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save() }}>
         <Title>Take obs</Title>
@@ -130,6 +156,21 @@ const ObsPanel = ({ stay, bed }: { stay: Stay; bed: string }) => {
             </select>
           </label>
         </div>
+        <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
+          <label className="flex flex-col gap-1 rounded-2xl bg-desk p-3.5">
+            <span className="text-[13px] font-semibold">Weight <span className="sub font-normal">if taken</span></span>
+            <span className="flex items-baseline gap-2">
+              <input className={`${inputCls} font-mono text-lg`} inputMode="decimal" value={extra.weight} placeholder="Add it"
+                onChange={(e) => { setExtra({ ...extra, weight: e.target.value }); setJustSaved(false) }} />
+              <span className="sub text-xs">kg</span>
+            </span>
+          </label>
+          <label className="flex flex-col gap-1 rounded-2xl bg-desk p-3.5">
+            <span className="text-[13px] font-semibold">Note <span className="sub font-normal">optional</span></span>
+            <textarea rows={2} maxLength={2000} className={inputCls} value={extra.note} placeholder="e.g. Ate breakfast, says the pain is less"
+              onChange={(e) => { setExtra({ ...extra, note: e.target.value }); setJustSaved(false) }} />
+          </label>
+        </div>
         {(problem || record.isError) && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{problem ?? record.error?.message} Nothing was saved; what you typed is kept.</p>}
         <button type="submit" className={btn.primary} disabled={record.isPending}>{record.isPending ? 'Saving…' : 'Save obs'}</button>
       </form>
@@ -140,11 +181,12 @@ const ObsPanel = ({ stay, bed }: { stay: Stay; bed: string }) => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="sub text-xs">
-                <tr><th className="py-1.5 pr-3 font-semibold">When</th><th className="pr-3 font-semibold">BP</th><th className="pr-3 font-semibold">Pulse</th><th className="pr-3 font-semibold">Temp</th><th className="pr-3 font-semibold">Oxygen</th><th className="pr-3 font-semibold">Breathing</th><th className="pr-3 font-semibold">Alertness</th><th className="font-semibold">NEWS2</th></tr>
+                <tr><th className="py-1.5 pr-3 font-semibold">When</th><th className="pr-3 font-semibold">BP</th><th className="pr-3 font-semibold">Pulse</th><th className="pr-3 font-semibold">Temp</th><th className="pr-3 font-semibold">Oxygen</th><th className="pr-3 font-semibold">Breathing</th><th className="pr-3 font-semibold">Alertness</th><th className="pr-3 font-semibold">Weight</th><th className="font-semibold">NEWS2</th></tr>
               </thead>
               <tbody>
                 {list.map((o) => (
-                  <tr key={o.id} className="border-t border-line">
+                  <Fragment key={o.id}>
+                  <tr className="border-t border-line">
                     <td className="py-2 pr-3 whitespace-nowrap">{when(o.at)}<span className="sub block text-xs">{o.recordedBy}</span></td>
                     <td className="pr-3 font-mono">{o.systolic != null && o.diastolic != null ? `${o.systolic}/${o.diastolic}` : '–'}</td>
                     <td className="pr-3 font-mono">{dash(o.pulse)}</td>
@@ -152,8 +194,11 @@ const ObsPanel = ({ stay, bed }: { stay: Stay; bed: string }) => {
                     <td className="pr-3 font-mono whitespace-nowrap">{o.spo2 == null ? '–' : `${o.spo2}%`}{o.onOxygen ? ' · O₂' : ''}</td>
                     <td className="pr-3 font-mono">{dash(o.respRate)}</td>
                     <td className="pr-3">{o.consciousness ? ALERT_WORD[o.consciousness] : '–'}</td>
+                    <td className="pr-3 font-mono whitespace-nowrap">{o.weightKg == null ? '–' : `${o.weightKg} kg`}</td>
                     <td>{o.news2.score == null ? '–' : <News2Pill news2={o.news2} />}</td>
                   </tr>
+                  {o.note && <tr><td colSpan={9} className="sub pb-2 text-[13px]">Note: {o.note}</td></tr>}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

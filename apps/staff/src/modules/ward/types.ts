@@ -43,6 +43,8 @@ export type NewDose = { time: string; status: DoseStatus; reason?: string; bandC
 export type HandoverPatient = {
   admissionId: string; bed: string | null; patient: PatientSummary; about: string | null; changed: string | null; watch: string | null
   writtenBy: string | null; writtenAt: string | null; lastNews2: number | null; lastObsAt: string | null
+  /** How often obs are due, as the doctor or nurse chose, and when the next set is due. Null when not set. */
+  obsEveryHours: number | null; obsEverySetBy: string | null; obsDueAt: string | null
 }
 export type HandoverNote = { about: string; changed: string; watch: string }
 export type WardTask = {
@@ -61,5 +63,8 @@ export type Shift = {
 export type Obs = {
   id: string; at: string; systolic: number | null; diastolic: number | null; pulse: number | null; temperature: number | null
   spo2: number | null; respRate: number | null; onOxygen: boolean | null; consciousness: Consciousness | null
-  recordedBy: string | null; news2: News2
+  weightKg: number | null; note: string | null; recordedBy: string | null; news2: News2
 }
+
+/** The obs frequencies a doctor or nurse can choose, in hours. */
+export const OBS_EVERY = [1, 2, 4, 6, 8, 12, 24] as const

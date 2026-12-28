@@ -219,6 +219,36 @@ class WardCareIntegrationTest {
 	}
 
 	@Test
+	void obsFallDueAtTheChosenFrequencyAndKeepANoteAndWeight() throws Exception {
+		admit();
+		String every = "/api/admissions/" + admissionId + "/obs-every";
+		call(put(every), adminToken, Map.of("everyHours", 4), 403);
+		call(put(every), nurseToken, Map.of("everyHours", 3), 400);
+		int overdue = nurseCount("/nurse/obs");
+		call(put(every), nurseToken, Map.of("everyHours", 1), 200);
+		JsonNode me = call(get("/api/wards/" + wardId + "/handover"), nurseToken, null, 200).get(0);
+		assertThat(me.get("obsEveryHours").asInt()).isEqualTo(1);
+		assertThat(me.get("obsEverySetBy").asString()).isEqualTo("Nurse Test");
+		assertThat(me.get("obsDueAt").isNull()).isFalse();
+		// No obs yet, so they were due an hour after admission.
+		jdbc.update("UPDATE admission SET admitted_at = now() - interval '3 hours' WHERE id = ?::uuid", admissionId);
+		assertThat(nurseCount("/nurse/obs")).isEqualTo(overdue + 1);
+
+		Map<String, Object> obs = new java.util.HashMap<>(Map.of("respRate", 16, "spo2", 97, "onOxygen", false, "systolic", 124,
+				"diastolic", 78, "pulse", 80, "temperature", 36.8, "consciousness", "ALERT", "send", true));
+		obs.put("weightKg", 71.5);
+		obs.put("note", "Ate breakfast");
+		call(post("/api/admissions/" + admissionId + "/obs"), nurseToken, obs, 201);
+		assertThat(nurseCount("/nurse/obs")).isEqualTo(overdue);
+		JsonNode last = call(get("/api/admissions/" + admissionId + "/obs"), nurseToken, null, 200).get(0);
+		assertThat(last.get("weightKg").asDouble()).isEqualTo(71.5);
+		assertThat(last.get("note").asString()).isEqualTo("Ate breakfast");
+
+		call(put(every), doctorToken, java.util.Collections.singletonMap("everyHours", null), 200);
+		assertThat(call(get("/api/wards/" + wardId + "/handover"), nurseToken, null, 200).get(0).get("obsEveryHours").isNull()).isTrue();
+	}
+
+	@Test
 	void handoverNotesAndTasksCarryToTheNextShift() throws Exception {
 		admit();
 		call(put("/api/admissions/" + admissionId + "/handover"), nurseToken, Map.of(), 400);

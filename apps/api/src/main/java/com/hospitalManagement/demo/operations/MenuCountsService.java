@@ -82,6 +82,13 @@ public class MenuCountsService {
 				WHERE a.status = 'ADMITTED' AND o.stopped_at IS NULL AND d.due_at <= ? AND d.due_at >= o.ordered_at
 				    AND NOT EXISTS (SELECT 1 FROM ward_dose w WHERE w.order_id = o.id AND w.due_at = d.due_at)
 				""", today, now()));
+		// Ward patients whose next obs, at the frequency their doctor or nurse chose, are past due.
+		m.put("/nurse/obs", count("""
+				SELECT count(*) FROM admission a
+				WHERE a.status = 'ADMITTED' AND a.obs_every_hours IS NOT NULL
+				    AND coalesce((SELECT max(v.recorded_at) FROM vital_signs v WHERE v.admission_id = a.id), a.admitted_at)
+				        + a.obs_every_hours * interval '1 hour' < ?
+				""", now()));
 		m.put("/nurse/handover", count("""
 				SELECT count(*) FROM admission a
 				WHERE a.status = 'ADMITTED'

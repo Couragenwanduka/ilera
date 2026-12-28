@@ -2,7 +2,7 @@ import { ErrorCard, Loading } from '@ilera/ui'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageHead, Panel, Pill } from '@/components/ui'
-import { minutesSince } from '@/lib/format'
+import { lagosTime, minutesSince } from '@/lib/format'
 import { useHandover, useWard, useWards } from '../../hooks/use-ward'
 import WardSelect from '../ward-select'
 import ObsPanel from './obs-panel'
@@ -11,6 +11,11 @@ const ago = (iso: string) => {
   const m = minutesSince(iso)
   return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`
 }
+
+/** Minutes until a time; negative once it has passed. */
+const minutesUntil = (iso: string) => Math.round((new Date(iso).getTime() - Date.now()) / 60_000)
+
+const late = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`)
 
 // Ward obs: everyone in a bed on the ward, their last score, and a panel to take the next set.
 const ObsLive = () => {
@@ -47,7 +52,12 @@ const ObsLive = () => {
                       <span className="font-semibold">{bed} · {stay.patient.name}</span>
                       <span className="sub text-[13px]">{h?.lastObsAt ? `Last obs ${ago(h.lastObsAt)}` : 'No obs yet'}</span>
                     </span>
-                    {h?.lastNews2 != null && <Pill>NEWS2 {h.lastNews2}</Pill>}
+                    <span className="flex flex-col items-end gap-1">
+                      {h?.lastNews2 != null && <Pill>NEWS2 {h.lastNews2}</Pill>}
+                      {h?.obsDueAt && (minutesUntil(h.obsDueAt) < 0
+                        ? <Pill tone="alarm">! Overdue {late(-minutesUntil(h.obsDueAt))}</Pill>
+                        : <span className="sub text-xs">Due {lagosTime(h.obsDueAt)}</span>)}
+                    </span>
                   </button>
                 </li>
               )
@@ -55,7 +65,7 @@ const ObsLive = () => {
           </ul>
           {chosen && (
             <Panel label={`Obs for ${chosen.stay.patient.name}`} className="self-start">
-              <ObsPanel key={chosen.stay.admissionId} stay={chosen.stay} bed={chosen.bed} />
+              <ObsPanel key={chosen.stay.admissionId} stay={chosen.stay} bed={chosen.bed} plan={last.get(chosen.stay.admissionId)} />
             </Panel>
           )}
         </div>

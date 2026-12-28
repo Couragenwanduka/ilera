@@ -581,9 +581,11 @@ no demo data, so they only work with the API.
   from that screen.
 - The discharge checklist ("medicines, follow-up,
   getting home") is a reminder on screen and is not saved.
-- Ward obs (`/nurse/obs`): the app does not set how often obs are due, so
-  nothing reminds the nurse when a set is overdue; the list only shows how
-  long ago the last one was. Ward obs take no note or weight yet.
+- Ward obs (`/nurse/obs`): the patient's doctor or nurse picks how often obs
+  are due (every 1 to 24 hours, `PUT /api/admissions/{id}/obs-every`); Ìlera
+  never suggests a frequency from the score. A late set shows on the list and
+  as the "Ward obs" menu count, but nothing rings or pages anyone. The list's
+  NEWS2 pill shows only the number, even when readings were missing.
 - Surgery times are offered every day of the week; there are no theatre
   closures or staff rotas yet.
 - Lab bench: the scientist types each value, the range the lab uses and the

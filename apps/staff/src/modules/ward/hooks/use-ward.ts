@@ -49,7 +49,18 @@ export const useRecordObs = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: wardApi.recordObs,
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['obs'] }); void qc.invalidateQueries({ queryKey: ['handover'] }) },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['obs'] }); void qc.invalidateQueries({ queryKey: ['handover'] }); void qc.invalidateQueries({ queryKey: ['menu-counts'] })
+    },
+  })
+}
+
+/** The due time shows on the ward list (from the handover) and in the menu count. */
+export const useSetObsEvery = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: wardApi.setObsEvery,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['handover'] }); void qc.invalidateQueries({ queryKey: ['menu-counts'] }) },
   })
 }
 

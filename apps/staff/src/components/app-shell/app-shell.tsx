@@ -98,7 +98,7 @@ const Shell = () => {
     if (!isLive) return n.badge
     const count = n.icon === 'messages' ? unread : (menu?.counts[n.to] ?? 0)
     if (count <= 0) return undefined
-    return n.to === '/pharmacy/stock' ? `${count} low` : n.to === '/admin/staff' ? `${count} new` : n.to === '/nurse/medicines' ? `${count} due` : String(count)
+    return n.to === '/pharmacy/stock' ? `${count} low` : n.to === '/admin/staff' ? `${count} new` : n.to === '/nurse/medicines' ? `${count} due` : n.to === '/nurse/obs' ? `${count} late` : String(count)
   }
   const look = LOOK[role]
 
