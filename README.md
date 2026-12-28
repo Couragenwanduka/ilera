@@ -540,7 +540,9 @@ no demo data, so they only work with the API.
       with `POST /api/admin/family-links` and a note.
     - Family can book and cancel visits, see the bill and pay it, follow a
       stay (`/api/me/family/{id}/stay`: ward, bed, day and charges by day) and
-      follow an ambulance (`/api/me/family/{id}/ambulance`).
+      follow an ambulance (`/api/me/family/{id}/ambulance`), each only if the
+      link allows it. `PUT /api/me/family/{linkId}/access`
+      `{visits, bill, stay, ambulance}` is for the person acted for only.
     - They can't see results, notes or consents.
   - Consent for a procedure:
     - The surgeon writes what happens, why, the risks and what happens if
@@ -719,8 +721,11 @@ no demo data, so they only work with the API.
     hour. Resetting does not sign out a phone that is already signed in (its
     token runs out within a day). Staff reset through the admin's setup code.
   - Reminders are stored, but no SMS is sent.
-  - Family access is all or nothing (booking, the bill, the stay and the
-    ambulance), with no finer choices yet.
+  - Family access has four switches the person acted for sets on Family:
+    visits, the bill, a hospital stay and the ambulance. All start on. With
+    the bill off, a stay shows no amounts. Results, notes and consents are
+    never shared. Links the desk makes for a child start with all four on,
+    and the app has no way yet for a parent to change a child's switches.
   - The surgeon's answer to a consent question is not built; the patient
     asks the surgeon in person.
   - The consent text is English only. Other languages are read aloud by a

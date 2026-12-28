@@ -104,6 +104,11 @@ public class MeController {
 		return me.answer(patient(), id, false);
 	}
 
+	@org.springframework.web.bind.annotation.PutMapping("/api/me/family/{id}/access")
+	public MeService.Family access(@PathVariable UUID id, @RequestBody MeService.Access in) {
+		return me.setAccess(patient(), id, in);
+	}
+
 	@DeleteMapping("/api/me/family/{id}")
 	public MeService.Family end(@PathVariable UUID id) {
 		return me.end(patient(), id);

@@ -66,7 +66,7 @@ public class FleetController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public FleetService.Trip book(@Valid @RequestBody FleetService.NewTrip in) {
 		SignedInUser me = require(Role.PATIENT, Role.ADMIN, Role.NURSE);
-		currentUser.requireSelfOrFamily(in.patientId());
+		currentUser.requireSelfOrFamily(in.patientId(), com.hospitalManagement.demo.security.FamilyScope.AMBULANCE);
 		AuditFilter.markPatient(in.patientId());
 		return service.book(in, me.getId());
 	}
@@ -80,7 +80,7 @@ public class FleetController {
 	@GetMapping("/trips/for/{patientId}")
 	public List<FleetService.Trip> forPatient(@PathVariable UUID patientId) {
 		require(Role.PATIENT, Role.ADMIN, Role.NURSE);
-		currentUser.requireSelfOrFamily(patientId);
+		currentUser.requireSelfOrFamily(patientId, com.hospitalManagement.demo.security.FamilyScope.AMBULANCE);
 		AuditFilter.markPatient(patientId);
 		return service.forPatient(patientId);
 	}
@@ -104,7 +104,7 @@ public class FleetController {
 	public FleetService.Trip cancel(@PathVariable UUID id, @Valid @RequestBody(required = false) FleetService.Cancel in) {
 		SignedInUser me = require(Role.PATIENT, Role.ADMIN, Role.NURSE);
 		UUID patient = service.patientOf(id);
-		currentUser.requireSelfOrFamily(patient);
+		currentUser.requireSelfOrFamily(patient, com.hospitalManagement.demo.security.FamilyScope.AMBULANCE);
 		String reason = in == null ? null : in.reason();
 		if (me.getRole() != Role.PATIENT && (reason == null || reason.isBlank())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Say why, so the family can be told.");

@@ -389,6 +389,25 @@ class PatientAppIntegrationTest {
 		assertThat(stay.get("bed").asString()).isEqualTo("Bed 4");
 		assertThat(stay.get("day").asInt()).isEqualTo(1);
 		assertThat(call(get("/api/me/home"), patientToken, null, 200).get("family").get(0).get("kind").asString()).isEqualTo("STAY");
+		assertThat(stay.get("dueKobo").isNull()).isFalse();
+
+		// Bola keeps the stay shared but takes back the bill and visits. Only Bola can change it.
+		Map<String, Object> less = Map.of("visits", false, "bill", false, "stay", true, "ambulance", true);
+		call(put("/api/me/family/" + link + "/access"), patientToken, less, 404);
+		JsonNode changed = call(put("/api/me/family/" + link + "/access"), bolaToken, less, 200);
+		assertThat(changed.get("actForMe").get(0).get("access").get("bill").asBoolean()).isFalse();
+		assertThat(call(get("/api/me/family"), patientToken, null, 200).get("iActFor").get(0).get("access").get("visits").asBoolean())
+			.isFalse();
+		call(get("/api/billing/patients/" + bola.getId()), patientToken, null, 403);
+		call(get("/api/appointments/patient/" + bola.getId()), patientToken, null, 403);
+		JsonNode noMoney = call(get("/api/me/family/" + bola.getId() + "/stay"), patientToken, null, 200);
+		assertThat(noMoney.get("dueKobo").isNull()).isTrue();
+		noMoney.get("days").forEach((d) -> assertThat(d.get("kobo").isNull()).isTrue());
+		// Without the stay, it is not on Ada's home screen either.
+		call(put("/api/me/family/" + link + "/access"), bolaToken, Map.of("visits", false, "bill", false, "stay", false, "ambulance", true), 200);
+		call(get("/api/me/family/" + bola.getId() + "/stay"), patientToken, null, 403);
+		assertThat(call(get("/api/me/home"), patientToken, null, 200).get("family")).isEmpty();
+		assertThat(call(get("/api/me/family"), patientToken, null, 200).get("iActFor").get(0).get("stay").isNull()).isTrue();
 
 		// Bola can end it at any time.
 		call(delete("/api/me/family/" + link), bolaToken, null, 200);

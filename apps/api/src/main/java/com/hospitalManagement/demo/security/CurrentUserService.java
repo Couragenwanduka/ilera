@@ -46,20 +46,21 @@ public class CurrentUserService {
 		}
 	}
 
-	/** True when this patient may act for that one: it is them, or a family link they both agreed to. */
-	public boolean actsFor(UUID me, UUID patientId) {
+	/** True when this patient may do this for that one: it is them, or a family link that allows it. */
+	public boolean actsFor(UUID me, UUID patientId, FamilyScope scope) {
 		return me.equals(patientId) || Boolean.TRUE.equals(jdbc.queryForObject(
-				"SELECT EXISTS (SELECT 1 FROM family_link WHERE holder_id = ? AND member_id = ? AND status = 'ACTIVE')", Boolean.class,
-				me, patientId));
+				"SELECT EXISTS (SELECT 1 FROM family_link WHERE holder_id = ? AND member_id = ? AND status = 'ACTIVE' AND "
+						+ scope.column() + ")",
+				Boolean.class, me, patientId));
 	}
 
 	/**
-	 * For booking, the bill and following a stay: a patient may act for family who agreed to it.
+	 * For visits, the bill, a stay or an ambulance: a patient may act for family who allowed it.
 	 * Results, notes and consents use requireAccessToPatient, which stays with the patient alone.
 	 */
-	public void requireSelfOrFamily(UUID patientId) {
+	public void requireSelfOrFamily(UUID patientId, FamilyScope scope) {
 		SignedInUser me = signedIn();
-		if (me.getRole() == Role.PATIENT && !actsFor(me.getId(), patientId)) {
+		if (me.getRole() == Role.PATIENT && !actsFor(me.getId(), patientId, scope)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 	}

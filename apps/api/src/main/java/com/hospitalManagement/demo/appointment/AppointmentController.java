@@ -91,7 +91,7 @@ public class AppointmentController {
 	}
 
 	private void requireSelfIfPatient(UUID patientId) {
-		currentUserService.requireSelfOrFamily(patientId);
+		currentUserService.requireSelfOrFamily(patientId, com.hospitalManagement.demo.security.FamilyScope.VISITS);
 	}
 
 }

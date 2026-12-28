@@ -3,8 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import Screen from '@/components/screen'
 import { Label } from '@/components/section'
-import { useAnswerFamily, useAskFamily, useEndFamily, useFamily } from '../../hooks/use-family'
-import type { Link as FamilyLink } from '../../types'
+import { useAnswerFamily, useAskFamily, useEndFamily, useFamily, useFamilyAccess } from '../../hooks/use-family'
+import type { Access, Link as FamilyLink } from '../../types'
 
 const field = 'h-12 w-full rounded-2xl border-[1.5px] border-line bg-white px-4 text-base outline-none focus:border-indigo'
 const initials = (n: string) => n.split(' ').map((p) => p[0]).join('').slice(0, 2)
@@ -29,6 +29,33 @@ const Ask = ({ onDone }: { onDone: () => void }) => {
       <button type="submit" disabled={ask.isPending} className="h-12 rounded-2xl bg-indigo font-semibold text-white">{ask.isPending ? 'Sending…' : 'Send the request'}</button>
       <button type="button" onClick={onDone} className="h-10 rounded-2xl font-semibold text-muted">Cancel</button>
     </form>
+  )
+}
+
+const ACCESS: { key: keyof Access; label: string; hint: string }[] = [
+  { key: 'visits', label: 'Visits', hint: 'Book, change and cancel' },
+  { key: 'bill', label: 'Bill', hint: 'See it and pay' },
+  { key: 'stay', label: 'Hospital stay', hint: 'Ward, bed and day' },
+  { key: 'ambulance', label: 'Ambulance', hint: 'Call one, book a trip, follow it' },
+]
+
+const shared = (a: Access) => ACCESS.filter((x) => a[x.key]).map((x) => x.label.toLowerCase())
+
+/** The person acted for chooses what is shared. Results, notes and consents never are. */
+const AccessSwitches = ({ l }: { l: FamilyLink }) => {
+  const set = useFamilyAccess()
+  return (
+    <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+      <legend className="mb-1 p-0 text-[13px] text-muted">What {l.name.split(' ')[0]} can do for you. Never your results, notes or consents.</legend>
+      {ACCESS.map((x) => (
+        <label key={x.key} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2">
+          <span className="flex flex-col"><span className="text-sm font-semibold">{x.label}</span><span className="text-xs text-muted">{x.hint}</span></span>
+          <input type="checkbox" role="switch" className="h-5 w-5 accent-indigo" checked={l.access[x.key]} disabled={set.isPending}
+            onChange={() => set.mutate({ id: l.id, access: { ...l.access, [x.key]: !l.access[x.key] } })} />
+        </label>
+      ))}
+      {set.isError && <p role="alert" className="m-0 text-sm text-alarm">! {set.error.message} Nothing changed.</p>}
+    </fieldset>
   )
 }
 
@@ -70,7 +97,7 @@ const FamilyLive = () => {
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {f.waitingForMe.map((l) => (
               <Person key={l.id} l={l}>
-                <span className="text-[13px] text-muted">They could book and cancel your visits, see and pay your bill, and follow a stay or an ambulance. Not your results, notes or consents.</span>
+                <span className="text-[13px] text-muted">They could book and cancel your visits, see and pay your bill, and follow a stay or an ambulance. After you say yes, you can turn any of these off. Never your results, notes or consents.</span>
                 <span className="flex gap-2">
                   <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: l.id, yes: true })} className={`${small} bg-indigo text-white`}>Yes</button>
                   <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: l.id, yes: false })} className={`${small} bg-mist text-indigo`}>No</button>
@@ -86,10 +113,11 @@ const FamilyLive = () => {
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {f.iActFor.map((l) => (
           <Person key={l.id} l={l}>
+            <span className="text-[13px] text-muted">{shared(l.access).length ? `Shared with you: ${shared(l.access).join(', ')}.` : 'They have not shared anything with you right now.'}</span>
             <span className="flex flex-wrap gap-2">
               {l.stay && <Link to={`/family/${l.personId}/stay`} className={`${small} flex items-center justify-center bg-mist text-indigo no-underline`}>Their stay</Link>}
               {l.ambulanceOnTheWay && <Link to={`/family/${l.personId}/ambulance`} className={`${small} flex items-center justify-center bg-alarm text-white no-underline`}>Follow the ambulance</Link>}
-              <Link to={`/family/${l.personId}/bill`} className={`${small} flex items-center justify-center bg-mist text-indigo no-underline`}>Their bill</Link>
+              {l.access.bill && <Link to={`/family/${l.personId}/bill`} className={`${small} flex items-center justify-center bg-mist text-indigo no-underline`}>Their bill</Link>}
               <button type="button" onClick={() => void stop(l, true)} className={`${small} bg-white text-muted`}>Stop</button>
             </span>
           </Person>
@@ -105,6 +133,7 @@ const FamilyLive = () => {
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {f.actForMe.map((l) => (
               <Person key={l.id} l={l}>
+                <AccessSwitches l={l} />
                 <button type="button" onClick={() => void stop(l, false)} className={`${small} bg-mist text-indigo`}>Stop them acting for me</button>
               </Person>
             ))}

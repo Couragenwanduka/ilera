@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { familyApi } from '../api'
-import type { Family } from '../types'
+import type { Access, Family } from '../types'
 
 export const useFamily = () => useQuery({ queryKey: ['me', 'family'], queryFn: familyApi.family })
 
@@ -18,6 +18,9 @@ export const useAnswerFamily = () =>
   useMutation({ mutationFn: ({ id, yes }: { id: string; yes: boolean }) => familyApi.answer(id, yes), onSuccess: useSetFamily() })
 
 export const useEndFamily = () => useMutation({ mutationFn: familyApi.end, onSuccess: useSetFamily() })
+
+export const useFamilyAccess = () =>
+  useMutation({ mutationFn: ({ id, access }: { id: string; access: Access }) => familyApi.setAccess(id, access), onSuccess: useSetFamily() })
 
 export const useStay = (memberId: string | undefined) =>
   useQuery({ queryKey: ['me', 'stay', memberId], queryFn: () => familyApi.stay(memberId!), enabled: !!memberId })

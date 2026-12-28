@@ -35,8 +35,9 @@ import jakarta.validation.constraints.Size;
 
 /**
  * The patient's own app: signing up, the home screen, their profile, their medicines, family
- * they act for, and consent for a procedure. Family access covers booking, the bill and
- * following a stay or an ambulance; results, notes and consents stay with the patient.
+ * they act for, and consent for a procedure. Family access covers visits, the bill, a stay
+ * and an ambulance, each switched on or off by the person acted for; results, notes and
+ * consents stay with the patient.
  */
 @Service
 public class MeService {
@@ -102,16 +103,21 @@ public class MeService {
 	}
 
 	public record Link(UUID id, UUID personId, String name, String hospitalNumber, String relation, String status,
-			OffsetDateTime askedAt, OffsetDateTime answeredAt, String stay, boolean ambulanceOnTheWay) {
+			OffsetDateTime askedAt, OffsetDateTime answeredAt, String stay, boolean ambulanceOnTheWay, Access access) {
+	}
+
+	/** What the link allows. The person acted for sets it. */
+	public record Access(boolean visits, boolean bill, boolean stay, boolean ambulance) {
 	}
 
 	public record Family(List<Link> iActFor, List<Link> actForMe, List<Link> waitingForMe) {
 	}
 
-	public record StayDay(LocalDate day, long kobo, List<String> lines) {
+	/** Amounts are null when the link does not share the bill. */
+	public record StayDay(LocalDate day, Long kobo, List<String> lines) {
 	}
 
-	public record Stay(UUID memberId, String name, String ward, String bed, OffsetDateTime admittedAt, int day, long dueKobo,
+	public record Stay(UUID memberId, String name, String ward, String bed, OffsetDateTime admittedAt, int day, Long dueKobo,
 			List<StayDay> days, List<UUID> consentsToSign) {
 	}
 
@@ -220,7 +226,7 @@ public class MeService {
 		Patient p = patients.findById(me).orElseThrow();
 		LocalDate today = today();
 		List<UUID> people = new ArrayList<>(List.of(me));
-		people.addAll(activeMembers(me));
+		people.addAll(activeMembers(me, com.hospitalManagement.demo.security.FamilyScope.VISITS));
 		NextVisit next = jdbc.query("""
 				SELECT a.id, a.patient_id, p.first_name, a.appointment_date, a.appointment_time, d.first_name || ' ' || d.last_name,
 				    d.department, a.status
@@ -372,6 +378,18 @@ public class MeService {
 		return family(me);
 	}
 
+	/** The person acted for chooses what the link allows. */
+	@Transactional
+	public Family setAccess(UUID me, UUID linkId, Access a) {
+		if (jdbc.update("""
+				UPDATE family_link SET can_visits = ?, can_bill = ?, can_stay = ?, can_ambulance = ?, access_changed_at = ?
+				WHERE id = ? AND member_id = ? AND status IN ('ASKED', 'ACTIVE')
+				""", a.visits(), a.bill(), a.stay(), a.ambulance(), OffsetDateTime.now(clock), linkId, me) == 0) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that family link.");
+		}
+		return family(me);
+	}
+
 	/** Either person can end it at any time. */
 	@Transactional
 	public Family end(UUID me, UUID linkId) {
@@ -399,7 +417,8 @@ public class MeService {
 	}
 
 	public Stay stay(UUID me, UUID memberId) {
-		requireActsFor(me, memberId);
+		requireActsFor(me, memberId, com.hospitalManagement.demo.security.FamilyScope.STAY);
+		boolean money = activeMembers(me, com.hospitalManagement.demo.security.FamilyScope.BILL).contains(memberId);
 		Patient p = patients.findById(memberId).orElseThrow();
 		List<Object[]> s = jdbc.query("""
 				SELECT a.id, w.name, b.label, a.admitted_at FROM admission a JOIN ward w ON w.id = a.ward_id
@@ -416,18 +435,19 @@ public class MeService {
 				SELECT (created_at AT TIME ZONE 'Africa/Lagos')::date, sum(amount_kobo), array_agg(description ORDER BY created_at)
 				FROM charge WHERE patient_id = ? AND status <> 'VOID' AND created_at >= ? GROUP BY 1 ORDER BY 1
 				""", rs -> {
-			days.add(new StayDay(rs.getObject(1, LocalDate.class), rs.getLong(2), List.of((String[]) rs.getArray(3).getArray())));
+			days.add(new StayDay(rs.getObject(1, LocalDate.class), money ? rs.getLong(2) : null,
+					List.of((String[]) rs.getArray(3).getArray())));
 		}, memberId, admitted);
 		List<UUID> toSign = jdbc.queryForList("""
 				SELECT c.surgery_id FROM procedure_consent c JOIN surgery s ON s.id = c.surgery_id
 				WHERE s.patient_id = ? AND s.status = 'BOOKED' AND c.signed_at IS NULL
 				""", UUID.class, memberId);
 		return new Stay(memberId, p.getFirstName() + " " + p.getLastName(), (String) s.get(0)[1], (String) s.get(0)[2], admitted,
-				(int) java.time.temporal.ChronoUnit.DAYS.between(from, today()) + 1, billing.bill(memberId).dueKobo(), days, toSign);
+				(int) java.time.temporal.ChronoUnit.DAYS.between(from, today()) + 1, money ? billing.bill(memberId).dueKobo() : null, days, toSign);
 	}
 
 	public AmbulanceViews.PatientTrip ambulanceFor(UUID me, UUID memberId) {
-		requireActsFor(me, memberId);
+		requireActsFor(me, memberId, com.hospitalManagement.demo.security.FamilyScope.AMBULANCE);
 		return ambulance.mine(memberId);
 	}
 
@@ -557,14 +577,15 @@ public class MeService {
 		}
 	}
 
-	private void requireActsFor(UUID me, UUID memberId) {
-		if (!activeMembers(me).contains(memberId)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only follow family who said yes.");
+	private void requireActsFor(UUID me, UUID memberId, com.hospitalManagement.demo.security.FamilyScope scope) {
+		if (!activeMembers(me, scope).contains(memberId)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "They have not shared this with you.");
 		}
 	}
 
-	private List<UUID> activeMembers(UUID me) {
-		return jdbc.queryForList("SELECT member_id FROM family_link WHERE holder_id = ? AND status = 'ACTIVE'", UUID.class, me);
+	private List<UUID> activeMembers(UUID me, com.hospitalManagement.demo.security.FamilyScope scope) {
+		return jdbc.queryForList("SELECT member_id FROM family_link WHERE holder_id = ? AND status = 'ACTIVE' AND " + scope.column(),
+				UUID.class, me);
 	}
 
 	private UUID insertLink(UUID holder, UUID member, String relation, String status, UUID confirmedBy, String note) {
@@ -591,11 +612,13 @@ public class MeService {
 				SELECT l.id, p.id, p.first_name || ' ' || p.last_name, p.hospital_number, l.relation, l.status, l.asked_at, l.answered_at,
 				    (SELECT w.name || coalesce(', ' || b.label, '') FROM admission a JOIN ward w ON w.id = a.ward_id
 				       LEFT JOIN bed b ON b.id = a.bed_id WHERE a.patient_id = p.id AND a.status = 'ADMITTED'),
-				    EXISTS (SELECT 1 FROM ambulance_job j WHERE j.patient_id = p.id AND j.status IN ('NEW', 'DISPATCHED', 'ON_SCENE', 'TRANSPORTING'))
+				    EXISTS (SELECT 1 FROM ambulance_job j WHERE j.patient_id = p.id AND j.status IN ('NEW', 'DISPATCHED', 'ON_SCENE', 'TRANSPORTING')),
+				    l.can_visits, l.can_bill, l.can_stay, l.can_ambulance
 				FROM family_link l JOIN patients p ON p.id = """ + other + " WHERE " + where + " ORDER BY l.asked_at",
 				(rs, i) -> new Link(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
 						rs.getString(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class), rs.getObject(8, OffsetDateTime.class),
-						showCare ? rs.getString(9) : null, showCare && rs.getBoolean(10)),
+						showCare && rs.getBoolean(13) ? rs.getString(9) : null, showCare && rs.getBoolean(14) && rs.getBoolean(10),
+						new Access(rs.getBoolean(11), rs.getBoolean(12), rs.getBoolean(13), rs.getBoolean(14))),
 				arg);
 	}
 
