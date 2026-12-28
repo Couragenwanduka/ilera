@@ -71,7 +71,10 @@ public class ForecastService {
 
 	private final Clock clock;
 
-	public ForecastService(JdbcTemplate jdbc, Clock clock) {
+	private final com.hospitalManagement.demo.sms.SmsService sms;
+
+	public ForecastService(JdbcTemplate jdbc, Clock clock, com.hospitalManagement.demo.sms.SmsService sms) {
+		this.sms = sms;
 		this.jdbc = jdbc;
 		this.clock = clock;
 	}
@@ -228,6 +231,30 @@ public class ForecastService {
 
 	/** Bookings from tomorrow for a week, most likely to be missed first. */
 	@Transactional(readOnly = true)
+	public ForecastViews.Booking textReminder(UUID appointmentId) {
+		Booking b = missed().bookings()
+			.stream()
+			.filter(x -> x.appointmentId().equals(appointmentId))
+			.findFirst()
+			.orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+					org.springframework.http.HttpStatus.NOT_FOUND, "That visit is not in the coming week."));
+		if (!b.textOk()) {
+			throw new org.springframework.web.server.ResponseStatusException(
+					org.springframework.http.HttpStatus.CONFLICT,
+					"This patient has not said yes to text reminders. Call them instead.");
+		}
+		if (b.text() != null) {
+			throw new org.springframework.web.server.ResponseStatusException(
+					org.springframework.http.HttpStatus.CONFLICT, "A text reminder was already tried for this visit.");
+		}
+		String body = "Ìlera: a reminder of your visit on "
+				+ b.date().format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.UK))
+				+ " at " + b.time() + ". To change it, open the Ìlera app.";
+		sms.send(com.hospitalManagement.demo.sms.SmsService.Kind.VISIT_REMINDER, appointmentId,
+				com.hospitalManagement.demo.sms.SmsService.Who.PATIENT, b.patientId(), body);
+		return missed().bookings().stream().filter(x -> x.appointmentId().equals(appointmentId)).findFirst().orElse(b);
+	}
+
 	public ForecastViews.Missed missed() {
 		LocalDate today = today();
 		int[] history = new int[2];
@@ -241,28 +268,34 @@ public class ForecastService {
 		}, today.minusDays(HISTORY_DAYS), today);
 		Double usual = history[1] >= MIN_BOOKINGS ? (double) history[0] / history[1] : null;
 
-		List<Booking> list = jdbc.query("""
-				SELECT a.id, a.appointment_date, a.appointment_time, p.id AS patient_id,
-				       p.first_name || ' ' || p.last_name AS patient, p.hospital_number, d.last_name AS doctor,
-				       (SELECT count(*) FROM appointment x WHERE x.patient_id = p.id AND x.status = 'MISSED'
-				            AND x.appointment_date <= ?) AS missed_before,
-				       (SELECT count(*) FROM appointment x WHERE x.patient_id = p.id AND x.status = 'COMPLETED'
-				            AND x.appointment_date <= ?) AS kept_before
-				FROM appointment a
-				JOIN patients p ON p.id = a.patient_id
-				JOIN doctor d ON d.id = a.doctors_id
-				WHERE a.status IN ('PENDING', 'CONFIRMED') AND a.appointment_date > ? AND a.appointment_date <= ?
-				ORDER BY a.appointment_date, a.appointment_time
-				""", (rs, i) -> {
-			int missedBefore = rs.getInt("missed_before");
-			int keptBefore = rs.getInt("kept_before");
-			Double chance = chance(missedBefore, keptBefore, usual);
-			return new Booking(UUID.fromString(rs.getString("id")), rs.getObject("appointment_date", LocalDate.class),
-					rs.getObject("appointment_time", LocalTime.class).format(HH_MM),
-					UUID.fromString(rs.getString("patient_id")), rs.getString("patient"),
-					rs.getString("hospital_number"), "Dr " + rs.getString("doctor"), missedBefore, keptBefore, chance,
-					remind(missedBefore, chance));
-		}, today, today, today, today.plusDays(7));
+		List<Booking> list = jdbc.query(
+				"""
+						SELECT a.id, a.appointment_date, a.appointment_time, p.id AS patient_id,
+						       p.first_name || ' ' || p.last_name AS patient, p.hospital_number, d.last_name AS doctor,
+						       (SELECT count(*) FROM appointment x WHERE x.patient_id = p.id AND x.status = 'MISSED'
+						            AND x.appointment_date <= ?) AS missed_before,
+						       (SELECT count(*) FROM appointment x WHERE x.patient_id = p.id AND x.status = 'COMPLETED'
+						            AND x.appointment_date <= ?) AS kept_before,
+						       coalesce((SELECT c.granted FROM patient_consent c WHERE c.patient_id = p.id AND c.kind = 'REMINDERS'
+						            ORDER BY c.recorded_at DESC LIMIT 1), false) AS text_ok,
+						       (SELECT m.status FROM sms_message m WHERE m.kind = 'VISIT_REMINDER' AND m.reference = a.id) AS text
+						FROM appointment a
+						JOIN patients p ON p.id = a.patient_id
+						JOIN doctor d ON d.id = a.doctors_id
+						WHERE a.status IN ('PENDING', 'CONFIRMED') AND a.appointment_date > ? AND a.appointment_date <= ?
+						ORDER BY a.appointment_date, a.appointment_time
+						""",
+				(rs, i) -> {
+					int missedBefore = rs.getInt("missed_before");
+					int keptBefore = rs.getInt("kept_before");
+					Double chance = chance(missedBefore, keptBefore, usual);
+					return new Booking(UUID.fromString(rs.getString("id")),
+							rs.getObject("appointment_date", LocalDate.class),
+							rs.getObject("appointment_time", LocalTime.class).format(HH_MM),
+							UUID.fromString(rs.getString("patient_id")), rs.getString("patient"),
+							rs.getString("hospital_number"), "Dr " + rs.getString("doctor"), missedBefore, keptBefore,
+							chance, remind(missedBefore, chance), rs.getBoolean("text_ok"), rs.getString("text"));
+				}, today, today, today, today.plusDays(7));
 		list = new ArrayList<>(list);
 		list.sort(Comparator.comparing((Booking b) -> !b.remind())
 			.thenComparing(b -> b.chance() == null ? 0 : -b.chance())

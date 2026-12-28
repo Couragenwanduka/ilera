@@ -62,9 +62,13 @@ public final class ForecastViews {
 	 * @param chance the estimated chance of missing, 0 to 1; null when there is too
 	 * little history
 	 * @param remind worth a reminder call
+	 * @param textOk the patient said yes to text reminders
+	 * @param text what happened to this visit's text reminder (SENT, FAILED, OFF,
+	 * NO_NUMBER), or null if none was tried
 	 */
 	public record Booking(UUID appointmentId, LocalDate date, String time, UUID patientId, String patient,
-			String hospitalNumber, String doctor, int missedBefore, int keptBefore, Double chance, boolean remind) {
+			String hospitalNumber, String doctor, int missedBefore, int keptBefore, Double chance, boolean remind,
+			boolean textOk, String text) {
 	}
 
 	/**

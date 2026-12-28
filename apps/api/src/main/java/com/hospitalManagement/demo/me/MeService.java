@@ -178,10 +178,14 @@ public class MeService {
 
 	private final String pharmacyLine;
 
+	private final com.hospitalManagement.demo.sms.SmsService sms;
+
 	public MeService(JdbcTemplate jdbc, PatientRepository patients, PatientService patientService,
 			ConsentService consents, BillingService billing, AmbulanceService ambulance, StaffNames staffNames,
 			Clock clock, @org.springframework.beans.factory.annotation.Value("${pharmacy.line:}") String pharmacyLine,
-			com.hospitalManagement.demo.patients.AppCodeService appCodes) {
+			com.hospitalManagement.demo.patients.AppCodeService appCodes,
+			com.hospitalManagement.demo.sms.SmsService sms) {
+		this.sms = sms;
 		this.appCodes = appCodes;
 		this.jdbc = jdbc;
 		this.patients = patients;
@@ -620,6 +624,14 @@ public class MeService {
 				""", text.trim(), doctor, OffsetDateTime.now(clock), questionId, surgeryId) == 0) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 					"That question is already answered, or it is not on this consent.");
+		}
+		// A plain nudge, only for patients who said yes to texts: nothing about the
+		// operation shows on a locked phone.
+		UUID patient = jdbc.queryForObject("SELECT patient_id FROM surgery WHERE id = ?", UUID.class, surgeryId);
+		if (consents.isGranted(patient, ConsentKind.REMINDERS)) {
+			sms.sendAfterCommit(com.hospitalManagement.demo.sms.SmsService.Kind.CONSENT_ANSWER, questionId,
+					com.hospitalManagement.demo.sms.SmsService.Who.PATIENT, patient,
+					"Ìlera: you have a new answer waiting in the app. Open Ìlera to read it.");
 		}
 		return form(surgeryId);
 	}

@@ -207,6 +207,20 @@ Prediction log and training data (Phase 3, first part):
   matters (Docker uses Postgres 16, where it is already so). In dev, most made-up patients say
   yes and one says no.
 
+Text messages (BulkSMS Nigeria): off unless `SMS_ENABLED=true` and
+`BULKSMSNIGERIA_API_TOKEN` is set. `BULKSMSNIGERIA_SANDBOX` is on by default:
+the sandbox takes messages without delivering them; set it to `false` only
+with a live token and an approved sender ID (`BULKSMSNIGERIA_SENDER_ID`).
+- Three texts: the visit reminder (17:00 the evening before, or from the
+  desk), the emergency page to a doctor, and "a new answer waiting" for a
+  consent question. Texts say as little as possible: no doctor, department,
+  reason or patient name, since anyone can read a locked phone.
+- The number is decrypted from the record only to send. `sms_message` keeps
+  one row per text (kind, visit or page, and what happened), never the
+  number or the words, so nothing is sent twice. Nothing is retried on its
+  own: a provider that did not answer may still have sent it.
+- Delivery reports and the account balance are not read yet.
+
 Model service (Phase 3, `apps/ml`, Python): trains the missed-booking model
 and answers it quietly next to the counting rule.
 - `make ml-train` reads only the `research` schema, trains a logistic
@@ -623,8 +637,8 @@ no demo data, so they only work with the API.
   call notes. Messages can carry one photo (JPEG, PNG, WebP) or PDF up to
   5 MB, checked by its first bytes and kept in the database as sent; there is
   no virus scan, and big files would be better in object storage. There are no
-  push notifications or SMS alerts; the apps check for new messages every few
-  seconds.
+  push notifications, and messages send no text; the apps check for new
+  messages every few seconds.
 - Ambulances: there is no map, travel time or route advice; the location is
   the caller's words and, from the app, an optional phone pin. The edge-case
   pages are still demo screens. There are no ambulance fees, and the call-in
@@ -676,8 +690,9 @@ no demo data, so they only work with the API.
   them. The vitals fields' quick hints ("Normal", "A bit fast") are older,
   looser checks and can disagree with the score (BP 98 shows "Normal" but
   scores 2).
-- Ops forecasts: nobody can send a reminder from the app yet (no SMS), so
-  the desk calls from the record. An online visit's booking is marked done once
+- Ops forecasts: patients who said yes to reminders get one text the evening
+  before a visit, and the desk can send it earlier from the reminder list;
+  everyone else gets a call from the desk, with the number in the record. An online visit's booking is marked done once
   the call was answered and then ended (a dropped call can be picked up
   again the same day). A visit where the doctor never let the patient in
   is not marked, so the desk decides if it was missed. The bed forecast
@@ -702,8 +717,9 @@ no demo data, so they only work with the API.
   count past bookings up to today while training counts those before the
   booking day (close, not identical).
 - Emergencies:
-  - Nothing really rings a phone, sends an SMS or plays the speakers yet.
-    The API only works out which step is due, for the screens to show.
+  - The paged doctor gets a text with the place only (never the summary),
+    when SMS is on. Nothing rings a phone or plays the speakers yet: the API
+    only works out which step is due, for the screens to show.
   - Speaker lines are English only. Other languages are stored as a setting
     and are not spoken.
   - The police are not told about a crew's call for help; the control room
@@ -743,16 +759,17 @@ no demo data, so they only work with the API.
     link is emailed, works once for 30 minutes, and at most three are sent an
     hour. Resetting does not sign out a phone that is already signed in (its
     token runs out within a day). Staff reset through the admin's setup code.
-  - Reminders are stored, but no SMS is sent.
+  - Visit reminders go by text (see Text messages). Medicine reminders are
+    stored and shown in the app only; no text is sent for them.
   - Family access has four switches the person acted for sets on Family:
     visits, the bill, a hospital stay and the ambulance. All start on. With
     the bill off, a stay shows no amounts. Results, notes and consents are
     never shared. Links the desk makes for a child start with all four on,
     and the app has no way yet for a parent to change a child's switches.
   - Signing is not blocked while a question is unanswered: the screen says
-    so, and the patient decides. Nobody is told by SMS or push when a
-    question or an answer arrives; it shows the next time the screen is
-    opened.
+    so, and the patient decides. When the surgeon answers, a patient who
+    said yes to reminders gets a plain text ("a new answer waiting in the
+    app"); the surgeon gets no text when a question is asked.
   - The consent text is English only. Other languages are read aloud by a
     nurse until a checked translation exists.
 - The API's code follows Spring Java Format, and the build and tests check

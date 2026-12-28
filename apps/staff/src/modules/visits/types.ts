@@ -92,6 +92,8 @@ export type WalkIn = { name: string; phone?: string; reason?: string; priority: 
 export type ForecastBooking = {
   appointmentId: string; date: string; time: string; patientId: string; patient: string; hospitalNumber: string
   doctor: string; missedBefore: number; keptBefore: number; chance: number | null; remind: boolean
+  /** Said yes to text reminders, and what happened to this visit's text (null: none tried). */
+  textOk: boolean; text: 'SENT' | 'FAILED' | 'OFF' | 'NO_NUMBER' | null
 }
 
 export type MissedForecast = { bookings: ForecastBooking[]; usualRate: number | null; bookingsInHistory: number; basis: string }

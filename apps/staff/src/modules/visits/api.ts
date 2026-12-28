@@ -1,11 +1,12 @@
 import { post, request } from '@/lib/api'
-import type { DeskRow, DoctorDay, MissedForecast, NewReading, NoteDraft, QueueItem, VisitDetail, VisitNote, WalkIn, Coming } from './types'
+import type { DeskRow, DoctorDay, ForecastBooking, MissedForecast, NewReading, NoteDraft, QueueItem, VisitDetail, VisitNote, WalkIn, Coming } from './types'
 
 export const visitsApi = {
   frontDesk: () => request<DeskRow[]>('/visits/front-desk'),
   checkIn: (appointmentId: string) => post<DeskRow>('/visits/check-in', { appointmentId }),
   markMissed: (appointmentId: string) => post<DeskRow>(`/visits/appointments/${appointmentId}/missed`),
   missedForecast: () => request<MissedForecast>('/forecasts/missed'),
+  textReminder: (appointmentId: string) => post<ForecastBooking>(`/forecasts/missed/${appointmentId}/text`),
   walkIn: (w: WalkIn) => post<DeskRow>('/visits/walk-in', w),
   queue: () => request<QueueItem[]>('/visits/queue'),
   visit: (id: string) => request<VisitDetail>(`/visits/${id}`),

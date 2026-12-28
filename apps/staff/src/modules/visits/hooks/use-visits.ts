@@ -23,6 +23,8 @@ export const useCheckIn = () => useFloorMutation(visitsApi.checkIn)
 
 export const useMarkMissed = () => useFloorMutation(visitsApi.markMissed)
 
+export const useTextReminder = () => useFloorMutation(visitsApi.textReminder)
+
 export const useMissedForecast = () => useQuery({ queryKey: [...FLOOR, 'forecast', 'missed'], queryFn: visitsApi.missedForecast, refetchInterval: 60_000 })
 
 export const useWalkIn = () => useFloorMutation((w: WalkIn) => visitsApi.walkIn(w))

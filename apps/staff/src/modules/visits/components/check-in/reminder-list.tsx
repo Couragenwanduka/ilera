@@ -1,7 +1,26 @@
 import { ErrorCard, Loading } from '@ilera/ui'
-import { Panel, Pill, Title } from '@/components/ui'
-import { useMissedForecast } from '../../hooks/use-visits'
+import { Note, Panel, Pill, Title } from '@/components/ui'
+import { btn } from '@/components/styles'
+import { useMissedForecast, useTextReminder } from '../../hooks/use-visits'
+import type { ForecastBooking } from '../../types'
 import { shortDate } from '@/lib/format'
+
+const TEXT: Record<NonNullable<ForecastBooking['text']>, string> = {
+  SENT: 'Text sent', FAILED: 'Text failed: call them', OFF: 'Texts are off: call them', NO_NUMBER: 'No phone number on file',
+}
+
+// One text per visit, only for patients who said yes to text reminders. The rest get a call.
+const TextButton = ({ b }: { b: ForecastBooking }) => {
+  const send = useTextReminder()
+  if (b.text) return <Pill tone={b.text === 'SENT' ? 'safe' : 'alarm'}>{TEXT[b.text]}</Pill>
+  if (!b.textOk) return <span className="sub text-xs">No texts: call</span>
+  return (
+    <span className="flex flex-col items-end gap-1">
+      <button type="button" className={btn.small} disabled={send.isPending} onClick={() => send.mutate(b.appointmentId)}>Send a text</button>
+      {send.isError && <Note tone="alarm">{send.error.message}</Note>}
+    </span>
+  )
+}
 
 // Next week's bookings, those worth a reminder call first. A guess from past bookings, for
 // planning calls only: never a reason to treat anyone differently.
@@ -22,13 +41,14 @@ const ReminderList = () => {
                 <span className="w-32 font-mono text-sm">{shortDate(b.date)} {b.time}</span>
                 <span className="flex flex-1 flex-col"><span className="font-semibold">{b.patient}</span><span className="sub text-xs"><span className="font-mono">{b.hospitalNumber}</span> · {b.doctor}</span></span>
                 <Pill tone="kola">Missed {b.missedBefore} of {b.missedBefore + b.keptBefore}{b.chance != null ? ` · about ${Math.round(b.chance * 100)}%` : ''}</Pill>
+                <TextButton b={b} />
               </li>
             ))}
           </ul>
         )}
       <p className="sub text-xs">
         {f.data.usualRate != null ? `Usually ${Math.round(f.data.usualRate * 100)}% of bookings are missed. ` : 'Too few past bookings for a usual rate yet. '}
-        A guess from past bookings to plan reminder calls, never a reason to treat anyone differently. The phone number is in the patient's record.
+        A guess from past bookings to plan reminder calls, never a reason to treat anyone differently. The phone number is in the patient's record. Everyone who said yes to reminders also gets a text at 17:00 the evening before.
       </p>
     </Panel>
   )

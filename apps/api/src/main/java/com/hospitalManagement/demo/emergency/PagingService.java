@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.hospitalManagement.demo.config.ClockConfig;
+import com.hospitalManagement.demo.sms.SmsService;
 import com.hospitalManagement.demo.staff.StaffNames;
 
 import jakarta.validation.constraints.Max;
@@ -86,8 +87,11 @@ public class PagingService {
 
 	private final boolean scheduled;
 
+	private final SmsService sms;
+
 	public PagingService(JdbcTemplate jdbc, StaffNames staffNames, Clock clock,
-			@Value("${paging.scheduled:true}") boolean scheduled) {
+			@Value("${paging.scheduled:true}") boolean scheduled, SmsService sms) {
+		this.sms = sms;
 		this.jdbc = jdbc;
 		this.staffNames = staffNames;
 		this.clock = clock;
@@ -401,6 +405,9 @@ public class PagingService {
 						INSERT INTO emergency_page (id, case_id, doctor_id, place, summary, paged_by, paged_at) VALUES (?, ?, ?, ?, ?, ?, ?)
 						""",
 				id, caseId, doctorId, place, summary, by, OffsetDateTime.now(clock));
+		// The phone alert. The place only: never the summary, which can name the patient.
+		sms.sendAfterCommit(SmsService.Kind.EMERGENCY_PAGE, id, SmsService.Who.DOCTOR, doctorId,
+				"Ìlera emergency: you are paged to " + place + ". Open the staff app to answer.");
 		return id;
 	}
 
