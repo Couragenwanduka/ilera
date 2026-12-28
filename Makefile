@@ -7,7 +7,7 @@ SITE  := http://localhost:5170
 OPEN  := $(shell command -v open || command -v xdg-open)
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev open web staff site api ml ml-train ml-worse ml-synthea ml-test check up down logs docker-ml-train docker-ml-synthea
+.PHONY: help install dev open web staff site api ml ml-train ml-worse ml-synthea ml-test check up down logs docker-ml-train docker-ml-synthea research-login research-login-local
 
 help: ## Show these commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
@@ -76,3 +76,10 @@ docker-ml-train: ## In Docker: train both models on the de-identified copy, then
 docker-ml-synthea: ## In Docker: train the deterioration model on Synthea's CSVs (apps/ml/.synthea/out/csv), then restart
 	docker compose run --rm -v "$(CURDIR)/apps/ml/.synthea/out/csv:/synthea:ro" ml python -m ilera_ml.deterioration --source synthea --dir /synthea
 	docker compose restart ml
+
+research-login: ## In Docker: make the training login that reads only the de-identified copy (RESEARCH_DB_PASSWORD in .env)
+	docker compose exec -T db sh -c 'test -n "$$RESEARCH_DB_PASSWORD" || { echo "Set RESEARCH_DB_PASSWORD in .env, then docker compose up -d db"; exit 1; }; psql -U "$$POSTGRES_USER" -d hospital -v pw="$$RESEARCH_DB_PASSWORD"' < docker/research-login.sql
+
+research-login-local: ## Local Postgres: the same login (RESEARCH_DB_PASSWORD in the shell)
+	@test -n "$$RESEARCH_DB_PASSWORD" || { echo "Set RESEARCH_DB_PASSWORD first"; exit 1; }
+	psql -h localhost -d hospital -v pw="$$RESEARCH_DB_PASSWORD" -f docker/research-login.sql

@@ -9,6 +9,8 @@ services:
       POSTGRES_DB: hospital
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      # Only read by `make research-login`, which makes the training login.
+      RESEARCH_DB_PASSWORD: ${RESEARCH_DB_PASSWORD:-}
     volumes: [db-data:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d hospital"]
@@ -53,8 +55,9 @@ services:
     depends_on: { db: { condition: service_healthy } }
     environment:
       ML_SECRET: ${ML_SECRET:-}
-      # Training reads only the research schema. Swap in a login limited to it once one exists.
-      ML_DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD}@db:5432/hospital
+      # Training reads only the research schema, through a login that can read nothing else.
+      # Make it once with `make research-login`. The service itself never reads the database.
+      ML_DATABASE_URL: postgresql://ilera_research:${RESEARCH_DB_PASSWORD:-}@db:5432/hospital
     volumes: [ml-data:/data]
 
   # Voice and video calls (mediasoup). Browsers send media straight to it over UDP 40000-40100,

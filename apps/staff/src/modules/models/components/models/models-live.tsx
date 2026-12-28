@@ -76,18 +76,20 @@ const ModelsLive = () => {
           </Title>
           <p className="text-sm">
             Only patients who said yes to model training. No names, phone numbers, addresses, hospital numbers or notes.
-            Ages in 5-year bands, and every date of a patient moved by the same few weeks. Rebuilt in full each time, so anyone who
-            says no is gone after the next rebuild.
+            Ages in 5-year bands, and every date of a patient moved by the same few weeks. If too few patients share an age band and
+            gender, theirs are made coarser, and anyone still too rare is left out. Rebuilt in full every night at 02:30, so anyone
+            who says no is gone by the next morning.
           </p>
           {b ? (
             <p className="mt-3 text-sm">
               Last built {shortDate(b.builtAt.slice(0, 10))} at {lagosTime(b.builtAt)}: <span className="font-mono">{b.patients}</span> patients
               (<span className="font-mono">{b.leftOut}</span> left out, no yes), <span className="font-mono">{b.appointments}</span> bookings,{' '}
               <span className="font-mono">{b.readings}</span> vitals readings, <span className="font-mono">{b.stays}</span> ward stays.
+              {b.minGroup != null && <> Groups of at least <span className="font-mono">{b.minGroup}</span>: <span className="font-mono">{b.widened}</span> made coarser, <span className="font-mono">{b.tooRare}</span> left out as too rare.</>}
             </p>
           ) : <p className="sub mt-3 text-sm">Not built yet.</p>}
           {rebuild.isError && <Note tone="alarm">{rebuild.error.message}</Note>}
-          <p className="sub mt-3 text-xs">Not done yet: a check for rare details that could still point to one person, and a separate database login for training.</p>
+          <p className="sub mt-3 text-xs">The small-group check covers age and gender only. A rare ward or specialty can still narrow someone down.</p>
         </Panel>
       </div>
     </>

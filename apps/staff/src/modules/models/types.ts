@@ -8,7 +8,12 @@ export type ModelLine = { label: string; value: string }
 
 export type ModelReport = { card: ModelCard; logged: number; measured: number; lines: ModelLine[] }
 
-export type ResearchBuild = { builtAt: string; patients: number; leftOut: number; appointments: number; readings: number; stays: number }
+export type ResearchBuild = {
+  builtAt: string; patients: number; leftOut: number
+  /** Age or gender made coarser, and left out because their group stayed too small. */
+  widened: number; tooRare: number; minGroup: number | null
+  appointments: number; readings: number; stays: number
+}
 
 export type MlModel = { version: string; data: string; metrics: { brier?: number; ruleBrier?: number; auc?: number; news2Auc?: number; testAdmitted?: number } }
 

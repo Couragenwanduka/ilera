@@ -189,10 +189,22 @@ Prediction log and training data (Phase 3, first part):
   model training reads. It holds only patients whose latest answer to model
   training is yes, under a keyed code instead of their id, with no names,
   contacts, addresses, hospital numbers or notes, ages in 5-year bands, and
-  every date of a patient moved by the same 1 to 26 weeks. It is rebuilt in
-  full from the Models page, so a patient who says no is gone after the next
-  rebuild. It needs `RESEARCH_SECRET` (see `apps/api/.env.example`); keep that
-  key out of the copy and never change it. In dev, most made-up patients say
+  every date of a patient moved by the same 1 to 26 weeks. Small groups: if
+  fewer than 5 patients (`RESEARCH_MIN_GROUP`) share an age band and gender,
+  their age becomes a 20-year band, then unknown, then their gender unknown;
+  anyone still in a smaller group is left out, and the Models page says how
+  many. It is rebuilt in full every night at 02:30 Lagos time
+  (`RESEARCH_REBUILD_SCHEDULED=false` stops that) and from the Models page,
+  one rebuild at a time, so a patient who says no is gone by the next
+  morning. It needs `RESEARCH_SECRET` (see `apps/api/.env.example`); keep that
+  key out of the copy and never change it.
+- Training reads the copy through its own login, `ilera_research`, which can
+  read the four research tables and nothing else. Make it once, after the API
+  has started, with `make research-login` (Docker, `RESEARCH_DB_PASSWORD` in
+  `.env`) or `make research-login-local`. On Postgres 14 or older, every role
+  can still create tables in `public`; run
+  `REVOKE CREATE ON SCHEMA public FROM PUBLIC` once as the owner if that
+  matters (Docker uses Postgres 16, where it is already so). In dev, most made-up patients say
   yes and one says no.
 
 Model service (Phase 3, `apps/ml`, Python): trains the missed-booking model
@@ -676,9 +688,9 @@ no demo data, so they only work with the API.
 - Prediction log: bed nights are only measured if the log runs that
   evening; a night it misses stays unmeasured. NEWS2 readings saved before
   the log existed are not in it.
-- De-identified copy: no check yet for rare details that could still point to
-  one person (small groups), no separate database login for training, and no
-  automatic rebuild; an admin rebuilds it from the Models page.
+- De-identified copy: the small-group check covers age and gender only. A
+  rare ward, specialty or run of dates can still narrow someone down, and
+  nobody has reviewed the copy for that yet.
 - Model service: two models, missed bookings and deterioration. Neither is
   trained on real patients yet (the local copy is far too small). Synthea is
   used only for the deterioration model; it has no missed bookings. Synthea
@@ -743,5 +755,6 @@ no demo data, so they only work with the API.
     opened.
   - The consent text is English only. Other languages are read aloud by a
     nurse until a checked translation exists.
-- The API's Spring Java Format check fails on some files, so the API scripts
-  skip it for now. Run `./mvnw spring-javaformat:apply` in `apps/api` to fix.
+- The API's code follows Spring Java Format, and the build and tests check
+  it. `npm run dev` in `apps/api` skips the check so a half-done edit still
+  runs. Run `./mvnw spring-javaformat:apply` in `apps/api` before committing.
