@@ -71,7 +71,29 @@ public class RecordService {
 						phoneEnd(open.getEmergencyContactPhone()));
 		return new RecordViews.Record(summary, open.getDateOfBirth(), open.getCreatedAt(), allergies(patientId),
 				readings(patientId, summary.age()), visits(patientId), medicines(patientId), results(patientId),
-				stays(patientId), kin);
+				stays(patientId), kin, callNotes(patientId));
+	}
+
+	/** Notes from calls, newest first, with the other people who were in the call. */
+	private List<RecordViews.CallNote> callNotes(UUID patientId) {
+		return jdbc.query("""
+				SELECT n.written_at, n.written_by, n.body, c.conversation_id, a.doctors_id, a.patient_id
+				FROM call_note n JOIN call c ON c.id = n.call_id LEFT JOIN appointment a ON a.id = c.appointment_id
+				WHERE n.patient_id = ? AND n.to_record ORDER BY n.written_at DESC LIMIT 50
+				""", (rs, i) -> {
+			UUID by = rs.getObject(2, UUID.class);
+			java.util.List<UUID> others = new java.util.ArrayList<>();
+			UUID conversation = rs.getObject(4, UUID.class);
+			if (conversation != null) {
+				others.addAll(jdbc.queryForList("SELECT user_id FROM conversation_member WHERE conversation_id = ?", UUID.class, conversation));
+			}
+			else {
+				others.add(rs.getObject(5, UUID.class));
+			}
+			String with = others.stream().filter(u -> u != null && !u.equals(by)).map(staffNames::of).filter(java.util.Objects::nonNull)
+				.reduce((a, b) -> a + ", " + b).orElse(rs.getObject(4) == null ? "the patient" : null);
+			return new RecordViews.CallNote(rs.getObject(1, java.time.OffsetDateTime.class), staffNames.of(by), with, rs.getString(3));
+		}, patientId);
 	}
 
 	public RecordViews.Allergy addAllergy(UUID patientId, RecordViews.NewAllergy in, UUID by) {

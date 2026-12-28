@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
@@ -305,6 +306,49 @@ class MessagesCallsIntegrationTest {
 		a.setPassword(PASSWORD);
 		adminService.createAdmin(a);
 		return "Bearer " + jwt.generateToken(a.getEmail(), Role.ADMIN.authority());
+	}
+
+	@Test
+	void aStaffCallIsAboutAPatientItsNoteGoesToTheRecordAndAPartIsShared() throws Exception {
+		String convo = call(post("/api/messages/with/" + doctorId), nurseToken, null, 200).get("id").asString();
+		String callId = call(post("/api/calls"), nurseToken, Map.of("conversationId", convo, "video", false), 201).get("id").asString();
+		call(post("/api/calls/" + callId + "/answer"), doctorToken, null, 200);
+		String base = "/api/calls/" + callId;
+
+		// Nothing goes to a record, or is shared, until someone says who the call is about.
+		call(post(base + "/notes"), nurseToken, Map.of("body", "Checked the drip", "toRecord", true), 400);
+		call(post(base + "/share"), doctorToken, Map.of("part", "ALLERGIES"), 400);
+		call(put(base + "/about"), pharmacistToken, Map.of("patientId", ada.getId()), 404);
+		JsonNode about = call(put(base + "/about"), nurseToken, Map.of("patientId", ada.getId()), 200).get("about");
+		assertThat(about.get("name").asString()).isEqualTo("Ada Msg" + run);
+		assertThat(about.get("setBy").asString()).isNotBlank();
+
+		call(post(base + "/notes"), nurseToken, Map.of("body", "Only for us", "toRecord", false), 200);
+		JsonNode notes = call(post(base + "/notes"), doctorToken, Map.of("body", "Agreed: obs every 2 hours tonight.", "toRecord", true), 200);
+		assertThat(notes).hasSize(2);
+		call(get(base + "/notes"), patientToken, null, 403);
+		call(get(base + "/notes"), pharmacistToken, null, 404);
+
+		JsonNode record = call(get("/api/records/" + ada.getId()), doctorToken, null, 200).get("callNotes");
+		assertThat(record).hasSize(1);
+		assertThat(record.get(0).get("body").asString()).isEqualTo("Agreed: obs every 2 hours tonight.");
+		assertThat(record.get(0).get("with").asString()).isNotBlank();
+
+		// Showing part of the record: doctors and nurses only; the other side sees it while the call is open.
+		call(post("/api/records/" + ada.getId() + "/allergies"), nurseToken, Map.of("substance", "Penicillin", "reaction", "Rash"), 201);
+		call(post(base + "/share"), doctorToken, Map.of("part", "ALLERGIES"), 200);
+		JsonNode seen = call(get(base + "/shared"), nurseToken, null, 200);
+		assertThat(seen.get("lines").get(0).asString()).isEqualTo("Penicillin · Rash");
+		assertThat(seen.get("mine").asBoolean()).isFalse();
+		// Reading the record inside the share never writes plain contact details back.
+		assertThat(jdbc.queryForObject("SELECT emergency_contact_name FROM patients WHERE id = ?", String.class, ada.getId()))
+			.isNotEqualTo("Kin");
+		call(post(base + "/share/stop"), doctorToken, null, 200);
+		assertThat(call(get(base + "/shared"), nurseToken, null, 200)).isNull();
+		call(post(base + "/share"), doctorToken, Map.of("part", "VITALS"), 200);
+		call(post(base + "/end"), nurseToken, null, 200);
+		assertThat(call(get(base + "/shared"), nurseToken, null, 200)).isNull();
+		call(post(base + "/share"), doctorToken, Map.of("part", "VITALS"), 409);
 	}
 
 }

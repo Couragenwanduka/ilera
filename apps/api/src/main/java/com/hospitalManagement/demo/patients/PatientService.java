@@ -154,10 +154,24 @@ public class PatientService {
     }
 
     /** Read a patient with their contact details decrypted. */
+    /**
+     * The patient with contact details readable. The entity is first taken out of the
+     * persistence context (after saving any pending change), so the plain text can never be
+     * written back to the database when a transaction commits.
+     */
     public Patient decrypted(Patient patient) {
+        if (entityManager != null && entityManager.contains(patient)) {
+            if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+                entityManager.flush();
+            }
+            entityManager.detach(patient);
+        }
         decryptSensitiveFields(patient);
         return patient;
     }
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     /**
      * A walk-in seen before they have an account: a name and, if they have one, a phone number.

@@ -137,6 +137,16 @@ const RecordLive = () => {
             </Panel>
             {medicines}
             {results}
+            {r.callNotes.length > 0 && (
+              <Panel label="Call notes"><Title>Call notes</Title>
+                <ul className="flex flex-col divide-y divide-rule">{r.callNotes.map((n, i) => (
+                  <li key={i} className="flex flex-col gap-0.5 py-2 text-sm">
+                    <p className="whitespace-pre-line">{n.body}</p>
+                    <p className="sub text-xs">{lagosDay(n.at)} · {n.by}{n.with ? ` with ${n.with}` : ''}</p>
+                  </li>
+                ))}</ul>
+              </Panel>
+            )}
             <Panel label="Next of kin"><Title>Next of kin</Title>
               {r.nextOfKin ? (
                 <>

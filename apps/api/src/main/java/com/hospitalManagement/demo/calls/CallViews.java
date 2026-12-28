@@ -2,6 +2,7 @@ package com.hospitalManagement.demo.calls;
 
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import com.hospitalManagement.demo.messages.MessageViews.Contact;
@@ -12,7 +13,33 @@ public final class CallViews {
 	}
 
 	public record Call(UUID id, String status, boolean video, boolean startedByMe, Contact with, UUID conversationId,
-			UUID appointmentId, OffsetDateTime createdAt, OffsetDateTime answeredAt, OffsetDateTime endedAt) {
+			UUID appointmentId, OffsetDateTime createdAt, OffsetDateTime answeredAt, OffsetDateTime endedAt,
+			About about) {
+	}
+
+	/** The patient a call is about. */
+	public record About(UUID patientId, String name, String hospitalNumber, String setBy) {
+	}
+
+	public record SetAbout(UUID patientId) {
+	}
+
+	public record NewNote(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2000) String body,
+			boolean toRecord) {
+	}
+
+	public record Note(UUID id, String body, boolean toRecord, String by, boolean mine, OffsetDateTime at) {
+	}
+
+	public enum Part {
+		ALLERGIES, MEDICINES, VITALS, RESULTS, STAYS
+	}
+
+	public record NewShare(@jakarta.validation.constraints.NotNull Part part) {
+	}
+
+	/** What is on show in the call: one part of the patient's record, as plain lines. */
+	public record Shared(UUID patientId, Part part, String title, List<String> lines, String by, boolean mine, OffsetDateTime at) {
 	}
 
 	public record Start(UUID conversationId, boolean video) {

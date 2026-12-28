@@ -579,10 +579,12 @@ no demo data, so they only work with the API.
 - Calls: one-to-one only (no adding a third person yet), and there is no TURN
   server, so a phone behind a strict network may not connect; production needs
   one (for example coturn) and `CALLS_ANNOUNCED_ADDRESS` set to the server's
-  public address. The staff call's "share part of a record" and "add the call
-  note to the record" are still demo screens, and nothing ties a call to a
-  patient. Messages have no attachments, push notifications or SMS alerts; the
-  apps check for new ones every few seconds.
+  public address. A staff call can be about one patient: doctors and nurses
+  show one part of that record (allergies, medicines, readings, tests or
+  stays) as plain lines, and call notes can go on the record, kept as written.
+  Sharing is not a screen share of the record page, and the patient app has no
+  call notes. Messages have no attachments, push notifications or SMS alerts;
+  the apps check for new ones every few seconds.
 - Ambulances: there is no map, travel time or route advice; the location is
   the caller's words and, from the app, an optional phone pin. The edge-case
   pages are still demo screens. There are no ambulance fees, and the call-in

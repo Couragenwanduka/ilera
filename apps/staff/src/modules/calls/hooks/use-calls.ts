@@ -25,3 +25,17 @@ export const useEndCall = () => useCallMutation(callsApi.endCall)
 export const useOnlineToday = () => useQuery({ queryKey: ['online', 'today'], queryFn: callsApi.onlineToday, refetchInterval: 5_000 })
 
 export const useLetIn = () => useCallMutation(({ appointmentId, video }: { appointmentId: string; video: boolean }) => callsApi.letIn(appointmentId, video))
+
+export const useSetAbout = () => useCallMutation(({ id, patientId }: { id: string; patientId: string | null }) => callsApi.setAbout(id, patientId))
+
+export const useCallNotes = (id: string) => useQuery({ queryKey: [...CALLS, id, 'notes'], queryFn: () => callsApi.notes(id), refetchInterval: 5_000 })
+
+export const useAddNote = () => useCallMutation(callsApi.addNote)
+
+/** What is on show in the call. Checked every 3 seconds while the call is open. */
+export const useShared = (id: string, open: boolean) =>
+  useQuery({ queryKey: [...CALLS, id, 'shared'], queryFn: () => callsApi.shared(id), enabled: open, refetchInterval: 3_000 })
+
+export const useShare = () => useCallMutation(({ id, part }: { id: string; part: import('../types').RecordPart }) => callsApi.share(id, part))
+
+export const useStopSharing = () => useCallMutation(callsApi.stopSharing)

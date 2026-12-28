@@ -23,4 +23,5 @@ export type PatientRecord = {
   patient: PatientSummary; dateOfBirth: string | null; patientSince: string | null; allergies: RecordAllergy[]; vitals: RecordVitals[]
   visits: RecordVisit[]; medicines: RecordMedicine[]; results: RecordResult[]; stays: RecordStay[]
   nextOfKin: { name: string; relationship: string | null; phoneEnd: string | null } | null
+  callNotes: Array<{ at: string; by: string | null; with: string | null; body: string }>
 }

@@ -11,6 +11,7 @@ import { useCallInfo, useEndCall } from '../hooks/use-calls'
 import type { CallInfo } from '../types'
 import { initials } from '@/lib/format'
 import { callsApi } from '../api'
+import CallSide from './call-side'
 
 const ADIRE = { Doctor: '#2B3690', Nurse: '#14504A', Pharmacist: '#4E2346', Admin: '#23263E', Lab: '#433D1C', Crew: '#2C3A52' } as const
 const round = (on: boolean) => `flex h-12 w-12 items-center justify-center rounded-full ${on ? 'bg-white text-accent' : 'bg-white/15 text-white'}`
@@ -89,10 +90,16 @@ const CallLive = () => {
   if (call.status === 'RINGING' && !call.startedByMe) {
     return <Panel label="Incoming call"><p className="text-[15px]">{call.with?.name} is calling. Answer from the banner at the top.</p><Link to={back} className={btn.secondary}>Back</Link></Panel>
   }
-  if (open) return <Stage key={call.id} call={call} onHangUp={() => end.mutate(call.id)} />
+  if (open) return (
+    <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+      <Stage key={call.id} call={call} onHangUp={() => end.mutate(call.id)} />
+      {call.status === 'LIVE' && <CallSide call={call} />}
+    </div>
+  )
   const secs = call.answeredAt && call.endedAt ? Math.round((new Date(call.endedAt).getTime() - new Date(call.answeredAt).getTime()) / 1000) : null
   return (
-    <Panel label="Call ended" className="max-w-xl">
+    <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+    <Panel label="Call ended" className="self-start">
       <div className="flex items-center gap-3">
         <Avatar ini={initials(call.with?.name ?? '?')} kind={AVATAR_OF[call.with?.role ?? 'DOCTOR']} size={48} />
         <div>
@@ -100,9 +107,11 @@ const CallLive = () => {
           <p className="sub text-[15px]">{call.with?.name}{secs != null ? ` · ${Math.floor(secs / 60)} min ${secs % 60} s` : ''}</p>
         </div>
       </div>
-      <p className="text-sm">The call was not recorded. Write anything agreed in the patient's record.</p>
+      <p className="text-sm">The call was not recorded. Write anything agreed in the call note.</p>
       <Link to={back} className={btn.primary}>{call.appointmentId ? 'Back to online visits' : 'Back to messages'}</Link>
     </Panel>
+    {call.answeredAt && <CallSide call={call} />}
+    </div>
   )
 }
 
