@@ -252,6 +252,13 @@ class MessagesCallsIntegrationTest {
 		call(post("/api/calls/" + live.get("id").asString() + "/pass"), patientToken, null, 200);
 		call(post("/api/calls/" + live.get("id").asString() + "/pass"), nurseToken, null, 404);
 		call(post("/api/calls/" + live.get("id").asString() + "/end"), patientToken, null, 200);
+		// Answered and hung up: the booking counts as kept.
+		assertThat(jdbc.queryForObject("SELECT status FROM appointment WHERE id = ?::uuid", String.class, visit)).isEqualTo("COMPLETED");
+		// If the call dropped, the patient can wait again and the doctor let them back in.
+		call(post("/api/online-visits/" + visit + "/waiting"), patientToken, null, 200);
+		JsonNode again = call(post("/api/online-visits/" + visit + "/let-in"), doctorToken, Map.of("video", true), 200);
+		assertThat(again.get("id").asString()).isNotEqualTo(live.get("id").asString());
+		call(post("/api/calls/" + again.get("id").asString() + "/end"), doctorToken, null, 200);
 	}
 
 	private String doctor(String tag) {

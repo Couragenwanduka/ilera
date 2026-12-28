@@ -216,6 +216,12 @@ public class CallService {
 			jdbc.update("UPDATE call SET status = ?, ended_at = ?, ended_by = ? WHERE id = ?", to, now(), meId, id);
 			jdbc.update("UPDATE call_guest SET status = CASE WHEN status = 'INVITED' THEN 'MISSED' ELSE 'LEFT' END, left_at = ? "
 					+ "WHERE call_id = ? AND status IN ('INVITED', 'JOINED')", now(), id);
+			// An online visit that was answered and then hung up was kept: its booking is done.
+			// If they call again the same day, the doctor can still let them in.
+			if ("ENDED".equals(to) && r.appointmentId() != null) {
+				jdbc.update("UPDATE appointment SET status = 'COMPLETED' WHERE id = ? AND status IN ('PENDING', 'CONFIRMED')",
+						r.appointmentId());
+			}
 		}
 		return view(load(id), meId);
 	}
@@ -259,7 +265,7 @@ public class CallService {
 		if (!patientId.equals(a.patientId())) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find this visit.");
 		}
-		if (!today().equals(a.date()) || !List.of("PENDING", "CONFIRMED").contains(a.status())) {
+		if (!today().equals(a.date()) || !List.of("PENDING", "CONFIRMED", "COMPLETED").contains(a.status())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "The waiting room opens on the day of the visit.");
 		}
 		jdbc.update("""
@@ -277,7 +283,8 @@ public class CallService {
 		if (!doctorId.equals(a.doctorId())) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is another doctor's visit.");
 		}
-		if (!today().equals(a.date()) || !List.of("PENDING", "CONFIRMED").contains(a.status())) {
+		// COMPLETED today too: a dropped call can be picked up again.
+		if (!today().equals(a.date()) || !List.of("PENDING", "CONFIRMED", "COMPLETED").contains(a.status())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This visit is not today.");
 		}
 		Row open = openFor("appointment_id", appointmentId);
