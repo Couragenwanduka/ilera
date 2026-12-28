@@ -22,6 +22,8 @@ export const wardApi = {
   requestBed: (a: NewAdmission) => post<Admission>('/admissions', a),
   waitingForBeds: () => request<Admission[]>('/admissions/waiting'),
   myAdmissions: () => request<Admission[]>('/admissions/mine'),
+  expectedHome: ({ id, date }: { id: string; date: string | null }) =>
+    request<Admission>(`/admissions/${id}/expected-home`, { method: 'PUT', body: JSON.stringify({ date }) }),
   admission: (id: string) => request<Admission>(`/admissions/${id}`),
   giveBed: (id: string, bedId: string) => post<Admission>(`/admissions/${id}/bed`, { bedId }),
   cancelAdmission: (id: string) => post<Admission>(`/admissions/${id}/cancel`),

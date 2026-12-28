@@ -6,6 +6,7 @@ import { btn, inputCls } from '@/components/styles'
 import { useAdmission, useDischarge, useMyAdmissions } from '../../hooks/use-ward'
 import { lagosDay } from '@/lib/format'
 import type { Checklist } from '../../types'
+import ExpectedHome from './expected-home'
 
 type Answers = { [K in keyof Checklist]: Checklist[K] | '' }
 
@@ -40,7 +41,7 @@ const DischargeLive = () => {
         <ul className="flex flex-col gap-2">
           {onWard.map((a) => (
             <li key={a.id}><button type="button" onClick={() => setParams({ admission: a.id })} className="panel flex w-full items-center gap-3 p-4 text-left">
-              <span className="flex flex-1 flex-col"><span className="font-semibold">{a.patient.name}</span><span className="sub text-[13px]">{a.ward}, {a.bed} · day {a.day}</span></span>
+              <span className="flex flex-1 flex-col"><span className="font-semibold">{a.patient.name}</span><span className="sub text-[13px]">{a.ward}, {a.bed} · day {a.day}{a.expectedDischarge ? ` · expected home ${lagosDay(`${a.expectedDischarge}T12:00:00+01:00`)}` : ''}</span></span>
               <span aria-hidden="true">›</span>
             </button></li>
           ))}
@@ -82,6 +83,7 @@ const DischargeLive = () => {
             <Title>Why they came in</Title>
             <p className="text-[15px]">{a.reason}</p>
           </Panel>
+          {a.status === 'ADMITTED' && <ExpectedHome key={a.expectedDischarge ?? 'none'} a={a} />}
           <Panel label="Going-home summary">
             <label className="flex flex-col gap-1.5 text-sm font-semibold">Going-home summary <span className="sub font-normal">what {first} and the family read: what happened, medicines, when to come back</span>
               <textarea rows={6} className={inputCls} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Short sentences. No abbreviations." />

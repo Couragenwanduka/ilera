@@ -298,7 +298,28 @@ public class WardService {
 				a.getRequestedAt(), staffNames.of(a.getBedGivenBy()), a.getAdmittedAt(), day(a.getAdmittedAt()),
 				staffNames.of(a.getDischargedBy()), a.getDischargedAt(), a.getDischargeSummary(), free,
 				a.getDischargeMeds() == null ? null
-						: new WardViews.Checklist(a.getDischargeMeds(), a.getDischargeFollowUp(), a.getDischargeHome()));
+						: new WardViews.Checklist(a.getDischargeMeds(), a.getDischargeFollowUp(), a.getDischargeHome()),
+				a.getExpectedDischarge());
+	}
+
+	/**
+	 * The doctor moves the expected day home as the stay goes. The bed forecast uses the new
+	 * day from now on; forecasts already in the prediction log keep what they said then.
+	 */
+	@Transactional
+	public WardViews.AdmissionView setExpectedHome(UUID id, java.time.LocalDate date) {
+		Admission a = admissions.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that stay."));
+		if (a.getStatus() != Admission.Status.REQUESTED && a.getStatus() != Admission.Status.ADMITTED) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "This stay has ended.");
+		}
+		if (date != null) {
+			java.time.LocalDate today = java.time.LocalDate.now(clock.withZone(ClockConfig.LAGOS));
+			if (date.isBefore(today) || date.isAfter(today.plusDays(365))) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The expected day home should be from today to a year ahead.");
+			}
+		}
+		a.setExpectedDischarge(date);
+		return view(admissions.saveAndFlush(a), false);
 	}
 
 	private static WardViews.WardSummary summary(Ward w, List<Bed> list) {

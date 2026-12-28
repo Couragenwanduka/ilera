@@ -28,6 +28,8 @@ export const useDischarge = () => useInvalidating(BEDS, ({ id, summary, checklis
 
 export const useCleanBed = () => useInvalidating(BEDS, wardApi.cleanBed)
 
+export const useExpectedHome = () => useInvalidating(BEDS, wardApi.expectedHome)
+
 export const useRound = (wardId: string | null, time: string | null) =>
   useQuery({ queryKey: ['round', wardId, time], queryFn: () => wardApi.round(wardId!, time), enabled: !!wardId })
 export const useRecordDose = () => useInvalidating(['round'], wardApi.recordDose)

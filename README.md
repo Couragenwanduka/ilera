@@ -662,10 +662,13 @@ no demo data, so they only work with the API.
   looser checks and can disagree with the score (BP 98 shows "Normal" but
   scores 2).
 - Ops forecasts: nobody can send a reminder from the app yet (no SMS), so
-  the desk calls from the record. Online visits never mark their booking as
-  done, so they do not count towards missed or kept. The bed forecast does
-  not guess new admissions, and the expected day home cannot be changed
-  after admission. Stock has no supplier delivery times or expiry in the
+  the desk calls from the record. An online visit's booking is marked done once
+  the call was answered and then ended (a dropped call can be picked up
+  again the same day). A visit where the doctor never let the patient in
+  is not marked, so the desk decides if it was missed. The bed forecast
+  does not guess new admissions. The doctor can move the expected day home
+  during the stay (`PUT /api/admissions/{id}/expected-home`, on the
+  discharge screen); forecasts already logged keep what they said then. Stock has no supplier delivery times or expiry in the
   forecast.
 - Prediction log: bed nights are only measured if the log runs that
   evening; a night it misses stays unmeasured. NEWS2 readings saved before

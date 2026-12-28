@@ -20,6 +20,8 @@ export type Admission = {
   dischargeSummary: string | null; freeBeds: Array<{ id: string; label: string }>
   /** What the doctor confirmed at discharge. Null for stays ended by a death, or before it was saved. */
   checklist: Checklist | null
+  /** The doctor's expected day home (YYYY-MM-DD), if they gave one. */
+  expectedDischarge: string | null
 }
 
 export type NewAdmission = { patientId: string; visitId?: string; wardId: string; reason: string; carePlan: string[]; expectedDischarge?: string }

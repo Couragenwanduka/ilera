@@ -3,6 +3,7 @@ package com.hospitalManagement.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
@@ -207,6 +208,16 @@ class WardsTheatreIntegrationTest {
 		assertThat(given.get("status").asString()).isEqualTo("ADMITTED");
 		assertThat(given.get("day").asInt()).isEqualTo(1);
 		assertThat(free("KIDS")).isEqualTo(freeBefore - 1);
+
+		// The doctor moves the expected day home during the stay, or clears it.
+		String later = LocalDate.now(java.time.ZoneId.of("Africa/Lagos")).plusDays(4).toString();
+		call(put("/api/admissions/" + id + "/expected-home"), nurseToken, Map.of("date", later), 403);
+		call(put("/api/admissions/" + id + "/expected-home"), doctorToken, Map.of("date", "2020-01-01"), 400);
+		JsonNode moved = call(put("/api/admissions/" + id + "/expected-home"), doctorToken, Map.of("date", later), 200);
+		assertThat(moved.get("expectedDischarge").asString()).isEqualTo(later);
+		java.util.Map<String, Object> none = new java.util.HashMap<>();
+		none.put("date", null);
+		assertThat(call(put("/api/admissions/" + id + "/expected-home"), doctorToken, none, 200).get("expectedDischarge").isNull()).isTrue();
 
 		JsonNode ward = call(get("/api/wards/" + kids), nurseToken, null, 200);
 		boolean seen = false;

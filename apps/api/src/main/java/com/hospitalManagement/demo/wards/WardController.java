@@ -86,6 +86,13 @@ public class WardController {
 		return service.giveBed(id, in.bedId(), by);
 	}
 
+	@org.springframework.web.bind.annotation.PutMapping("/admissions/{id}/expected-home")
+	public WardViews.AdmissionView expectedHome(@PathVariable UUID id, @RequestBody WardViews.ExpectedHome in) {
+		require(Role.DOCTOR);
+		AuditFilter.markPatient(service.patientOf(id));
+		return service.setExpectedHome(id, in.date());
+	}
+
 	@PostMapping("/admissions/{id}/cancel")
 	public WardViews.AdmissionView cancel(@PathVariable UUID id) {
 		UUID doctor = require(Role.DOCTOR).getId();
