@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { Handover, JobPriority, NewCall, NewVitals, VanState } from '../types'
+import type { Handover, JobPriority, NewCall, NewVitals, Shift, VanState } from '../types'
 import { useInvalidating } from '@/lib/api'
 import { ambulanceApi } from '../api'
 
@@ -56,3 +56,13 @@ export const useLessonDone = () => useInvalidating(AMB, ambulanceApi.lessonDone)
 export const useHospitals = () => useQuery({ queryKey: ['hospitals'], queryFn: ambulanceApi.hospitals })
 export const useAddHospital = () => useInvalidating(['hospitals'], ambulanceApi.addHospital)
 export const useChangeHospital = () => useInvalidating(['hospitals'], ambulanceApi.changeHospital)
+
+// The admin's fleet: crew moves, the rota and planned trips. Each change refreshes the whole ambulance cache.
+export const useCrew = () => useQuery({ queryKey: [...AMB, 'crew-list'], queryFn: ambulanceApi.crew })
+export const useMoveCrew = () => useInvalidating(AMB, ({ staffId, ambulanceId }: { staffId: string; ambulanceId: string | null }) => ambulanceApi.moveCrew(staffId, ambulanceId))
+export const useRota = () => useQuery({ queryKey: [...AMB, 'rota'], queryFn: ambulanceApi.rota })
+export const useSetShift = () => useInvalidating(AMB, ({ staffId, date, shift }: { staffId: string; date: string; shift: Shift | 'OFF' }) => ambulanceApi.setShift(staffId, date, shift))
+export const usePlannedTrips = () => useQuery({ queryKey: [...AMB, 'trips'], queryFn: ambulanceApi.trips, refetchInterval: 30_000 })
+export const useConfirmTrip = () => useInvalidating(AMB, ({ id, ambulanceId }: { id: string; ambulanceId: string }) => ambulanceApi.confirmTrip(id, ambulanceId))
+export const useTripDone = () => useInvalidating(AMB, ambulanceApi.tripDone)
+export const useCancelTrip = () => useInvalidating(AMB, ({ id, reason }: { id: string; reason: string }) => ambulanceApi.cancelTrip(id, reason))

@@ -50,3 +50,18 @@ export type LookBack = {
   jobId: string; reference: string; complaint: string; destination: string | null; legs: Leg[]; totalMinutes: number | null; lost: Lesson[]; right: Lesson[]
 }
 export type NewLesson = { kind: LessonKind; minutes?: number; what: string; action?: string }
+
+export type CrewMember = { staffId: string; name: string; staffNumber: string; vanId: string | null; van: string | null; onShiftNow: boolean }
+export type Shift = 'DAY' | 'NIGHT'
+/** shifts: date (YYYY-MM-DD) to the shift; a missing day is off. */
+export type Rota = {
+  days: string[]; dayShift: string; nightShift: string
+  crew: Array<{ staffId: string; name: string; van: string | null; shifts: Record<string, Shift> }>
+}
+export type TripKind = 'HOME' | 'TRANSFER' | 'TEST'
+export type TripStatus = 'REQUESTED' | 'CONFIRMED' | 'DONE' | 'CANCELLED'
+export type PlannedTrip = {
+  id: string; reference: string; patientId: string; patient: string; kind: TripKind; pickupAt: string; fromPlace: string; toPlace: string
+  andBack: boolean; needs: string | null; status: TripStatus; van: string | null; confirmedAt: string | null; doneAt: string | null
+  cancelledAt: string | null; cancelReason: string | null; createdAt: string
+}

@@ -1,9 +1,19 @@
 import { post, request } from '@/lib/api'
 import type {
-  AmbulanceBoard, AmbulanceJob, CrewView, Destinations, Handover, Hospital, JobPriority, LookBack, NewCall, NewHospital, NewLesson, NewVitals, Scene, Van, VanState,
+  AmbulanceBoard, AmbulanceJob, CrewMember, CrewView, PlannedTrip, Rota, Shift, Destinations, Handover, Hospital, JobPriority, LookBack, NewCall, NewHospital, NewLesson, NewVitals, Scene, Van, VanState,
 } from './types'
 
+const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT', body: JSON.stringify(body) })
+
 export const ambulanceApi = {
+  crew: () => request<CrewMember[]>('/ambulance/crew'),
+  moveCrew: (staffId: string, ambulanceId: string | null) => put<CrewMember[]>(`/ambulance/crew/${staffId}`, { ambulanceId }),
+  rota: () => request<Rota>('/ambulance/rota'),
+  setShift: (staffId: string, date: string, shift: Shift | 'OFF') => put<Rota>('/ambulance/rota', { staffId, date, shift }),
+  trips: () => request<PlannedTrip[]>('/ambulance/trips'),
+  confirmTrip: (id: string, ambulanceId: string) => post<PlannedTrip>(`/ambulance/trips/${id}/confirm`, { ambulanceId }),
+  tripDone: (id: string) => post<PlannedTrip>(`/ambulance/trips/${id}/done`),
+  cancelTrip: (id: string, reason: string) => post<PlannedTrip>(`/ambulance/trips/${id}/cancel`, { reason }),
   ambulanceBoard: () => request<AmbulanceBoard>('/ambulance/board'),
   ambulanceJob: (id: string) => request<AmbulanceJob>(`/ambulance/jobs/${id}`),
   newCall: (c: NewCall) => post<AmbulanceJob>('/ambulance/jobs', c),

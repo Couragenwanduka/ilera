@@ -4,6 +4,9 @@ import { btn, inputCls } from '@/components/styles'
 import { Note, PageHead, Panel, Pill, Title } from '@/components/ui'
 import { useAmbulanceBoard, useSetVanState } from '../../hooks/use-ambulance'
 import { JOB_STATUS, VAN_STATE } from '../../lib/format'
+import CrewPanel from './crew-panel'
+import RotaPanel from './rota-panel'
+import TripsPanel from './trips-panel'
 
 const VAN_TONE = { AVAILABLE: 'safe', ON_JOB: 'indigo', CLEANING: 'kola', OFF_ROAD: 'muted' } as const
 
@@ -59,9 +62,14 @@ const FleetLive = () => {
           <ul className="flex flex-col divide-y divide-rule text-sm">
             {recent.map((j) => <li key={j.id} className="flex gap-3 py-2"><span className="flex-1">{j.complaint}</span><span className="sub">{JOB_STATUS[j.status]}</span><span className="font-mono text-xs">{j.reference}</span></li>)}
           </ul>
-          <Note>Ambulance fees, crew rotas and the call map are not live yet.</Note>
+          <Note>Ambulance fees and the call map are not live yet.</Note>
         </Panel>
       </div>
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_1fr]">
+        <TripsPanel vans={vans} />
+        <CrewPanel vans={vans} />
+      </div>
+      <div className="mt-5"><RotaPanel /></div>
     </>
   )
 }

@@ -578,11 +578,24 @@ no demo data, so they only work with the API.
   patient. Messages have no attachments, push notifications or SMS alerts; the
   apps check for new ones every few seconds.
 - Ambulances: there is no map, travel time or route advice; the location is
-  the caller's words and, from the app, an optional phone pin. Planned trips
-  (the family's "Book a trip" page) and the edge-case pages are still demo
-  screens. There are no ambulance fees or crew rotas, and the call-in screen
-  keeps notes only: no transcript. The CPR coach steps are English only. The
-  admin cannot yet move crew between vans (the dev seed sets it).
+  the caller's words and, from the app, an optional phone pin. The edge-case
+  pages are still demo screens. There are no ambulance fees, and the call-in
+  screen keeps notes only: no transcript. The CPR coach steps are English
+  only.
+- Fleet (`/admin/fleet`):
+  - The admin moves crew between vans (`PUT /api/ambulance/crew/{staffId}`),
+    never while either van is on a job.
+  - The crew rota (`GET`/`PUT /api/ambulance/rota`) covers 7 days on screen
+    and up to 8 weeks ahead. Day is 08:00–20:00 and night 20:00–08:00, Lagos
+    time; these are placeholders for the hospital to confirm. Ìlera only
+    refuses a day shift straight after a night. The rota never stops the
+    control room sending a van.
+  - Planned trips: the patient or family book one in the app ("Book a
+    trip", at least 2 hours and at most 30 days ahead); the desk confirms a
+    van (two trips in one van are at least 2 hours apart), marks it done or
+    cancels it with a reason. Nothing is charged, no one is sent a message,
+    and a nurse riding along is not tracked. The menu count adds trips
+    waiting for a van to vans off the road.
 - On the way: the patient says it themselves (on the way, late, can't come);
   nothing tracks their phone. Only the patient's own doctor can message them
   from that screen.

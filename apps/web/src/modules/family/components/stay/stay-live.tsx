@@ -47,6 +47,11 @@ const StayLive = () => {
         </section>
       ) : <p className="m-0 text-sm text-muted">Nothing has been charged for this stay yet. Bed nights are added when they go home.</p>}
 
+      <Link to={`/family/${s.memberId}/trip`} className="flex items-center justify-between rounded-3xl bg-white p-4 text-ink no-underline">
+        <span className="flex flex-col"><span className="text-[15px] font-semibold">Book a trip</span><span className="text-[13px] text-muted">An ambulance home, to a test or to another hospital</span></span>
+        <span aria-hidden="true">›</span>
+      </Link>
+
       <p className="m-0 rounded-2xl bg-safe px-4 py-3 text-sm font-semibold text-safe-ink">
         They will never be kept from going home because of the bill. If money is tight, ask for a payment plan at the desk.
       </p>

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Screen from '@/components/screen'
+import { API_MODE } from '@/lib/config'
+import TripLive from './trip-live'
 import { FAMILY, HMO, STAY } from '@/lib/demo/world'
 import { naira, useConfirm } from '@ilera/ui'
 
@@ -12,7 +14,7 @@ type Kind = keyof typeof KINDS
 const TIMES = ['Today 16:00', 'Today 17:30', 'Tomorrow 09:00']
 
 // A planned (not emergency) trip, paid before the day.
-const TripPage = () => {
+const TripDemo = () => {
   const confirm = useConfirm()
   const m = FAMILY.find((f) => f.id === STAY.member)!
   const [kind, setKind] = useState<Kind>('home')
@@ -60,5 +62,7 @@ const TripPage = () => {
     </Screen>
   )
 }
+
+const TripPage = () => (API_MODE === 'live' ? <TripLive /> : <TripDemo />)
 
 export default TripPage
