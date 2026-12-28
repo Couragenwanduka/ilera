@@ -14,7 +14,7 @@ export const visitsApi = {
   doctorToday: () => request<DoctorDay>('/visits/doctor/today'),
   startVisit: (id: string) => post<VisitDetail>(`/visits/${id}/start`),
   finishVisit: (id: string) => post<VisitDetail>(`/visits/${id}/finish`),
-  note: (id: string) => request<VisitNote>(`/visits/${id}/note`),
+  note: (id: string) => request<VisitNote | undefined>(`/visits/${id}/note`).then((n) => n ?? null),
   saveNote: ({ id, ...d }: NoteDraft & { id: string }) => request<VisitNote>(`/visits/${id}/note`, { method: 'PUT', body: JSON.stringify(d) }),
   onTheWay: () => request<Coming[]>('/visits/on-the-way'),
 }

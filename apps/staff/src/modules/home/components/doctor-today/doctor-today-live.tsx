@@ -3,8 +3,7 @@ import { Avatar, Panel, Pill, Title } from '@/components/ui'
 import { btn } from '@/components/styles'
 import { Link } from 'react-router'
 import { PrescribeCard } from '@/modules/pharmacy'
-import { useNight } from '@/lib/night'
-import { dayLabel } from '@/lib/time'
+import { dayLabel, greeting } from '@/lib/time'
 import { useStaff } from '@/lib/session'
 import { AllergyPills, News2Card, News2Pill, type Reading, StatusPill, useDoctorDay, useFinishVisit, useStartVisit } from '@/modules/visits'
 import { initials, lagosTime } from '@/lib/format'
@@ -30,7 +29,6 @@ const tiles = (r: Reading): Tile[] => {
 // The doctor's day on real data: who is with you, who is next, and calling them in.
 const TodayLive = () => {
   const confirm = useConfirm()
-  const night = useNight()
   const staff = useStaff()
   const day = useDoctorDay()
   const start = useStartVisit()
@@ -43,7 +41,7 @@ const TodayLive = () => {
     <>
       <header className="flex flex-col gap-1">
         <p className="sub text-sm">{dayLabel()}</p>
-        <h1 className="font-display text-[30px] font-bold">{night ? 'Good evening' : 'Good morning'}, {staff?.short ?? 'Doctor'}.</h1>
+        <h1 className="font-display text-[30px] font-bold">{greeting()}, {staff?.short ?? 'Doctor'}.</h1>
       </header>
 
       {day.isPending && <Loading label="Loading your day" />}

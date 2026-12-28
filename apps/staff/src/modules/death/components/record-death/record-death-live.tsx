@@ -107,8 +107,9 @@ const DeathLive = () => {
     </>
   )
   if (prep.isPending) return <Loading label="Getting the record ready" />
-  if (prep.isError) return <ErrorCard title="We could not open this record." body={prep.error.message} />
-  return <Form key={q.patientId ?? q.erCaseId} q={q} prep={prep.data} />
+  // After signing, prepare answers 409 (a death is recorded); keep the form so its signed view stays.
+  if (prep.isError && !prep.data) return <ErrorCard title="We could not open this record." body={prep.error.message} />
+  return <Form key={q.patientId ?? q.erCaseId} q={q} prep={prep.data!} />
 }
 
 export default DeathLive

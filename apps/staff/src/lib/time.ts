@@ -23,3 +23,9 @@ export const weekDay = (index: number) => {
 
 /** 10.5 -> "10:30" */
 export const clock = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? String(Math.round((h % 1) * 60)).padStart(2, '0') : '00'}`
+
+// Good morning / afternoon / evening by the Lagos clock, as in the patient app.
+export const greeting = () => {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: 'numeric', hour12: false }).format(new Date()))
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}

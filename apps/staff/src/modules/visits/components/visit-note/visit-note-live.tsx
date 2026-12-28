@@ -11,9 +11,10 @@ import type { FollowUp, NoteDraft, VisitDetail, VisitNote } from '../../types'
 import { AllergyPills } from '../status-pills'
 
 const FOLLOW: Array<[FollowUp, string]> = [['WEEKS_2', 'In 2 weeks'], ['WEEKS_4', 'In 4 weeks'], ['MONTHS_3', 'In 3 months'], ['NONE', 'No follow-up']]
-const draftOf = (n: VisitNote): NoteDraft => ({ notes: n.notes ?? '', diagnosis: n.diagnosis ?? '', plainWords: n.plainWords ?? '', followUp: n.followUp ?? 'NONE' })
+// No note yet (null) starts an empty draft.
+const draftOf = (n: VisitNote | null): NoteDraft => ({ notes: n?.notes ?? '', diagnosis: n?.diagnosis ?? '', plainWords: n?.plainWords ?? '', followUp: n?.followUp ?? 'NONE' })
 
-const Editor = ({ visit, note }: { visit: VisitDetail; note: VisitNote }) => {
+const Editor = ({ visit, note }: { visit: VisitDetail; note: VisitNote | null }) => {
   const confirm = useConfirm()
   const navigate = useNavigate()
   const save = useSaveNote()
@@ -22,7 +23,7 @@ const Editor = ({ visit, note }: { visit: VisitDetail; note: VisitNote }) => {
   const dirty = JSON.stringify(d) !== JSON.stringify(draftOf(note))
   const set = (k: keyof NoteDraft) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value })
   const p = visit.patient
-  const locked = note.locked
+  const locked = note?.locked ?? false
 
   return (
     <>
@@ -56,7 +57,7 @@ const Editor = ({ visit, note }: { visit: VisitDetail; note: VisitNote }) => {
                 if (dirty) await save.mutateAsync({ id: visit.id, ...d })
                 finish.mutate(visit.id, { onSuccess: () => navigate('/') })
               }}>Save and finish visit</button>
-              <span className="sub text-[13px]" role="status">{dirty ? 'Not saved yet' : note.savedAt ? `Saved ${lagosTime(note.savedAt)}` : ''}</span>
+              <span className="sub text-[13px]" role="status">{dirty ? 'Not saved yet' : note?.savedAt ? `Saved ${lagosTime(note.savedAt)}` : ''}</span>
             </div>
           )}
         </div>
