@@ -30,6 +30,19 @@ export type Doctor = {
 
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'MISSED'
 
+export type FollowUp = 'NONE' | 'WEEKS_2' | 'WEEKS_4' | 'MONTHS_3'
+
+/** What the doctor wrote for the patient once a visit is finished. Never the doctor's own notes. */
+export type VisitNote = {
+  visitId: string
+  appointmentId: string | null
+  finishedAt: string
+  doctor: string
+  department: string | null
+  plainWords: string
+  followUp: FollowUp
+}
+
 export type Appointment = {
   id: string
   patientId: string
@@ -37,6 +50,8 @@ export type Appointment = {
   doctorName?: string
   patientName?: string
   doctorSpecialization?: string
+  /** The clinic, e.g. Heart; what patients see. */
+  doctorDepartment?: string
   appointmentDate: string
   appointmentTime: string
   reason: string
@@ -60,6 +75,7 @@ export type Api = {
   doctors: () => Promise<Doctor[]>
   bookedSlots: (doctorId: string, from: string, to: string) => Promise<BookedSlot[]>
   patientAppointments: (patientId: string) => Promise<Appointment[]>
+  visitNotes: (patientId: string) => Promise<VisitNote[]>
   appointment: (id: string) => Promise<Appointment>
   book: (input: NewAppointment) => Promise<Appointment>
   cancel: (id: string) => Promise<Appointment>

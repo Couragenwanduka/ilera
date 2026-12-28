@@ -31,6 +31,9 @@ public class AppointmentDTO {
 
 	private String doctorSpecialization;
 
+	/** The clinic the patient booked, e.g. Heart: the name patients see. */
+	private String doctorDepartment;
+
 	@NotNull(message = "Appointment date is required")
 	@Future(message = "Appointment date must be in the future")
 	private LocalDate appointmentDate;

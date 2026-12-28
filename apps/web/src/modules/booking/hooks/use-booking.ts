@@ -12,6 +12,10 @@ export const useBookedSlots = (doctorId: string | undefined, from: string, to: s
 export const usePatientAppointments = (patientId: string | undefined) =>
   useQuery({ queryKey: ['appointments', 'patient', patientId], queryFn: () => api.patientAppointments(patientId!), enabled: !!patientId })
 
+/** What the doctor wrote for the patient on finished visits. */
+export const useVisitNotes = (patientId: string | undefined, enabled = true) =>
+  useQuery({ queryKey: ['visit-notes', patientId], queryFn: () => api.visitNotes(patientId!), enabled: !!patientId && enabled })
+
 export const useAppointment = (id: string | undefined) =>
   useQuery({ queryKey: ['appointment', id], queryFn: () => api.appointment(id!), enabled: !!id })
 

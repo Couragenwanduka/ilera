@@ -43,6 +43,7 @@ export const demo: Api = {
       .map((a) => ({ date: a.appointmentDate, time: a.appointmentTime }))
   },
   patientAppointments: async (id) => { await wait(); return everything().filter((a) => a.patientId === id) },
+  visitNotes: async () => { await wait(); return [] },
   appointment: async (id) => {
     await wait(200)
     const a = everything().find((x) => x.id === id)
@@ -66,7 +67,7 @@ export const demo: Api = {
     const d = DOCTORS.find((x) => x.id === input.doctorId)
     const created: Appointment = {
       ...input, id: `VIS-${Math.floor(10000 + Math.random() * 89999)}`, doctorName: doctorName(input.doctorId),
-      patientName: `${DEMO_ME.firstName} ${DEMO_ME.lastName}`, doctorSpecialization: d?.specialization,
+      patientName: `${DEMO_ME.firstName} ${DEMO_ME.lastName}`, doctorSpecialization: d?.specialization, doctorDepartment: d?.department,
       status: 'PENDING', createdAt: new Date().toISOString(),
     }
     save([...mine(), created])

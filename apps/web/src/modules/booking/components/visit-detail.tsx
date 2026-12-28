@@ -2,8 +2,12 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ErrorCard, Loading } from '@ilera/ui'
 import Screen from '@/components/screen'
-import { useAppointment, useCancel } from '../hooks/use-booking'
+import { useSession } from '@/modules/auth'
+import type { FollowUp } from '@/lib/api'
+import { useAppointment, useCancel, useVisitNotes } from '../hooks/use-booking'
 import VisitCard from './visit-card'
+
+const FOLLOW_UP: Record<Exclude<FollowUp, 'NONE'>, string> = { WEEKS_2: 'Come back in 2 weeks.', WEEKS_4: 'Come back in 4 weeks.', MONTHS_3: 'Come back in 3 months.' }
 
 // Shown right after booking (?new=1) and when opening a visit.
 const VisitPage = () => {
@@ -15,6 +19,10 @@ const VisitPage = () => {
   // Demo ids are already short (VIS-12345); API ids are UUIDs, so show the first block.
   const ref = !id ? '' : id.startsWith('VIS-') || id.startsWith('seed-') ? id : id.split('-')[0].toUpperCase()
   const open = visit.data && (visit.data.status === 'PENDING' || visit.data.status === 'CONFIRMED')
+  const done = visit.data?.status === 'COMPLETED'
+  const me = useSession()?.me
+  const notes = useVisitNotes(me?.id, done)
+  const note = notes.data?.find((n) => n.appointmentId === id)
 
   return (
     <Screen back={isNew ? undefined : '/visits'} title={isNew ? undefined : 'Your visit'}
@@ -30,11 +38,22 @@ const VisitPage = () => {
               <p className="m-0 text-sm text-muted">The clinic will confirm your visit.</p>
             </div>
           )}
-          <VisitCard visit={visit.data} label={visit.data.doctorSpecialization ?? 'Visit'} />
+          <VisitCard visit={visit.data} label={visit.data.doctorDepartment ?? visit.data.doctorSpecialization ?? 'Visit'} />
+          {done && note && (
+            <section aria-label="From your doctor" className="flex flex-col gap-2 rounded-3xl bg-white p-5">
+              <span className="text-[13px] text-muted">From {note.doctor}</span>
+              <p className="m-0 whitespace-pre-line text-[15px]">{note.plainWords}</p>
+              {note.followUp !== 'NONE' && <p className="m-0 text-sm font-semibold">{FOLLOW_UP[note.followUp]}</p>}
+            </section>
+          )}
           <section className="flex flex-col gap-1 rounded-3xl bg-white p-5">
-            <span className="text-[13px] text-muted">Show this at reception</span>
-            <span className="font-mono text-2xl tracking-wider">{ref}</span>
-            <span className="mt-2 text-[13px] text-muted">Reason</span>
+            {!done && (
+              <>
+                <span className="text-[13px] text-muted">Show this at reception</span>
+                <span className="font-mono text-2xl tracking-wider">{ref}</span>
+              </>
+            )}
+            <span className={`${done ? '' : 'mt-2 '}text-[13px] text-muted`}>Reason</span>
             <span className="text-[15px]">{visit.data.reason}</span>
           </section>
 

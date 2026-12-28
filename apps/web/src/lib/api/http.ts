@@ -1,5 +1,5 @@
 import { token } from './session'
-import { ApiError, type Api, type Appointment, type BookedSlot, type Department, type Doctor, type LoginResponse, type Me, type Page } from './types'
+import { ApiError, type Api, type Appointment, type BookedSlot, type Department, type Doctor, type LoginResponse, type Me, type Page, type VisitNote } from './types'
 
 // Talks to the Spring Boot API through the dev proxy at /api.
 export const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -51,6 +51,7 @@ export const http: Api = {
   doctors: () => all<Doctor>('/doctor'),
   bookedSlots: (id, from, to) => request<BookedSlot[]>(`/appointments/doctor/${id}/booked?from=${from}&to=${to}`),
   patientAppointments: (id) => all<Appointment>(`/appointments/patient/${id}`),
+  visitNotes: (id) => request<VisitNote[]>(`/patients/${id}/visit-notes`),
   appointment: (id) => request<Appointment>(`/appointments/${id}`),
   cancel: (id) => request<Appointment>(`/appointments/${id}/cancel`, { method: 'PATCH' }),
   book: (input) => request<Appointment>('/appointments', { method: 'POST', body: JSON.stringify(input) }),

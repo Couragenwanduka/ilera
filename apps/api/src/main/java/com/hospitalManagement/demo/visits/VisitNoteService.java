@@ -37,8 +37,8 @@ public class VisitNoteService {
 	}
 
 	/** What the patient's app shows for a finished visit. */
-	public record ForPatient(UUID visitId, OffsetDateTime finishedAt, String doctor, String department,
-			String diagnosis, String plainWords, FollowUp followUp) {
+	public record ForPatient(UUID visitId, UUID appointmentId, OffsetDateTime finishedAt, String doctor,
+			String department, String diagnosis, String plainWords, FollowUp followUp) {
 	}
 
 	private final JdbcTemplate jdbc;
@@ -86,15 +86,16 @@ public class VisitNoteService {
 
 	/** Finished visits that have a plain-words note, newest first. */
 	public List<ForPatient> forPatient(UUID patientId) {
-		return jdbc.query("""
-				SELECT v.id, v.finished_at, d.last_name, d.department, n.diagnosis, n.plain_words, n.follow_up
-				FROM visit v JOIN visit_note n ON n.visit_id = v.id JOIN doctor d ON d.id = n.written_by
-				WHERE v.patient_id = ? AND v.status = 'DONE' AND n.plain_words IS NOT NULL
-				ORDER BY v.finished_at DESC
-				""",
-				(rs, i) -> new ForPatient(rs.getObject(1, UUID.class), rs.getObject(2, OffsetDateTime.class),
-						"Dr " + rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
-						FollowUp.valueOf(rs.getString(7))),
+		return jdbc.query(
+				"""
+						SELECT v.id, v.appointment_id, v.finished_at, d.last_name, d.department, n.diagnosis, n.plain_words, n.follow_up
+						FROM visit v JOIN visit_note n ON n.visit_id = v.id JOIN doctor d ON d.id = n.written_by
+						WHERE v.patient_id = ? AND v.status = 'DONE' AND n.plain_words IS NOT NULL
+						ORDER BY v.finished_at DESC
+						""",
+				(rs, i) -> new ForPatient(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+						rs.getObject(3, OffsetDateTime.class), "Dr " + rs.getString(4), rs.getString(5),
+						rs.getString(6), rs.getString(7), FollowUp.valueOf(rs.getString(8))),
 				patientId);
 	}
 

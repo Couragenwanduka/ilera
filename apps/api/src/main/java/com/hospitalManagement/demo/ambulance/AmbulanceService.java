@@ -146,6 +146,10 @@ public class AmbulanceService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 					van.getCallSign() + " is not free right now. Choose another van.");
 		}
+		if (crewNames(van.getId()).isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					van.getCallSign() + " has no crew in it. Choose a van with crew.");
+		}
 		van.setState(Ambulance.State.ON_JOB);
 		j.setAmbulanceId(van.getId());
 		j.setStatus(AmbulanceJob.Status.DISPATCHED);

@@ -15,7 +15,7 @@ import { lagosTime, minutesBetween } from '@/lib/format'
 
 
 const FEE: Record<string, string> = {
-  PENDING: 'Being worked out',
+  PENDING: 'Being worked out, within 2 minutes',
   NO_PRICE: 'Not charged: the ambulance price is not set',
   NO_DISTANCE: 'Not charged yet: no road distance from the map',
   NO_PATIENT: 'Waiting: the patient is not on a record yet',

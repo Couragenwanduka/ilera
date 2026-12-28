@@ -46,7 +46,7 @@ const OnTheWayDemo = () => {
         <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-peach text-[13px] font-bold text-amber-ink">AO</span>
         <span className="flex flex-col">
           <span className="text-[15px] font-semibold">{day} <span className="font-mono">{time}</span> · {drName(v?.doctorName)}</span>
-          <span className="text-[13px] text-muted">{v?.doctorSpecialization ?? 'Clinic'} · ground floor</span>
+          <span className="text-[13px] text-muted">{v?.doctorDepartment ?? v?.doctorSpecialization ?? 'Clinic'} · ground floor</span>
         </span>
       </section>
 

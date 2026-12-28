@@ -288,6 +288,12 @@ class AmbulanceIntegrationTest {
 		// It must be triaged before a van goes.
 		call(post("/api/ambulance/jobs/" + id + "/dispatch"), nurseToken, Map.of("ambulanceId", spareVan), 409);
 		call(post("/api/ambulance/jobs/" + id + "/triage"), nurseToken, Map.of("priority", "RED"), 200);
+		// A free van with nobody in it cannot go.
+		UUID emptyVan = jdbc.queryForObject("INSERT INTO ambulance (call_sign, position) VALUES (?, 92) RETURNING id",
+				UUID.class, "T3-" + run);
+		JsonNode refused = call(post("/api/ambulance/jobs/" + id + "/dispatch"), nurseToken,
+				Map.of("ambulanceId", emptyVan), 409);
+		assertThat(refused.get("error").asString()).contains("no crew");
 		call(post("/api/ambulance/jobs/" + id + "/dispatch"), nurseToken, Map.of("ambulanceId", spareVan), 200);
 
 		JsonNode mine = call(get("/api/ambulance/requests/mine"), patientToken, null, 200);

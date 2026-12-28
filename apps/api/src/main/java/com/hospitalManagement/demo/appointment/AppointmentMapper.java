@@ -10,6 +10,7 @@ public class AppointmentMapper {
 		dto.setPatientName(appointment.getPatient().getFirstName() + " " + appointment.getPatient().getLastName());
 		dto.setDoctorName(appointment.getDoctor().getFirstName() + " " + appointment.getDoctor().getLastName());
 		dto.setDoctorSpecialization(appointment.getDoctor().getSpecialization());
+		dto.setDoctorDepartment(appointment.getDoctor().getDepartment());
 		dto.setAppointmentDate(appointment.getAppointmentDate());
 		dto.setAppointmentTime(appointment.getAppointmentTime());
 		dto.setReason(appointment.getReason());

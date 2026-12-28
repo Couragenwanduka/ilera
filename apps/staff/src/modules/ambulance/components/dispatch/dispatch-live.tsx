@@ -24,7 +24,8 @@ const DispatchLive = () => {
   if (board.isPending) return <Loading label="Loading the control room" />
   if (board.isError) return <ErrorCard title="We could not load the control room." body={board.error.message} />
   const { vans, live, recent } = board.data
-  const free = vans.filter((v) => v.state === 'AVAILABLE')
+  // A van can go only with crew in it, as the fleet page says.
+  const free = vans.filter((v) => v.state === 'AVAILABLE' && v.crew.length > 0)
   const selected = picked ?? live[0]?.id ?? null
   const canSave = !!form.priority && form.complaint.trim() && form.locationText.trim()
 

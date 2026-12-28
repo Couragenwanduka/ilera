@@ -31,7 +31,7 @@ const Row = ({ v }: { v: Appointment }) => {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] font-semibold">{drName(v.doctorName)}</span>
-          <span className="truncate text-[13px] text-muted">{v.doctorSpecialization ?? 'Visit'} · <span className="font-mono">{hhmm(v.appointmentTime)}</span></span>
+          <span className="truncate text-[13px] text-muted">{v.doctorDepartment ?? v.doctorSpecialization ?? 'Visit'} · <span className="font-mono">{hhmm(v.appointmentTime)}</span></span>
           <span className={`mt-1 self-start rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
         </span>
         <span aria-hidden="true" className="text-xl text-muted">›</span>
