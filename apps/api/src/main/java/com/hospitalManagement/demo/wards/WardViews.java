@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.hospitalManagement.demo.visits.VisitViews.PatientSummary;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -32,7 +33,7 @@ public final class WardViews {
 	public record AdmissionView(UUID id, PatientSummary patient, UUID wardId, String ward, String bed, String status,
 			String reason, List<String> carePlan, String requestedBy, OffsetDateTime requestedAt, String bedGivenBy,
 			OffsetDateTime admittedAt, int day, String dischargedBy, OffsetDateTime dischargedAt,
-			String dischargeSummary, List<BedChoice> freeBeds) {
+			String dischargeSummary, List<BedChoice> freeBeds, Checklist checklist) {
 	}
 
 	public record BedChoice(UUID id, String label) {
@@ -46,7 +47,13 @@ public final class WardViews {
 	public record GiveBed(@NotNull UUID bedId) {
 	}
 
-	public record Discharge(@NotBlank @Size(max = 2000) String summary) {
+	/** The checklist is required from the discharge screen; a death closes the stay without one. */
+	public record Discharge(@NotBlank @Size(max = 2000) String summary, @NotNull @Valid Checklist checklist) {
+	}
+
+	public record Checklist(@NotNull @jakarta.validation.constraints.Pattern(regexp = "AT_PHARMACY|NONE") String meds,
+			@NotNull @jakarta.validation.constraints.Pattern(regexp = "BOOKED|NOT_NEEDED") String followUp,
+			@NotNull @jakarta.validation.constraints.Pattern(regexp = "FAMILY|TRANSPORT|OWN_WAY") String home) {
 	}
 
 }

@@ -1,16 +1,22 @@
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Check, Note, PageHead, Panel, Title } from '@/components/ui'
+import { Choice, Note, PageHead, Panel, Title } from '@/components/ui'
 import { btn, inputCls } from '@/components/styles'
 import { useAdmission, useDischarge, useMyAdmissions } from '../../hooks/use-ward'
 import { lagosDay } from '@/lib/format'
+import type { Checklist } from '../../types'
 
+type Answers = { [K in keyof Checklist]: Checklist[K] | '' }
+
+// Saved with the stay. "At the pharmacy" and "Booked" are checked against real prescriptions and bookings.
 const BEFORE = [
-  { key: 'meds', label: 'Take-home medicines', sub: 'Prescribed and at the pharmacy' },
-  { key: 'follow', label: 'Follow-up', sub: 'Booked, or not needed' },
-  { key: 'pickup', label: 'Getting home', sub: 'Family or transport arranged' },
-]
+  { key: 'meds', label: 'Take-home medicines', options: [{ value: 'AT_PHARMACY', label: 'Prescribed, at the pharmacy' }, { value: 'NONE', label: 'None' }] },
+  { key: 'followUp', label: 'Follow-up', options: [{ value: 'BOOKED', label: 'Booked' }, { value: 'NOT_NEEDED', label: 'Not needed' }] },
+  { key: 'home', label: 'Getting home', options: [{ value: 'FAMILY', label: 'Family' }, { value: 'TRANSPORT', label: 'Transport arranged' }, { value: 'OWN_WAY', label: 'On their own' }] },
+] as const
+
+const ANSWER: Record<string, string> = Object.fromEntries(BEFORE.flatMap((b) => b.options.map((o) => [`${b.key}.${o.value}`, o.label])))
 
 // Send a patient home with a summary in plain words. The bed goes to cleaning. Real data.
 const DischargeLive = () => {
@@ -21,7 +27,7 @@ const DischargeLive = () => {
   const admission = useAdmission(id)
   const discharge = useDischarge()
   const [summary, setSummary] = useState('')
-  const [ticks, setTicks] = useState<Record<string, boolean>>({})
+  const [answers, setAnswers] = useState<Answers>({ meds: '', followUp: '', home: '' })
 
   if (!id) {
     const onWard = mine.data?.filter((a) => a.status === 'ADMITTED') ?? []
@@ -48,7 +54,7 @@ const DischargeLive = () => {
   const a = admission.data
   const first = a.patient.name.split(' ')[0]
   const done = discharge.data?.id === a.id ? discharge.data : a.status === 'DISCHARGED' ? a : null
-  const ready = summary.trim() && BEFORE.every((b) => ticks[b.key])
+  const ready = summary.trim() && BEFORE.every((b) => answers[b.key])
 
   if (done) {
     return (
@@ -57,6 +63,11 @@ const DischargeLive = () => {
         <h1 className="font-display text-2xl font-bold">{first} is going home</h1>
         <p className="text-[15px]">{a.bed} on {a.ward} goes to cleaning, then back to the bed manager.</p>
         <p className="rounded-2xl bg-desk p-4 text-[15px]">{done.dischargeSummary}</p>
+        {done.checklist && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {BEFORE.map((b) => <div key={b.key} className="contents"><dt className="sub">{b.label}</dt><dd className="font-semibold">{ANSWER[`${b.key}.${done.checklist?.[b.key]}`]}</dd></div>)}
+          </dl>
+        )}
         <Link to="/" className={btn.primary}>Back to Today</Link>
       </Panel>
     )
@@ -80,13 +91,21 @@ const DischargeLive = () => {
         <div className="flex flex-col gap-5">
           <Panel label="Before they go">
             <Title>Before {first} goes</Title>
-            <div className="flex flex-col gap-3">{BEFORE.map((b) => <Check key={b.key} on={!!ticks[b.key]} onChange={(v) => setTicks({ ...ticks, [b.key]: v })} label={b.label} sub={b.sub} />)}</div>
+            <div className="flex flex-col gap-4">
+              {BEFORE.map((b) => (
+                <div key={b.key} className="flex flex-col gap-1.5">
+                  <p className="text-sm font-semibold">{b.label}</p>
+                  <Choice<string> label={b.label} value={answers[b.key]} options={[...b.options]} onChange={(v) => setAnswers((x) => ({ ...x, [b.key]: v }))} />
+                </div>
+              ))}
+            </div>
+            <p className="sub text-[13px]">Saved with the stay. Ìlera checks there is a booking or prescription when you say there is.</p>
             <Note tone="safe">{first} goes home either way. The bill never holds a patient.</Note>
           </Panel>
           {discharge.isError && <p role="alert" className="rounded-xl bg-[#FCE9DC] px-3.5 py-2.5 text-sm text-[#6B300A]"><span className="font-bold">! </span>{discharge.error.message} Your summary is kept.</p>}
           <button type="button" className={btn.primary} disabled={!ready || discharge.isPending}
-            onClick={async () => { if (await confirm({ title: `Discharge ${first}?`, body: 'Your name goes on the summary, with the time. The bed goes to cleaning.', yes: 'Discharge' })) discharge.mutate({ id: a.id, summary: summary.trim() }) }}>
-            {discharge.isPending ? 'Saving…' : ready ? `Discharge ${first}` : 'Write the summary and tick each item'}
+            onClick={async () => { if (await confirm({ title: `Discharge ${first}?`, body: 'Your name goes on the summary, with the time. The bed goes to cleaning.', yes: 'Discharge' })) discharge.mutate({ id: a.id, summary: summary.trim(), checklist: answers as Checklist }) }}>
+            {discharge.isPending ? 'Saving…' : ready ? `Discharge ${first}` : 'Write the summary and answer each item'}
           </button>
         </div>
       </div>

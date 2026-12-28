@@ -1,6 +1,6 @@
 import { post, request } from '@/lib/api'
 import type {
-  Admission, BedForecast, HandoverNote, HandoverPatient, NewAdmission, NewDose, NewTask, Obs, Round, Shift, WardDetail, WardSummary, WardTask,
+  Admission, BedForecast, Checklist, HandoverNote, HandoverPatient, NewAdmission, NewDose, NewTask, Obs, Round, Shift, WardDetail, WardSummary, WardTask,
 } from './types'
 import type { NewReading } from '@/modules/visits'
 
@@ -15,7 +15,7 @@ export const wardApi = {
   admission: (id: string) => request<Admission>(`/admissions/${id}`),
   giveBed: (id: string, bedId: string) => post<Admission>(`/admissions/${id}/bed`, { bedId }),
   cancelAdmission: (id: string) => post<Admission>(`/admissions/${id}/cancel`),
-  discharge: (id: string, summary: string) => post<Admission>(`/admissions/${id}/discharge`, { summary }),
+  discharge: (id: string, summary: string, checklist: Checklist) => post<Admission>(`/admissions/${id}/discharge`, { summary, checklist }),
   round: (wardId: string, time: string | null) => request<Round>(`/wards/${wardId}/round${time ? `?time=${time}` : ''}`),
   recordDose: ({ orderId, ...d }: NewDose & { orderId: string }) => post<unknown>(`/ward-meds/${orderId}/doses`, d),
   handover: (wardId: string) => request<HandoverPatient[]>(`/wards/${wardId}/handover`),

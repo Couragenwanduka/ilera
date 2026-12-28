@@ -212,7 +212,24 @@ class WardsTheatreIntegrationTest {
 		assertThat(seen).isTrue();
 
 		call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", " "), 400);
-		call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", "Home. Rest for a week."), 200);
+		// The checklist is required, and what it says is checked against bookings and prescriptions.
+		call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", "Home. Rest for a week."), 400);
+		Map<String, Object> booked = Map.of("summary", "Home.", "checklist",
+				Map.of("meds", "NONE", "followUp", "BOOKED", "home", "FAMILY"));
+		assertThat(call(post("/api/admissions/" + id + "/discharge"), doctorToken, booked, 409).get("error").asString())
+			.contains("No follow-up is booked");
+		Map<String, Object> meds = Map.of("summary", "Home.", "checklist",
+				Map.of("meds", "AT_PHARMACY", "followUp", "NOT_NEEDED", "home", "FAMILY"));
+		assertThat(call(post("/api/admissions/" + id + "/discharge"), doctorToken, meds, 409).get("error").asString())
+			.contains("No take-home prescription");
+		Map<String, Object> wrong = Map.of("summary", "Home.", "checklist",
+				Map.of("meds", "NONE", "followUp", "NOT_NEEDED", "home", "TAXI"));
+		call(post("/api/admissions/" + id + "/discharge"), doctorToken, wrong, 400);
+		JsonNode home = call(post("/api/admissions/" + id + "/discharge"), doctorToken, Map.of("summary", "Home. Rest for a week.",
+				"checklist", Map.of("meds", "NONE", "followUp", "NOT_NEEDED", "home", "TRANSPORT")), 200);
+		assertThat(home.get("checklist").get("home").asString()).isEqualTo("TRANSPORT");
+		assertThat(call(get("/api/admissions/" + id), doctorToken, null, 200).get("checklist").get("followUp").asString())
+			.isEqualTo("NOT_NEEDED");
 		call(post("/api/beds/" + bed + "/clean"), doctorToken, null, 403);
 		call(post("/api/beds/" + bed + "/clean"), nurseToken, null, 200);
 		call(post("/api/beds/" + bed + "/clean"), nurseToken, null, 409);

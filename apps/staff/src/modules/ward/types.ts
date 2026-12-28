@@ -18,6 +18,8 @@ export type Admission = {
   reason: string; carePlan: string[]; requestedBy: string; requestedAt: string; bedGivenBy: string | null
   admittedAt: string | null; day: number; dischargedBy: string | null; dischargedAt: string | null
   dischargeSummary: string | null; freeBeds: Array<{ id: string; label: string }>
+  /** What the doctor confirmed at discharge. Null for stays ended by a death, or before it was saved. */
+  checklist: Checklist | null
 }
 
 export type NewAdmission = { patientId: string; visitId?: string; wardId: string; reason: string; carePlan: string[]; expectedDischarge?: string }
@@ -68,3 +70,5 @@ export type Obs = {
 
 /** The obs frequencies a doctor or nurse can choose, in hours. */
 export const OBS_EVERY = [1, 2, 4, 6, 8, 12, 24] as const
+
+export type Checklist = { meds: 'AT_PHARMACY' | 'NONE'; followUp: 'BOOKED' | 'NOT_NEEDED'; home: 'FAMILY' | 'TRANSPORT' | 'OWN_WAY' }

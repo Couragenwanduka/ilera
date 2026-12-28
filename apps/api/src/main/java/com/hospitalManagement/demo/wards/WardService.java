@@ -53,9 +53,12 @@ public class WardService {
 
 	private final Clock clock;
 
+	private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 	public WardService(WardRepository wards, BedRepository beds, AdmissionRepository admissions,
 			PatientRepository patients, DoctorRepository doctors, PatientSummaries summaries, StaffNames staffNames,
-			BillingService billing, Clock clock) {
+			BillingService billing, Clock clock, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+		this.jdbc = jdbc;
 		this.wards = wards;
 		this.beds = beds;
 		this.admissions = admissions;
@@ -203,9 +206,37 @@ public class WardService {
 	/** The doctor sends the patient home. The bed goes to cleaning. The bill never holds a patient. */
 	@Transactional
 	public WardViews.AdmissionView discharge(UUID id, UUID doctorId, String summary) {
+		return discharge(id, doctorId, summary, null);
+	}
+
+	/**
+	 * With a checklist (the discharge screen): "booked" needs a follow-up booking, and "at the pharmacy" a
+	 * prescription written since they came in. Without one: a death ends the stay.
+	 */
+	@Transactional
+	public WardViews.AdmissionView discharge(UUID id, UUID doctorId, String summary, WardViews.Checklist checklist) {
 		Admission a = find(id);
 		if (a.getStatus() != Admission.Status.ADMITTED) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This patient is not on a ward.");
+		}
+		if (checklist != null) {
+			UUID pid = a.getPatient().getId();
+			if ("BOOKED".equals(checklist.followUp()) && jdbc.queryForObject("""
+					SELECT count(*) FROM appointment WHERE patient_id = ? AND status IN ('PENDING', 'CONFIRMED')
+					    AND appointment_date >= (now() AT TIME ZONE 'Africa/Lagos')::date
+					""", Integer.class, pid) == 0) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT,
+						"No follow-up is booked yet. Book it first, or choose \"Not needed\".");
+			}
+			if ("AT_PHARMACY".equals(checklist.meds()) && jdbc.queryForObject("""
+					SELECT count(*) FROM prescription WHERE patient_id = ? AND status <> 'CANCELLED' AND prescribed_at >= ?
+					""", Integer.class, pid, a.getAdmittedAt()) == 0) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT,
+						"No take-home prescription is written yet. Write it first, or choose \"None\".");
+			}
+			a.setDischargeMeds(checklist.meds());
+			a.setDischargeFollowUp(checklist.followUp());
+			a.setDischargeHome(checklist.home());
 		}
 		Bed b = beds.findWithLockById(a.getBedId()).orElseThrow();
 		b.setState(Bed.State.CLEANING);
@@ -241,7 +272,9 @@ public class WardService {
 		return new WardViews.AdmissionView(a.getId(), summaries.of(a.getPatient()), w.getId(), w.getName(), bed,
 				a.getStatus().name(), a.getReason(), lines(a.getCarePlan()), StaffNames.doctor(a.getRequestedBy()),
 				a.getRequestedAt(), staffNames.of(a.getBedGivenBy()), a.getAdmittedAt(), day(a.getAdmittedAt()),
-				staffNames.of(a.getDischargedBy()), a.getDischargedAt(), a.getDischargeSummary(), free);
+				staffNames.of(a.getDischargedBy()), a.getDischargedAt(), a.getDischargeSummary(), free,
+				a.getDischargeMeds() == null ? null
+						: new WardViews.Checklist(a.getDischargeMeds(), a.getDischargeFollowUp(), a.getDischargeHome()));
 	}
 
 	private static WardViews.WardSummary summary(Ward w, List<Bed> list) {

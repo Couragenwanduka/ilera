@@ -82,6 +82,16 @@ public class Admission {
 
 	private OffsetDateTime cancelledAt;
 
+	/** The checklist at discharge: AT_PHARMACY or NONE; BOOKED or NOT_NEEDED; FAMILY, TRANSPORT or OWN_WAY. */
+	@Column(length = 12)
+	private String dischargeMeds;
+
+	@Column(length = 12)
+	private String dischargeFollowUp;
+
+	@Column(length = 12)
+	private String dischargeHome;
+
 	/** The doctor's guess at admission of when the patient goes home. Optional; used by the bed forecast. */
 	private java.time.LocalDate expectedDischarge;
 

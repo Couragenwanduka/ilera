@@ -97,7 +97,7 @@ public class WardController {
 	public WardViews.AdmissionView discharge(@PathVariable UUID id, @RequestBody @Valid WardViews.Discharge in) {
 		UUID doctor = require(Role.DOCTOR).getId();
 		AuditFilter.markPatient(service.patientOf(id));
-		return service.discharge(id, doctor, in.summary());
+		return service.discharge(id, doctor, in.summary(), in.checklist());
 	}
 
 	private SignedInUser require(Role... roles) {

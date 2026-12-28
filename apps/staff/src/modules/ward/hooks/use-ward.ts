@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { NewAdmission } from '../types'
+import type { Checklist, NewAdmission } from '../types'
 import { useInvalidating } from '@/lib/api'
 import { wardApi } from '../api'
 
@@ -24,7 +24,7 @@ export const useGiveBed = () => useInvalidating(BEDS, ({ id, bedId }: { id: stri
 
 export const useCancelAdmission = () => useInvalidating(BEDS, wardApi.cancelAdmission)
 
-export const useDischarge = () => useInvalidating(BEDS, ({ id, summary }: { id: string; summary: string }) => wardApi.discharge(id, summary))
+export const useDischarge = () => useInvalidating(BEDS, ({ id, summary, checklist }: { id: string; summary: string; checklist: Checklist }) => wardApi.discharge(id, summary, checklist))
 
 export const useCleanBed = () => useInvalidating(BEDS, wardApi.cleanBed)
 

@@ -586,8 +586,10 @@ no demo data, so they only work with the API.
 - On the way: the patient says it themselves (on the way, late, can't come);
   nothing tracks their phone. Only the patient's own doctor can message them
   from that screen.
-- The discharge checklist ("medicines, follow-up,
-  getting home") is a reminder on screen and is not saved.
+- The discharge checklist (take-home medicines, follow-up, getting home) is
+  saved with the stay. "Booked" needs a follow-up booking and "at the
+  pharmacy" a prescription written since admission, but Ìlera does not check
+  that transport or family really came.
 - Ward obs (`/nurse/obs`): the patient's doctor or nurse picks how often obs
   are due (every 1 to 24 hours, `PUT /api/admissions/{id}/obs-every`); Ìlera
   never suggests a frequency from the score. A late set shows on the list and
