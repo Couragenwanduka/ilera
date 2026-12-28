@@ -76,6 +76,12 @@ public class CallController {
 		return service.setAbout(id, me.getId(), in.patientId());
 	}
 
+	/** Asks another member of staff into a live staff call. */
+	@PostMapping("/calls/{id}/invite")
+	public CallViews.Call invite(@PathVariable UUID id, @RequestBody @jakarta.validation.Valid CallViews.Invite in) {
+		return service.invite(id, staffOnly().getId(), in.userId());
+	}
+
 	@GetMapping("/calls/{id}/notes")
 	public List<CallViews.Note> notes(@PathVariable UUID id) {
 		return service.notes(id, staffOnly().getId());

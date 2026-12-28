@@ -77,7 +77,7 @@ public class RecordService {
 	/** Notes from calls, newest first, with the other people who were in the call. */
 	private List<RecordViews.CallNote> callNotes(UUID patientId) {
 		return jdbc.query("""
-				SELECT n.written_at, n.written_by, n.body, c.conversation_id, a.doctors_id, a.patient_id
+				SELECT n.written_at, n.written_by, n.body, c.conversation_id, a.doctors_id, a.patient_id, c.id
 				FROM call_note n JOIN call c ON c.id = n.call_id LEFT JOIN appointment a ON a.id = c.appointment_id
 				WHERE n.patient_id = ? AND n.to_record ORDER BY n.written_at DESC LIMIT 50
 				""", (rs, i) -> {
@@ -86,6 +86,8 @@ public class RecordService {
 			UUID conversation = rs.getObject(4, UUID.class);
 			if (conversation != null) {
 				others.addAll(jdbc.queryForList("SELECT user_id FROM conversation_member WHERE conversation_id = ?", UUID.class, conversation));
+				others.addAll(jdbc.queryForList("SELECT user_id FROM call_guest WHERE call_id = ? AND joined_at IS NOT NULL", UUID.class,
+						rs.getObject(7, UUID.class)));
 			}
 			else {
 				others.add(rs.getObject(5, UUID.class));

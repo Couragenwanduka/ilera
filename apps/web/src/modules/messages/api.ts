@@ -21,6 +21,6 @@ export const messages = {
 export const calls = {
   waiting: (appointmentId: string) => post<Waiting>(`/online-visits/${appointmentId}/waiting`),
   info: (id: string) => request<CallInfo>(`/calls/${id}`),
-  pass: (id: string) => post<{ token: string; url: string }>(`/calls/${id}/pass`),
+  pass: (id: string) => post<{ token: string; url: string; iceServers: RTCIceServer[] }>(`/calls/${id}/pass`),
   end: (id: string) => post<CallInfo>(`/calls/${id}/end`),
 }

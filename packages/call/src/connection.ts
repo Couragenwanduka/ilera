@@ -2,7 +2,7 @@ import { Device } from 'mediasoup-client'
 import type { types } from 'mediasoup-client'
 
 /** A pass from the API: a signed token and where the calls service listens (usually /calls). */
-export type Pass = { token: string; url: string }
+export type Pass = { token: string; url: string; iceServers?: RTCIceServer[] }
 
 export type Remote = {
   peerId: string
@@ -54,7 +54,10 @@ export class Connection {
     })
   }
 
+  private iceServers: RTCIceServer[] = []
+
   async join(pass: Pass) {
+    this.iceServers = pass.iceServers ?? []
     // Closed while the pass was on its way (the screen went away): never connect.
     if (this.closed) return
     this.ws = new WebSocket(wsUrl(pass.url))
@@ -81,7 +84,9 @@ export class Connection {
 
   private async transport(direction: 'send' | 'recv') {
     const params = await this.request<types.TransportOptions>('createTransport')
-    const t = direction === 'send' ? this.device.createSendTransport(params) : this.device.createRecvTransport(params)
+    // A TURN relay, when the API gives one, lets phones on strict networks reach the call.
+    const withRelay = this.iceServers.length ? { ...params, iceServers: this.iceServers } : params
+    const t = direction === 'send' ? this.device.createSendTransport(withRelay) : this.device.createRecvTransport(withRelay)
     t.on('connect', ({ dtlsParameters }, ok, fail) => {
       this.request('connectTransport', { transportId: t.id, dtlsParameters }).then(() => ok(), fail)
     })

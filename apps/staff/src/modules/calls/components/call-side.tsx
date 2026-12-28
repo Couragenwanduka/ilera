@@ -3,8 +3,9 @@ import { Note, Panel, Switch, Title } from '@/components/ui'
 import { btn, inputCls } from '@/components/styles'
 import { lagosTime } from '@/lib/format'
 import { useStaff } from '@/lib/session'
+import { useContacts } from '@/modules/messages'
 import { PatientPicker } from '@/modules/records'
-import { useAddNote, useCallNotes, useSetAbout, useShare, useShared, useStopSharing } from '../hooks/use-calls'
+import { useAddNote, useCallNotes, useInvite, useSetAbout, useShare, useShared, useStopSharing } from '../hooks/use-calls'
 import type { CallInfo, RecordPart } from '../types'
 
 const PARTS: Array<[RecordPart, string]> = [['ALLERGIES', 'Allergies'], ['MEDICINES', 'Medicines'], ['VITALS', 'Latest readings'], ['RESULTS', 'Tests'], ['STAYS', 'Stays']]
@@ -100,11 +101,52 @@ const Notes = ({ call }: { call: CallInfo }) => {
   )
 }
 
+const GUEST_STATUS = { INVITED: 'Ringing…', JOINED: 'In the call', DECLINED: 'Said no', MISSED: 'No answer', LEFT: 'Left' }
+
+/** Asks another member of staff into a live staff call. At most four people in a call. */
+const AddSomeone = ({ call }: { call: CallInfo }) => {
+  const contacts = useContacts()
+  const invite = useInvite()
+  const [q, setQ] = useState('')
+  if (call.appointmentId || call.status !== 'LIVE') return null
+  const busy = new Set([call.with?.id, ...call.guests.filter((g) => g.status === 'INVITED' || g.status === 'JOINED').map((g) => g.id)])
+  const inCall = 2 + call.guests.filter((g) => g.status === 'INVITED' || g.status === 'JOINED').length
+  const found = q.trim().length >= 2
+    ? (contacts.data ?? []).filter((c) => c.role !== 'PATIENT' && !busy.has(c.id) && c.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6)
+    : []
+  return (
+    <Panel label="Add someone">
+      <Title>Add someone</Title>
+      {call.guests.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm">
+          {call.guests.map((g) => <li key={g.id} className="flex justify-between"><span className="font-semibold">{g.name}</span><span className="sub">{GUEST_STATUS[g.status]}</span></li>)}
+        </ul>
+      )}
+      {inCall >= 4 ? <p className="sub text-sm">A call holds four people at most.</p> : (
+        <>
+          <input aria-label="Find a colleague to add" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a doctor, nurse or pharmacist" />
+          <ul className="flex flex-col">
+            {found.map((c) => (
+              <li key={c.id} className="flex items-center gap-2 py-1.5">
+                <span className="flex flex-1 flex-col"><span className="text-sm font-semibold">{c.name}</span><span className="sub text-xs">{c.sub}</span></span>
+                <button type="button" className={btn.small} disabled={invite.isPending} onClick={() => invite.mutate({ id: call.id, userId: c.id }, { onSuccess: () => setQ('') })}>Ask in</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {invite.isError && <p role="alert" className="text-sm text-alarm">! {invite.error.message}</p>}
+      <p className="sub text-[13px]">It rings for them. If they leave, the call goes on.</p>
+    </Panel>
+  )
+}
+
 // Beside a staff call or online visit: who it is about, what is shared, and the note.
 const CallSide = ({ call }: { call: CallInfo }) => (
   <div className="flex flex-col gap-5">
     <About call={call} />
     <Sharing call={call} />
+    <AddSomeone call={call} />
     <Notes call={call} />
   </div>
 )

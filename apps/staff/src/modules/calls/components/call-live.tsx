@@ -47,10 +47,15 @@ const Stage = ({ call, onHangUp }: { call: CallInfo; onHangUp: () => void }) => 
   return (
     <section aria-label="Call" className="relative flex min-h-[560px] flex-col overflow-hidden rounded-3xl bg-accent-deep text-white">
       {!(them?.video || them?.screen) && <Adire color={ADIRE[role]} opacity={0.5} />}
-      <div className="absolute inset-0 flex items-center justify-center"><Tile r={them} fallbackName={name} /></div>
+      {c.remotes.length > 1 ? (
+        // Three or four people: one tile each.
+        <div className="absolute inset-0 grid grid-cols-2 gap-1 p-1 pt-20 pb-36">
+          {c.remotes.map((r) => <div key={r.peerId} className="flex items-center justify-center overflow-hidden rounded-2xl bg-black/20"><Tile r={r} fallbackName={r.name} /></div>)}
+        </div>
+      ) : <div className="absolute inset-0 flex items-center justify-center"><Tile r={them} fallbackName={name} /></div>}
       {c.remotes.map((r) => r.audio && <Audio key={r.peerId} track={r.audio} />)}
       <header className="relative flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-black/40 to-transparent p-5">
-        <div><p className="font-display text-2xl font-bold">{name}</p><p className="text-[13px] text-white/80">{call.with?.sub} · private · not recorded</p></div>
+        <div><p className="font-display text-2xl font-bold">{c.remotes.length > 1 ? c.remotes.map((r) => r.name).join(', ') : name}</p><p className="text-[13px] text-white/80">{call.with?.sub} · private · not recorded</p></div>
         <p className="rounded-full bg-black/30 px-3 py-1 text-sm" aria-live="polite">
           {call.status === 'RINGING' ? 'Ringing…' : c.state === 'connecting' ? 'Connecting…' : c.state === 'dropped' ? 'Connection lost' : <><span className="font-mono">{clock}</span> · {c.sharing ? 'You are sharing your screen' : c.camOn ? 'Video' : 'Voice'}</>}
         </p>

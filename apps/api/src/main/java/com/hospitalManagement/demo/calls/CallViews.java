@@ -14,7 +14,14 @@ public final class CallViews {
 
 	public record Call(UUID id, String status, boolean video, boolean startedByMe, Contact with, UUID conversationId,
 			UUID appointmentId, OffsetDateTime createdAt, OffsetDateTime answeredAt, OffsetDateTime endedAt,
-			About about) {
+			About about, List<Guest> guests, boolean guest) {
+	}
+
+	/** Someone asked into the call after it started. */
+	public record Guest(UUID id, String name, String role, String status) {
+	}
+
+	public record Invite(@jakarta.validation.constraints.NotNull UUID userId) {
 	}
 
 	/** The patient a call is about. */

@@ -104,12 +104,58 @@ public class CallService {
 	@Transactional
 	public List<CallViews.Call> incoming(UUID meId) {
 		expireRinging();
-		return jdbc.query("""
+		List<CallViews.Call> asked = jdbc.query("SELECT c." + COLUMNS.replace(", ", ", c.") + """
+				 FROM call c JOIN call_guest g ON g.call_id = c.id AND g.user_id = ?
+				WHERE g.status = 'INVITED' AND c.status = 'LIVE' ORDER BY g.invited_at
+				""", CallService::row, meId).stream().map((r) -> view(r, meId)).toList();
+		List<CallViews.Call> ringing = jdbc.query("""
 				SELECT c.id, c.conversation_id, c.appointment_id, c.video, c.started_by, c.status, c.created_at, c.answered_at, c.ended_at,
 				    c.patient_id, c.patient_set_by
 				FROM call c JOIN conversation_member m ON m.conversation_id = c.conversation_id AND m.user_id = ?
 				WHERE c.status = 'RINGING' AND c.started_by <> ? ORDER BY c.created_at
 				""", CallService::row, meId, meId).stream().map((r) -> view(r, meId)).toList();
+		List<CallViews.Call> all = new java.util.ArrayList<>(ringing);
+		all.addAll(asked);
+		return all;
+	}
+
+	// ---- More people in a staff call ----
+
+	/** At most this many people in one call, the calls service's own limit. */
+	static final int MAX_PEOPLE = 4;
+
+	/** Someone in a live staff call asks another member of staff in. It rings for them. */
+	@Transactional
+	public CallViews.Call invite(UUID id, UUID meId, UUID userId) {
+		Row r = locked(id);
+		requireInCall(r, meId);
+		if (r.conversationId() == null) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "An online visit is between the patient and their doctor.");
+		}
+		if (!"LIVE".equals(r.status())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "The call is not open.");
+		}
+		People.Person them = people.find(userId);
+		if (them == null || !staff(them.role())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only doctors, nurses, pharmacists, the lab and crews can be added.");
+		}
+		if (members(r).contains(userId)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, them.name() + " is already in this call.");
+		}
+		if (members(r).size() >= MAX_PEOPLE) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "A call holds at most " + MAX_PEOPLE + " people.");
+		}
+		jdbc.update("""
+				INSERT INTO call_guest (call_id, user_id, invited_by, invited_at, status) VALUES (?, ?, ?, ?, 'INVITED')
+				ON CONFLICT (call_id, user_id) DO UPDATE SET invited_by = EXCLUDED.invited_by, invited_at = EXCLUDED.invited_at,
+				    status = 'INVITED', joined_at = NULL, left_at = NULL
+				""", id, userId, meId, now());
+		return view(load(id), meId);
+	}
+
+	private String guestStatus(UUID callId, UUID userId) {
+		return jdbc.queryForList("SELECT status FROM call_guest WHERE call_id = ? AND user_id = ?", String.class, callId, userId)
+			.stream().findFirst().orElse(null);
 	}
 
 	@Transactional
@@ -124,6 +170,17 @@ public class CallService {
 	public CallViews.Call answer(UUID id, UUID meId) {
 		Row r = locked(id);
 		requireMember(r, meId);
+		String asGuest = guestStatus(id, meId);
+		if (asGuest != null) {
+			if ("JOINED".equals(asGuest)) {
+				return view(r, meId);
+			}
+			if (!"LIVE".equals(r.status()) || !"INVITED".equals(asGuest)) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "This call has ended.");
+			}
+			jdbc.update("UPDATE call_guest SET status = 'JOINED', joined_at = ? WHERE call_id = ? AND user_id = ?", now(), id, meId);
+			return view(load(id), meId);
+		}
 		if (r.startedBy().equals(meId)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "You started this call.");
 		}
@@ -143,6 +200,13 @@ public class CallService {
 	public CallViews.Call end(UUID id, UUID meId) {
 		Row r = locked(id);
 		requireMember(r, meId);
+		String asGuest = guestStatus(id, meId);
+		if (asGuest != null) {
+			// A guest turning it down or leaving does not end the call for the others.
+			jdbc.update("UPDATE call_guest SET status = ?, left_at = ? WHERE call_id = ? AND user_id = ?",
+					"INVITED".equals(asGuest) ? "DECLINED" : "LEFT", now(), id, meId);
+			return view(load(id), meId);
+		}
 		String to = switch (r.status()) {
 			case "LIVE" -> "ENDED";
 			case "RINGING" -> r.startedBy().equals(meId) ? "MISSED" : "DECLINED";
@@ -150,6 +214,8 @@ public class CallService {
 		};
 		if (to != null) {
 			jdbc.update("UPDATE call SET status = ?, ended_at = ?, ended_by = ? WHERE id = ?", to, now(), meId, id);
+			jdbc.update("UPDATE call_guest SET status = CASE WHEN status = 'INVITED' THEN 'MISSED' ELSE 'LEFT' END, left_at = ? "
+					+ "WHERE call_id = ? AND status IN ('INVITED', 'JOINED')", now(), id);
 		}
 		return view(load(id), meId);
 	}
@@ -158,7 +224,9 @@ public class CallService {
 	public CallPass.Issued pass(UUID id, UUID meId) {
 		Row r = load(id);
 		requireMember(r, meId);
-		boolean ok = "LIVE".equals(r.status()) || ("RINGING".equals(r.status()) && r.startedBy().equals(meId) && !rangOut(r));
+		String asGuest = guestStatus(id, meId);
+		boolean ok = asGuest != null ? "LIVE".equals(r.status()) && "JOINED".equals(asGuest)
+				: "LIVE".equals(r.status()) || ("RINGING".equals(r.status()) && r.startedBy().equals(meId) && !rangOut(r));
 		if (!ok) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This call has ended.");
 		}
@@ -250,6 +318,8 @@ public class CallService {
 	private void expireRinging() {
 		jdbc.update("UPDATE call SET status = 'MISSED', ended_at = ? WHERE status = 'RINGING' AND created_at < ?",
 				now(), now().minusSeconds(RING_SECONDS));
+		jdbc.update("UPDATE call_guest SET status = 'MISSED', left_at = ? WHERE status = 'INVITED' AND invited_at < ?",
+				now(), now().minusSeconds(RING_SECONDS));
 	}
 
 	private boolean rangOut(Row r) {
@@ -271,9 +341,14 @@ public class CallService {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find this call."));
 	}
 
+	/** The pair in the conversation (or visit), and guests asked in or in the call now. */
 	private List<UUID> members(Row r) {
 		if (r.conversationId() != null) {
-			return jdbc.queryForList("SELECT user_id FROM conversation_member WHERE conversation_id = ?", UUID.class, r.conversationId());
+			List<UUID> all = new java.util.ArrayList<>(
+					jdbc.queryForList("SELECT user_id FROM conversation_member WHERE conversation_id = ?", UUID.class, r.conversationId()));
+			all.addAll(jdbc.queryForList("SELECT user_id FROM call_guest WHERE call_id = ? AND status IN ('INVITED', 'JOINED')",
+					UUID.class, r.id()));
+			return all;
 		}
 		Appt a = appointment(r.appointmentId());
 		return List.of(a.patientId(), a.doctorId());
@@ -285,10 +360,34 @@ public class CallService {
 		}
 	}
 
+	/** A member who is in the call: a guest who has only been asked in sees no notes or record yet. */
+	private void requireInCall(Row r, UUID meId) {
+		requireMember(r, meId);
+		String asGuest = guestStatus(r.id(), meId);
+		if (asGuest != null && !"JOINED".equals(asGuest)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Join the call first.");
+		}
+	}
+
 	private CallViews.Call view(Row r, UUID meId) {
-		UUID other = members(r).stream().filter((u) -> !u.equals(meId)).findFirst().orElse(null);
+		List<CallViews.Guest> guests = new java.util.ArrayList<>();
+		UUID invitedBy = null;
+		for (Object[] g : jdbc.query("SELECT user_id, status, invited_by FROM call_guest WHERE call_id = ? ORDER BY invited_at",
+				(rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class) }, r.id())) {
+			People.Person p = people.find((UUID) g[0]);
+			guests.add(new CallViews.Guest((UUID) g[0], p == null ? "Someone" : p.name(), p == null ? null : p.role().name(), (String) g[1]));
+			if (meId.equals(g[0])) {
+				invitedBy = (UUID) g[2];
+			}
+		}
+		// A guest sees who asked them in; the pair see each other.
+		UUID other = invitedBy != null ? invitedBy
+				: (r.conversationId() != null
+						? jdbc.queryForList("SELECT user_id FROM conversation_member WHERE conversation_id = ?", UUID.class, r.conversationId())
+							.stream().filter((u) -> !u.equals(meId)).findFirst().orElse(null)
+						: members(r).stream().filter((u) -> !u.equals(meId)).findFirst().orElse(null));
 		return new CallViews.Call(r.id(), r.status(), r.video(), r.startedBy().equals(meId), contact(other == null ? null : people.find(other)),
-				r.conversationId(), r.appointmentId(), r.createdAt(), r.answeredAt(), r.endedAt(), about(r));
+				r.conversationId(), r.appointmentId(), r.createdAt(), r.answeredAt(), r.endedAt(), about(r), guests, invitedBy != null);
 	}
 
 	// ---- The patient a call is about, its notes, and what is shared ----
@@ -313,7 +412,7 @@ public class CallService {
 	@Transactional
 	public CallViews.Call setAbout(UUID id, UUID meId, UUID patientId) {
 		Row r = locked(id);
-		requireMember(r, meId);
+		requireInCall(r, meId);
 		if (r.conversationId() == null) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "An online visit is always about its own patient.");
 		}
@@ -329,7 +428,7 @@ public class CallService {
 	@Transactional
 	public List<CallViews.Note> addNote(UUID id, UUID meId, CallViews.NewNote in) {
 		Row r = load(id);
-		requireMember(r, meId);
+		requireInCall(r, meId);
 		UUID patient = patientOf(r);
 		if (in.toRecord() && patient == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick the patient this call is about first.");
@@ -341,7 +440,7 @@ public class CallService {
 	}
 
 	public List<CallViews.Note> notes(UUID id, UUID meId) {
-		requireMember(load(id), meId);
+		requireInCall(load(id), meId);
 		return jdbc.query("SELECT id, body, to_record, written_by, written_at FROM call_note WHERE call_id = ? ORDER BY written_at",
 				(rs, i) -> new CallViews.Note(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3),
 						staffNames.of(rs.getObject(4, UUID.class)), meId.equals(rs.getObject(4, UUID.class)),
@@ -352,7 +451,7 @@ public class CallService {
 	@Transactional
 	public CallViews.Shared share(UUID id, UUID meId, CallViews.Part part) {
 		Row r = locked(id);
-		requireMember(r, meId);
+		requireInCall(r, meId);
 		if (r.conversationId() == null) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Sharing a record is for staff calls.");
 		}
@@ -370,14 +469,14 @@ public class CallService {
 
 	@Transactional
 	public void stopSharing(UUID id, UUID meId) {
-		requireMember(load(id), meId);
+		requireInCall(load(id), meId);
 		jdbc.update("UPDATE call_share SET stopped_at = ? WHERE call_id = ? AND stopped_at IS NULL", now(), id);
 	}
 
 	/** What is on show now, or null. Ends with the call. */
 	public CallViews.Shared shared(UUID id, UUID meId) {
 		Row r = load(id);
-		requireMember(r, meId);
+		requireInCall(r, meId);
 		if (!"LIVE".equals(r.status())) {
 			return null;
 		}

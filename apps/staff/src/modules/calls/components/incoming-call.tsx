@@ -21,7 +21,7 @@ const IncomingCall = () => {
     <div role="alertdialog" aria-label={`Call from ${call.with?.name}`} className="sticky top-3 z-30 flex flex-wrap items-center gap-3 rounded-2xl bg-accent-deep p-3 pl-4 text-white shadow-lg">
       <span className="animate-pulse rounded-full motion-reduce:animate-none"><Avatar ini={initials(call.with?.name ?? '?')} kind={AVATAR_OF[call.with?.role ?? 'DOCTOR']} size={40} /></span>
       <span className="flex flex-1 flex-col">
-        <span className="font-semibold">{call.with?.name} is calling</span>
+        <span className="font-semibold">{call.guest ? `${call.with?.name} asks you into a call` : `${call.with?.name} is calling`}</span>
         <span className="text-[13px] text-white/75">{call.video ? 'Video call' : 'Voice call'} · {call.with?.sub}</span>
       </span>
       <button type="button" disabled={answer.isPending} className="flex h-11 items-center gap-2 rounded-xl bg-[#2E8B57] px-4 font-semibold"

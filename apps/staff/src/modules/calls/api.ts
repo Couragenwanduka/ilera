@@ -8,6 +8,7 @@ export const callsApi = {
   answerCall: (id: string) => post<CallInfo>(`/calls/${id}/answer`),
   endCall: (id: string) => post<CallInfo>(`/calls/${id}/end`),
   callPass: (id: string) => post<CallPass>(`/calls/${id}/pass`),
+  invite: (id: string, userId: string) => post<CallInfo>(`/calls/${id}/invite`, { userId }),
   setAbout: (id: string, patientId: string | null) => request<CallInfo>(`/calls/${id}/about`, { method: 'PUT', body: JSON.stringify({ patientId }) }),
   notes: (id: string) => request<CallNote[]>(`/calls/${id}/notes`),
   addNote: ({ id, body, toRecord }: { id: string; body: string; toRecord: boolean }) => post<CallNote[]>(`/calls/${id}/notes`, { body, toRecord }),

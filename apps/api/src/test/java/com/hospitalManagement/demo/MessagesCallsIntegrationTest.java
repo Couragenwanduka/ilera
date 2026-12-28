@@ -380,4 +380,45 @@ class MessagesCallsIntegrationTest {
 		mvc.perform(get("/api/messages/files/" + fileId).header("Authorization", patientToken)).andExpect(status().is(404));
 	}
 
+	@Test
+	void aThirdPersonIsAskedIntoALiveCallAndLeavesWithoutEndingIt() throws Exception {
+		String convo = call(post("/api/messages/with/" + doctorId), nurseToken, null, 200).get("id").asString();
+		String callId = call(post("/api/calls"), nurseToken, Map.of("conversationId", convo, "video", false), 201).get("id").asString();
+		String base = "/api/calls/" + callId;
+		UUID pharmacistId = id(pharmacistToken);
+		// Not before it is answered.
+		call(post(base + "/invite"), nurseToken, Map.of("userId", pharmacistId), 409);
+		call(post(base + "/answer"), doctorToken, null, 200);
+		call(post(base + "/invite"), nurseToken, Map.of("userId", ada.getId()), 400);
+		call(post(base + "/invite"), nurseToken, Map.of("userId", doctorId), 409);
+		call(post(base + "/invite"), pharmacistToken, Map.of("userId", pharmacistId), 404);
+		JsonNode live = call(post(base + "/invite"), nurseToken, Map.of("userId", pharmacistId), 200);
+		assertThat(live.get("guests").get(0).get("status").asString()).isEqualTo("INVITED");
+
+		// It rings for them, showing who asked; no pass until they answer.
+		JsonNode ringing = call(get("/api/calls/incoming"), pharmacistToken, null, 200);
+		assertThat(ringing).hasSize(1);
+		assertThat(ringing.get(0).get("with").get("id").asString()).isEqualTo(nurseId.toString());
+		assertThat(ringing.get(0).get("guest").asBoolean()).isTrue();
+		call(post(base + "/pass"), pharmacistToken, null, 409);
+		call(get(base + "/notes"), pharmacistToken, null, 409);
+		call(post(base + "/answer"), pharmacistToken, null, 200);
+		call(get(base + "/notes"), pharmacistToken, null, 200);
+		call(post(base + "/pass"), pharmacistToken, null, 200);
+		assertThat(call(get("/api/calls/incoming"), pharmacistToken, null, 200)).isEmpty();
+
+		// The guest leaves: the call goes on for the other two, and the guest cannot get back in on that pass.
+		call(post(base + "/end"), pharmacistToken, null, 200);
+		assertThat(call(get(base), nurseToken, null, 200).get("status").asString()).isEqualTo("LIVE");
+		call(post(base + "/pass"), pharmacistToken, null, 404);
+
+		// Asked again, they can join again; when the pair hang up, it ends for everyone.
+		call(post(base + "/invite"), doctorToken, Map.of("userId", pharmacistId), 200);
+		call(post(base + "/answer"), pharmacistToken, null, 200);
+		call(post(base + "/end"), doctorToken, null, 200);
+		JsonNode done = call(get(base), nurseToken, null, 200);
+		assertThat(done.get("status").asString()).isEqualTo("ENDED");
+		assertThat(done.get("guests").get(0).get("status").asString()).isEqualTo("LEFT");
+	}
+
 }

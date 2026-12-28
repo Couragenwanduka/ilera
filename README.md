@@ -576,10 +576,16 @@ no demo data, so they only work with the API.
   Prices are development data for finance to replace.
   The Paystack flow is tested against a stand-in for Paystack, not the real
   service; try it with a test key before going live.
-- Calls: one-to-one only (no adding a third person yet), and there is no TURN
-  server, so a phone behind a strict network may not connect; production needs
-  one (for example coturn) and `CALLS_ANNOUNCED_ADDRESS` set to the server's
-  public address. A staff call can be about one patient: doctors and nurses
+- Calls: someone in a live staff call can ask up to two more staff in (four
+  people at most); it rings for them, and a guest leaving does not end the
+  call. Online visits stay between the patient and their doctor. A TURN relay
+  (coturn) is in Docker Compose behind the `turn` profile
+  (`docker compose --profile turn up`), and the API hands out passwords that
+  last six hours when `TURN_URLS` and `TURN_SECRET` are set. It has been checked
+  that compose accepts it and that the passwords match coturn's shared-secret
+  form, but no call has been tried through it on a real strict network. It runs
+  without TLS (port 5349 is not set up), and `CALLS_ANNOUNCED_ADDRESS` must
+  still be the server's public address. A staff call can be about one patient: doctors and nurses
   show one part of that record (allergies, medicines, readings, tests or
   stays) as plain lines, and call notes can go on the record, kept as written.
   Sharing is not a screen share of the record page, and the patient app has no

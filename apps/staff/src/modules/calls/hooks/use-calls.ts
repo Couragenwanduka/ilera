@@ -39,3 +39,5 @@ export const useShared = (id: string, open: boolean) =>
 export const useShare = () => useCallMutation(({ id, part }: { id: string; part: import('../types').RecordPart }) => callsApi.share(id, part))
 
 export const useStopSharing = () => useCallMutation(callsApi.stopSharing)
+
+export const useInvite = () => useCallMutation(({ id, userId }: { id: string; userId: string }) => callsApi.invite(id, userId))
