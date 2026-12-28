@@ -37,3 +37,8 @@ export type FamilyLink = {
   id: string; personId: string; name: string; hospitalNumber: string; relation: string; status: string
   askedAt: string; answeredAt: string | null; stay: string | null; ambulanceOnTheWay: boolean
 }
+
+export type Closure = { id: string; theatreId: string | null; theatre: string; from: string; to: string; reason: string; setBy: string | null; setAt: string }
+export type NewClosure = { theatreId: string | null; from: string; to: string; reason: string }
+export type OnCallDoctor = { id: string; name: string; specialization: string | null }
+export type OnCallRota = { hours: string; nights: Array<{ date: string; doctors: OnCallDoctor[] }>; doctors: OnCallDoctor[] }

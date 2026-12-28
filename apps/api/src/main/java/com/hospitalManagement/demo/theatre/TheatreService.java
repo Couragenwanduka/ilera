@@ -103,6 +103,7 @@ public class TheatreService {
 		Map<UUID, List<Surgery>> taken = surgeries.overlapping(windowFrom, windowTo)
 			.stream()
 			.collect(Collectors.groupingBy(Surgery::getTheatreId));
+		List<Closure> shut = closures(windowFrom, windowTo);
 		List<TheatreViews.Slot> out = new ArrayList<>();
 		for (int d = fromDay; d <= toDay && out.size() < MAX_SLOTS; d++) {
 			LocalDate day = today.plusDays(d);
@@ -119,7 +120,8 @@ public class TheatreService {
 				for (Theatre room : rooms) {
 					boolean free = taken.getOrDefault(room.getId(), List.of())
 						.stream()
-						.noneMatch(x -> x.getStartsAt().isBefore(e) && x.getEndsAt().isAfter(s));
+						.noneMatch(x -> x.getStartsAt().isBefore(e) && x.getEndsAt().isAfter(s))
+							&& shut.stream().noneMatch(c -> c.covers(room.getId(), s, e));
 					if (free) {
 						out.add(new TheatreViews.Slot(room.getId(), room.getName(), s));
 						thisDay++;
@@ -129,6 +131,71 @@ public class TheatreService {
 			}
 		}
 		return out;
+	}
+
+	// ---- Closures ---------------------------------------------------------------------------
+
+	/** A closure; theatreId null closes every theatre. */
+	record Closure(UUID theatreId, OffsetDateTime from, OffsetDateTime to, String reason) {
+		boolean covers(UUID room, OffsetDateTime s, OffsetDateTime e) {
+			return (theatreId == null || theatreId.equals(room)) && from.isBefore(e) && to.isAfter(s);
+		}
+	}
+
+	private List<Closure> closures(OffsetDateTime from, OffsetDateTime to) {
+		return jdbc.query("SELECT theatre_id, from_at, to_at, reason FROM theatre_closure WHERE from_at < ? AND to_at > ?",
+				(rs, i) -> new Closure(rs.getObject(1, UUID.class), rs.getObject(2, OffsetDateTime.class),
+						rs.getObject(3, OffsetDateTime.class), rs.getString(4)),
+				to, from);
+	}
+
+	@Transactional(readOnly = true)
+	public List<TheatreViews.ClosureView> upcomingClosures() {
+		return jdbc.query("""
+				SELECT c.id, c.theatre_id, t.name, c.from_at, c.to_at, c.reason, c.set_by, c.set_at
+				FROM theatre_closure c LEFT JOIN theatre t ON t.id = c.theatre_id
+				WHERE c.to_at > ? ORDER BY c.from_at
+				""", (rs, i) -> new TheatreViews.ClosureView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+				rs.getString(3) == null ? "Every theatre" : rs.getString(3), rs.getObject(4, OffsetDateTime.class),
+				rs.getObject(5, OffsetDateTime.class), rs.getString(6), staffNames.of(rs.getObject(7, UUID.class)),
+				rs.getObject(8, OffsetDateTime.class)), OffsetDateTime.now(clock));
+	}
+
+	/** Closes a theatre (or all). Refused while surgeries are booked inside it: move them first. */
+	@Transactional
+	public List<TheatreViews.ClosureView> close(TheatreViews.NewClosure in, UUID by) {
+		if (!in.to().isAfter(in.from())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The end comes after the start.");
+		}
+		if (in.to().isBefore(OffsetDateTime.now(clock))) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That time has passed.");
+		}
+		if (in.theatreId() != null && !theatres.existsById(in.theatreId())) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that theatre.");
+		}
+		List<String> booked = surgeries.overlapping(in.from(), in.to())
+			.stream()
+			.filter(x -> in.theatreId() == null || x.getTheatreId().equals(in.theatreId()))
+			.map(x -> x.getProcedure() + " at "
+					+ x.getStartsAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDateTime().toString().replace('T', ' '))
+			.toList();
+		if (!booked.isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"Surgeries are booked then: " + String.join("; ", booked) + ". Move them first.");
+		}
+		jdbc.update("""
+				INSERT INTO theatre_closure (id, theatre_id, from_at, to_at, reason, set_by, set_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?)
+				""", UUID.randomUUID(), in.theatreId(), in.from(), in.to(), in.reason().trim(), by, OffsetDateTime.now(clock));
+		return upcomingClosures();
+	}
+
+	@Transactional
+	public List<TheatreViews.ClosureView> reopen(UUID id) {
+		if (jdbc.update("DELETE FROM theatre_closure WHERE id = ?", id) == 0) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that closure.");
+		}
+		return upcomingClosures();
 	}
 
 	// ---- Booking ----------------------------------------------------------------------------
@@ -152,6 +219,13 @@ public class TheatreService {
 		if (!sameDay || from.isBefore(OPENS) || to.isAfter(CLOSES)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Theatres run 08:00 to 18:00. Choose a time inside that.");
 		}
+		closures(start, end).stream()
+			.filter(c -> c.covers(room.getId(), start, end))
+			.findFirst()
+			.ifPresent(c -> {
+				throw new ResponseStatusException(HttpStatus.CONFLICT,
+						room.getName() + " is closed then: " + c.reason() + ". Choose another time.");
+			});
 		boolean clash = surgeries.overlapping(start, end).stream().anyMatch(s -> s.getTheatreId().equals(room.getId()));
 		if (clash) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, room.getName() + " was just booked at that time. Choose another.");

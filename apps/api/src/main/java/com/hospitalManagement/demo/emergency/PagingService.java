@@ -1,6 +1,7 @@
 package com.hospitalManagement.demo.emergency;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
@@ -244,7 +245,22 @@ public class PagingService {
 				LIMIT 1
 				""", UUID.class, now.toLocalTime(), now.toLocalTime(), already.toArray(UUID[]::new), now.toLocalDate(),
 				now.toLocalTime(), now.toLocalTime());
-		return picks.isEmpty() ? null : picks.get(0);
+		if (!picks.isEmpty()) {
+			return picks.get(0);
+		}
+		// Nobody working: the doctor on call tonight (from 18:00, or last night's until 08:00).
+		LocalDate night = now.toLocalTime().isBefore(OnCallService.ENDS) ? now.toLocalDate().minusDays(1) : now.toLocalDate();
+		if (!OnCallService.covers(now.toLocalTime())) {
+			return null;
+		}
+		List<UUID> onCall = jdbc.queryForList("""
+				SELECT d.id FROM doctor_on_call o JOIN doctor d ON d.id = o.doctor_id
+				WHERE o.on_date = ? AND coalesce(d.is_available, true) AND NOT (d.id = ANY(?))
+				ORDER BY (SELECT count(*) FROM emergency_page p WHERE p.doctor_id = d.id AND p.closed_at IS NULL
+				              AND p.passed_to IS NULL AND (p.answer IS NULL OR p.answer = 'COMING')), d.last_name
+				LIMIT 1
+				""", UUID.class, night, already.toArray(UUID[]::new));
+		return onCall.isEmpty() ? null : onCall.get(0);
 	}
 
 	/** This page and the ones before it, back to the first. */

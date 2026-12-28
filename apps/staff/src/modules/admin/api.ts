@@ -1,9 +1,15 @@
 import { post, request } from '@/lib/api'
 import type {
-  Accounts, ActivityDay, DeskLink, FamilyLink, ActivityKind, Department, Directory, NewDepartment, NewDoctor, NewPerson, Overview, Person, Rule, SetupCode, StaffRole, VisitRow,
+  Accounts, ActivityDay, Closure, NewClosure, OnCallRota, DeskLink, FamilyLink, ActivityKind, Department, Directory, NewDepartment, NewDoctor, NewPerson, Overview, Person, Rule, SetupCode, StaffRole, VisitRow,
 } from './types'
 
 export const adminApi = {
+  theatres: async () => (await request<{ theatres: Array<{ id: string; name: string }> }>('/theatres/day')).theatres,
+  closures: () => request<Closure[]>('/theatres/closures'),
+  closeTheatre: (c: NewClosure) => post<Closure[]>('/theatres/closures', c),
+  reopenTheatre: (id: string) => post<Closure[]>(`/theatres/closures/${id}/reopen`),
+  onCall: () => request<OnCallRota>('/on-call'),
+  setOnCall: ({ date, doctorIds }: { date: string; doctorIds: string[] }) => request<OnCallRota>('/on-call', { method: 'PUT', body: JSON.stringify({ date, doctorIds }) }),
   overview: () => request<Overview>('/admin/overview'),
   visits: (day: string) => request<VisitRow[]>(`/admin/visits?day=${day}`),
   move: ({ id, ...m }: { id: string; doctorId: string; date: string; time: string }) => post<VisitRow>(`/admin/appointments/${id}/move`, m),

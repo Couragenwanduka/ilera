@@ -43,6 +43,23 @@ public class TheatreController {
 		return service.day(date);
 	}
 
+	@GetMapping("/theatres/closures")
+	public List<TheatreViews.ClosureView> closures() {
+		require(Role.DOCTOR, Role.NURSE, Role.ADMIN);
+		return service.upcomingClosures();
+	}
+
+	@PostMapping("/theatres/closures")
+	public List<TheatreViews.ClosureView> close(@jakarta.validation.Valid @RequestBody TheatreViews.NewClosure in) {
+		return service.close(in, require(Role.ADMIN).getId());
+	}
+
+	@PostMapping("/theatres/closures/{id}/reopen")
+	public List<TheatreViews.ClosureView> reopen(@PathVariable UUID id) {
+		require(Role.ADMIN);
+		return service.reopen(id);
+	}
+
 	@GetMapping("/theatres/slots")
 	public List<TheatreViews.Slot> slots(@RequestParam int minutes, @RequestParam Surgery.Urgency urgency) {
 		require(Role.DOCTOR);

@@ -20,3 +20,10 @@ export const useAddDepartment = () => useInvalidating(['departments'], adminApi.
 export const useAddDoctor = () => useInvalidating(A, adminApi.addDoctor)
 export const useDoctorList = () => useQuery({ queryKey: ['doctors'], queryFn: adminApi.doctors, staleTime: 5 * 60_000 })
 export const useDeskLink = () => useInvalidating(A, adminApi.deskLink)
+
+export const useTheatres = () => useQuery({ queryKey: [...A, 'theatres'], queryFn: adminApi.theatres, staleTime: Infinity })
+export const useClosures = () => useQuery({ queryKey: [...A, 'closures'], queryFn: adminApi.closures })
+export const useCloseTheatre = () => useInvalidating(A, adminApi.closeTheatre)
+export const useReopenTheatre = () => useInvalidating(A, adminApi.reopenTheatre)
+export const useOnCall = () => useQuery({ queryKey: [...A, 'on-call'], queryFn: adminApi.onCall })
+export const useSetOnCall = () => useInvalidating(A, adminApi.setOnCall)

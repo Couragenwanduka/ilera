@@ -15,7 +15,7 @@ import { SchedulePage } from '@/modules/schedule'
 import { AdminOverviewPage, DoctorTodayPage, NurseShiftPage } from '@/modules/home'
 import { CallInPage, CrewJobPage, CrewShell, DispatchPage, EdgeCasePage, FleetPage, HospitalsPage, LookBackPage, SceneRiskPage, VanLinkPage } from '@/modules/ambulance'
 import { MoneyPage } from '@/modules/billing'
-import { ActivityPage, AddDoctorPage, DepartmentsPage, FamilyLinksPage, RolesPage, StaffListPage } from '@/modules/admin'
+import { ActivityPage, AddDoctorPage, DepartmentsPage, FamilyLinksPage, RolesPage, StaffListPage, TheatreOnCallPage } from '@/modules/admin'
 import { AdminStockPage, CollectPage, ExpiryPage, QueuePage, RestockPage, SafetyPage, StockPage } from '@/modules/pharmacy'
 import { ModelsPage } from '@/modules/models'
 import NotFound from '@/components/not-found'
@@ -120,6 +120,7 @@ export const router = createBrowserRouter([
       { path: 'models', element: <ModelsPage /> },
       { path: 'partners', element: <PartnersPage /> },
       { path: 'fleet', element: <FleetPage /> },
+      { path: 'theatres', element: <TheatreOnCallPage /> },
       { path: 'hospitals', element: <HospitalsPage /> },
       { path: 'roles', element: <RolesPage /> },
       { path: 'activity', element: <ActivityPage /> },

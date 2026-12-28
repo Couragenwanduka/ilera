@@ -608,8 +608,11 @@ no demo data, so they only work with the API.
   never suggests a frequency from the score. A late set shows on the list and
   as the "Ward obs" menu count, but nothing rings or pages anyone. The list's
   NEWS2 pill shows only the number, even when readings were missing.
-- Surgery times are offered every day of the week; there are no theatre
-  closures or staff rotas yet.
+- Surgery times are offered every day of the week, 08:00 to 18:00. The admin
+  closes a theatre, or all of them, for a while (`/admin/theatres`,
+  `POST /api/theatres/closures`); booking times skip it, a booking inside it
+  is refused, and a closure over a booked surgery is refused until the
+  surgery is moved. There is no theatre staff rota.
 - Lab bench: the scientist types each value, the range the lab uses and the
   flag; the app sets no ranges or flags itself. A critical value shows as a red
   alert on every screen of the ordering doctor until they mark it seen or sign
@@ -657,8 +660,13 @@ no demo data, so they only work with the API.
   - Someone who came in unknown needs their record linked before medicine
     orders, an admission or a bill.
   - There is no live video from the van.
-  - Stepping up picks doctors by their working hours and time off. It does
-    not yet know who is on call at night.
+  - Stepping up picks a doctor working now (by working hours and time off).
+    If nobody is working, it pages the doctor on call that night
+    (`/admin/theatres`, `PUT /api/on-call`; nights run 18:00 to 08:00, a
+    placeholder for the hospital to confirm). Between 08:00 and 18:00 with
+    nobody working, it still says to call the head of department. Paging
+    the on-call doctor is not tested yet, by test or by hand: the tests
+    can't set the time of day.
 - Deaths:
   - There is no official death certificate. The doctor can print a death
     notice (`/death-notice/{id}`, and from the release desk) made only from

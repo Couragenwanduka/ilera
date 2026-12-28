@@ -35,6 +35,16 @@ public final class TheatreViews {
 	public record Slot(UUID theatreId, String theatre, OffsetDateTime startsAt) {
 	}
 
+	public record ClosureView(UUID id, UUID theatreId, String theatre, OffsetDateTime from, OffsetDateTime to,
+			String reason, String setBy, OffsetDateTime setAt) {
+	}
+
+	/** theatreId null closes every theatre. */
+	public record NewClosure(UUID theatreId, @jakarta.validation.constraints.NotNull OffsetDateTime from,
+			@jakarta.validation.constraints.NotNull OffsetDateTime to,
+			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 160) String reason) {
+	}
+
 	public record NewSurgery(@NotNull UUID patientId, @NotBlank @Size(max = 160) String procedure,
 			@Min(15) @Max(480) int minutes, @NotNull Surgery.Urgency urgency, @NotNull UUID theatreId,
 			@NotNull OffsetDateTime startsAt) {
