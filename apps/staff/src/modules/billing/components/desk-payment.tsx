@@ -10,7 +10,7 @@ import { lagosDay } from '@/lib/format'
 const METHODS: Array<[PayMethod, string]> = [['CASH', 'Cash'], ['CARD_AT_DESK', 'Card'], ['TRANSFER_AT_DESK', 'Transfer']]
 
 // What this patient still owes, and taking it at the desk. Nothing waits for payment.
-const DeskPayment = ({ patientId, firstName }: { patientId: string; firstName: string }) => {
+const DeskPayment = ({ patientId, firstName, note }: { patientId: string; firstName: string; note?: string }) => {
   const confirm = useConfirm()
   const bill = useBill(patientId)
   const pay = usePayAtDesk()
@@ -62,7 +62,7 @@ const DeskPayment = ({ patientId, firstName }: { patientId: string; firstName: s
           </button>
         </>
       )}
-      <Note>{firstName} gets the medicines either way. The bill never holds a patient.</Note>
+      <Note>{note ?? `${firstName} gets the medicines either way. The bill never holds a patient.`}</Note>
     </section>
   )
 }

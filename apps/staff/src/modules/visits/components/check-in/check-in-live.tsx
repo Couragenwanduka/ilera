@@ -1,9 +1,10 @@
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
 import { btn, inputCls } from '@/components/styles'
 import { Choice, PageHead, Panel, Title } from '@/components/ui'
 import ReminderList from './reminder-list'
+import { DeskPayment } from '@/modules/billing'
 import { useStaff } from '@/lib/session'
 import { AllergyPills, StatusPill } from '../status-pills'
 import { useCheckIn, useFrontDesk, useMarkMissed, useWalkIn } from '../../hooks/use-visits'
@@ -27,6 +28,11 @@ const CheckinLive = () => {
   const [walk, setWalk] = useState({ name: '', phone: '', why: '' })
   const [level, setLevel] = useState<Priority>('ROUTINE')
   const [done, setDone] = useState<string | null>(null)
+  const [billFor, setBillFor] = useState<{ id: string; name: string } | null>(null)
+  // On a narrow screen the bill opens below the list, so bring it into view when it opens.
+  const showBill = useCallback((el: HTMLDivElement | null) => {
+    el?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [])
 
   const q = find.trim().toLowerCase()
   const rows = (desk.data ?? []).filter((r) => !q || r.patient.name.toLowerCase().includes(q) || r.patient.hospitalNumber.toLowerCase().includes(q))
@@ -79,6 +85,10 @@ const CheckinLive = () => {
                                   if (await confirm({ title: `${r.patient.name} didn't come?`, body: `Marks the ${r.time} booking as missed. If they turn up later, check them in as usual.`, yes: "Didn't come" })) missed.mutate(r.appointmentId!)
                                 }}>Didn't come</button>
                             )}
+                            {r.visitId && (
+                              <button type="button" className="text-xs font-semibold text-teal" aria-pressed={billFor?.id === r.patient.id}
+                                onClick={() => setBillFor({ id: r.patient.id, name: r.patient.name })}>Bill</button>
+                            )}
                           </span>
                         </td>
                       </tr>
@@ -90,6 +100,15 @@ const CheckinLive = () => {
           )}
         </div>
         <div className="flex flex-col gap-5 self-start">
+        {billFor && (
+          <div key={billFor.id} ref={showBill}>
+          <Panel label={`Payment for ${billFor.name}`}>
+            <Title right={<button type="button" className="sub text-sm font-semibold" onClick={() => setBillFor(null)}>Close</button>}>{billFor.name}</Title>
+            <DeskPayment key={billFor.id} patientId={billFor.id} firstName={billFor.name.split(' ')[0]}
+              note={`${billFor.name.split(' ')[0]} is seen either way. Paying is never a reason to wait in the queue.`} />
+          </Panel>
+          </div>
+        )}
         <Panel label="Walk-in">
           <Title>Walk-in</Title>
           <p className="sub text-sm">No booking. Takes about a minute. They get a hospital number now.</p>

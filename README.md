@@ -560,8 +560,7 @@ no demo data, so they only work with the API.
   refund is flagged on the Money page and done by hand. Ward nights show on the
   bill only at discharge. Prices are development data for finance to replace.
   The Paystack flow is tested against a stand-in for Paystack, not the real
-  service; try it with a test key before going live. The check-in desk does
-  not take payment yet (the API allows it).
+  service; try it with a test key before going live.
 - Calls: one-to-one only (no adding a third person yet), and there is no TURN
   server, so a phone behind a strict network may not connect; production needs
   one (for example coturn) and `CALLS_ANNOUNCED_ADDRESS` set to the server's
