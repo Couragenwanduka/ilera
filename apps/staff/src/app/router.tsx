@@ -136,6 +136,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <CrewJobPage /> },
       { path: 'scene-risk', element: <SceneRiskPage /> },
+      { path: 'call/:callId', element: <CallLive /> },
       { path: '*', element: <NotFound /> },
     ],
   },

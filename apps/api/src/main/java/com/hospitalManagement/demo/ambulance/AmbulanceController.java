@@ -35,7 +35,11 @@ public class AmbulanceController {
 
 	private final RouteService routes;
 
-	public AmbulanceController(AmbulanceService service, CurrentUserService currentUser, RouteService routes) {
+	private final VanVideo video;
+
+	public AmbulanceController(AmbulanceService service, CurrentUserService currentUser, RouteService routes,
+			VanVideo video) {
+		this.video = video;
 		this.routes = routes;
 		this.service = service;
 		this.currentUser = currentUser;
@@ -157,6 +161,12 @@ public class AmbulanceController {
 	@GetMapping("/crew/me")
 	public AmbulanceViews.Crew crew() {
 		return service.crew(require(Role.CREW).getId());
+	}
+
+	/** Video call from the van to the control-room nurse on this job. */
+	@PostMapping("/crew/job/video")
+	public com.hospitalManagement.demo.calls.CallViews.Call video() {
+		return video.call(require(Role.CREW).getId());
 	}
 
 	@PostMapping("/crew/job/on-scene")

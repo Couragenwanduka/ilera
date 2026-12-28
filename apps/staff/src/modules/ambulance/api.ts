@@ -37,6 +37,8 @@ export const ambulanceApi = {
   crewAction: (text: string) => post<AmbulanceJob>('/crew/job/actions', { text }),
   crewVitals: (v: NewVitals) => post<AmbulanceJob>('/crew/job/vitals', v),
   crewHandover: (h: Handover) => post<AmbulanceJob>('/crew/job/handover', h),
+  /** Rings the control-room nurse on this job; returns the call to open. */
+  crewVideo: () => post<{ id: string }>('/crew/job/video'),
   crewVanReady: () => post<Van>('/crew/van/ready'),
   crewScene: () => request<Scene | undefined>('/crew/job/scene'),
   crewHold: (reason: string) => post<Scene>('/crew/job/hold', { reason }),

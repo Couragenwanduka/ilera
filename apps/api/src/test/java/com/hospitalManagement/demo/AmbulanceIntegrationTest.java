@@ -229,6 +229,13 @@ class AmbulanceIntegrationTest {
 
 		call(post("/api/crew/job/leaving"), crewToken, null, 409);
 		call(post("/api/crew/job/on-scene"), crewToken, null, 200);
+		// Live video from the van rings the control-room nurse who took the job.
+		JsonNode video = call(post("/api/crew/job/video"), crewToken, null, 200);
+		assertThat(video.get("video").asBoolean()).isTrue();
+		assertThat(video.get("status").asString()).isEqualTo("RINGING");
+		call(post("/api/calls/" + video.get("id").asString() + "/answer"), nurseToken, null, 200);
+		call(post("/api/calls/" + video.get("id").asString() + "/end"), crewToken, null, 200);
+		call(post("/api/crew/job/video"), nurseToken, null, 403);
 		call(post("/api/crew/job/actions"), crewToken, Map.of("text", "Oxygen given"), 200);
 		call(post("/api/crew/job/vitals"), crewToken, Map.of("pulse", 102, "bpSys", 104), 400);
 		call(post("/api/crew/job/vitals"), crewToken, Map.of("pulse", 102, "bpSys", 104, "bpDia", 68, "spo2", 96), 200);

@@ -23,6 +23,8 @@ export const useSetAmbulancePrice = () => useInvalidating(AMB, ambulanceApi.setA
 export const useJobFee = (id: string, enabled: boolean) =>
   useQuery({ queryKey: [...AMB, 'fee', id], queryFn: () => ambulanceApi.jobFee(id), enabled, refetchInterval: 30_000 })
 
+export const useCrewVideo = () => useInvalidating(AMB, ambulanceApi.crewVideo)
+
 export const useCrewMe = () => useQuery({ queryKey: [...AMB, 'crew'], queryFn: ambulanceApi.crewMe, refetchInterval: 10_000 })
 
 export const useNewCall = () => useInvalidating(AMB, (c: NewCall) => ambulanceApi.newCall(c))

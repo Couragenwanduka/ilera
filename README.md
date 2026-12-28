@@ -757,7 +757,12 @@ no demo data, so they only work with the API.
     sees it and calls.
   - Someone who came in unknown needs their record linked before medicine
     orders, an admission or a bill.
-  - There is no live video from the van.
+  - Live video from the van: on the crew phone, "Video the control room"
+    rings the nurse who took the job (`POST /api/crew/job/video`), on the
+    same calls service as staff calls. Nothing is recorded. The call is about
+    the job's patient when they are known, and the job log notes it. A job no
+    nurse has taken gets "use the radio or phone". It needs the calls service
+    running and a phone signal good enough for video.
   - Stepping up picks a doctor working now (by working hours and time off).
     If nobody is working, it pages the doctor on call that night
     (`/admin/theatres`, `PUT /api/on-call`; nights run 18:00 to 08:00, a

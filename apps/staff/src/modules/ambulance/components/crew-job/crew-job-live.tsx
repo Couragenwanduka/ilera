@@ -1,10 +1,25 @@
 import JobRoute from '../job-route'
 import { ErrorCard, Loading } from '@ilera/ui'
 import { useState } from 'react'
-import { useCrewAction, useCrewHandover, useCrewLeaving, useCrewMe, useCrewOnScene, useCrewVanReady, useCrewVitals } from '../../hooks/use-ambulance'
+import { useNavigate } from 'react-router'
+import { useCrewAction, useCrewVideo, useCrewHandover, useCrewLeaving, useCrewMe, useCrewOnScene, useCrewVanReady, useCrewVitals } from '../../hooks/use-ambulance'
 import { JOB_STATUS } from '../../lib/format'
 import type { AmbulanceJob } from '../../types'
 import { lagosTime, minutesBetween } from '@/lib/format'
+
+
+/** Live video to the control-room nurse on this job. Nothing is recorded. */
+const VideoButton = () => {
+  const navigate = useNavigate()
+  const video = useCrewVideo()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <button type="button" className="h-12 rounded-xl border border-[#2EC4A6] font-semibold text-[#2EC4A6] disabled:opacity-50" disabled={video.isPending}
+        onClick={() => video.mutate(undefined, { onSuccess: (c) => navigate(`/crew/call/${c.id}`) })}>Video the control room</button>
+      {video.isError && <p className="text-sm text-[#FFB4A8]">! {video.error.message}</p>}
+    </div>
+  )
+}
 
 const card = 'rounded-2xl bg-[#18233A] p-4'
 const field = 'h-12 w-full rounded-xl border border-[#2C3A52] bg-[#0E1624] px-3 text-base text-white placeholder:text-[#7F93AE] focus:border-[#2EC4A6] focus:outline-none'
@@ -50,6 +65,7 @@ const Job = ({ j }: { j: AmbulanceJob }) => {
         <p className="text-[15px]">{j.locationText}</p>
         <JobRoute job={j} dark />
       </div>
+      <VideoButton />
       <div className={card}>
         <p className="text-xs font-semibold text-[#7F93AE]">Patient</p>
         <p className="text-[15px]">{who}{j.hospitalNumber ? ` · ${j.hospitalNumber}` : ''}</p>
