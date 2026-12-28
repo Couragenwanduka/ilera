@@ -263,8 +263,38 @@ class DeathIntegrationTest {
 		toldBefore.put("familyToldAt", OffsetDateTime.now().minusHours(2).toString());
 		call(post("/api/deaths"), doctorToken, toldBefore, 400);
 
+		// A prescription not yet handed over, with its line on the bill.
+		UUID med = jdbc.queryForObject("""
+				INSERT INTO medicine (id, name, strength, form, shelf, in_stock, reorder_level, allergy_group)
+				VALUES (gen_random_uuid(), ?, '5 mg', 'tablets', 'D1', 10, 0, ?) RETURNING id
+				""", UUID.class, "Deathamol " + run, "dgroup-" + run);
+		UUID rx = jdbc.queryForObject("""
+				INSERT INTO prescription (id, patient_id, prescribed_by, prescribed_at, status) VALUES (gen_random_uuid(), ?, ?, now(), 'READY')
+				RETURNING id
+				""", UUID.class, ada.getId(), doc);
+		UUID item = jdbc.queryForObject("""
+				INSERT INTO prescription_item (id, prescription_id, position, medicine_id, directions, quantity)
+				VALUES (gen_random_uuid(), ?, 1, ?, 'One a day', 7) RETURNING id
+				""", UUID.class, rx, med);
+		jdbc.update("""
+				INSERT INTO charge (id, patient_id, kind, description, quantity, unit_kobo, amount_kobo, source_type, source_id, status, created_at)
+				VALUES (gen_random_uuid(), ?, 'MEDICINE', 'Deathamol', 7, 10000, 70000, 'RX_ITEM', ?, 'OPEN', now())
+				""", ada.getId(), item);
+
 		JsonNode signed = call(post("/api/deaths"), doctorToken, death(false), 201);
 		assertThat(signed.get("reference").asString()).startsWith("DR-");
+		assertThat(jdbc.queryForObject("SELECT status FROM prescription WHERE id = ?", String.class, rx)).isEqualTo("CANCELLED");
+		assertThat(jdbc.queryForObject("SELECT status FROM charge WHERE source_id = ?", String.class, item)).isEqualTo("VOID");
+
+		// The morning call to the family is due tomorrow at 09:00, Lagos time.
+		String deathId = signed.get("id").asString();
+		assertThat(OffsetDateTime.parse(signed.get("familyCallDueAt").asString()).atZoneSameInstant(java.time.ZoneId.of("Africa/Lagos"))
+			.toLocalTime()).isEqualTo(java.time.LocalTime.of(9, 0));
+		call(post("/api/deaths/" + deathId + "/family-call"), patientToken, Map.of("note", "x"), 403);
+		JsonNode called = call(post("/api/deaths/" + deathId + "/family-call"), nurseToken, Map.of("note", "Spoke to her brother"), 200);
+		assertThat(called.get("familyCallNote").asString()).isEqualTo("Spoke to her brother");
+		assertThat(called.get("familyCalledBy").asString()).isNotBlank();
+		call(post("/api/deaths/" + deathId + "/family-call"), adminToken, null, 409);
 		assertThat(signed.get("cause").asString()).contains("stroke");
 		assertThat(signed.get("bed").asString()).isEqualTo("Bed 6");
 		call(post("/api/deaths"), doctorToken, death(false), 409);
@@ -301,6 +331,9 @@ class DeathIntegrationTest {
 				VALUES (gen_random_uuid(), ?, 'VISIT', 'Clinic visit', 1, 1000000, 1000000, 'VISIT', gen_random_uuid(), 'OPEN', now())
 				""", ada.getId());
 		String id = call(post("/api/deaths"), doctorToken, death(true), 201).get("id").asString();
+		// The desk can record the call to the family, under its own name.
+		assertThat(call(post("/api/deaths/" + id + "/family-call"), adminToken, null, 200).get("familyCalledBy").asString())
+			.isNotBlank();
 
 		call(post("/api/deaths/" + id + "/mortuary"), nurseToken, null, 200);
 		call(post("/api/deaths/" + id + "/form"), adminToken, null, 409);

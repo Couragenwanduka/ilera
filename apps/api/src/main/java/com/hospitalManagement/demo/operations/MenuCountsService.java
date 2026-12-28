@@ -139,6 +139,11 @@ public class MenuCountsService {
 				SELECT count(*) FROM partner_notice WHERE seen_at IS NULL AND sent_at >= ?
 				""", now().minusHours(NOTICE_HOURS)));
 		m.put("/admin/fleet", count("SELECT count(*) FROM ambulance WHERE state = 'OFF_ROAD'"));
+		// Deaths still to release, or whose morning call to the family is due and not yet made.
+		m.put("/admin/beds/release", count("""
+				SELECT count(*) FROM death_record d JOIN body_release r ON r.death_id = d.id
+				WHERE r.released_at IS NULL OR (d.family_called_at IS NULL AND d.family_call_due_at <= ?)
+				""", now()));
 		return m;
 	}
 

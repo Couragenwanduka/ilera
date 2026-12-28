@@ -14,5 +14,6 @@ export const deathApi = {
   idCheck: ({ id, ...b }: { id: string; kinName: string; relation: string; idKind: IdKind }) => post<DeathView>(`/deaths/${id}/id-check`, b),
   form: (id: string) => post<DeathView>(`/deaths/${id}/form`),
   billTalk: ({ id, when }: { id: string; when: BillTalk }) => post<DeathView>(`/deaths/${id}/bill-talk`, { when }),
+  familyCall: ({ id, note }: { id: string; note: string }) => post<DeathView>(`/deaths/${id}/family-call`, { note }),
   release: ({ id, releasedTo }: { id: string; releasedTo: string }) => post<DeathView>(`/deaths/${id}/release`, { releasedTo }),
 }

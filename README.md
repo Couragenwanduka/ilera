@@ -461,15 +461,22 @@ no demo data, so they only work with the API.
     told (in person or by call). It can't be changed after.
   - Signing ends the stay (the nights up to the death are billed, the bed
     goes to cleaning), closes an open emergency case as died, and cancels
-    bookings, surgeries and referrals. It stops ward medicines and closes
-    open nurse tasks.
+    bookings, surgeries and referrals. It stops ward medicines, closes open
+    nurse tasks, and cancels prescriptions not yet handed over (their unpaid
+    lines come off the bill).
   - After signing, the record is read only: the database refuses new visits,
     readings, orders, prescriptions, admissions, charges and messages. The
     patient account can no longer sign in.
   - `GET /api/colleagues` (doctors, nurses and the admin) lists doctors,
     nurses and admins by name and role, with no phone numbers, to pick the
     second person who checked.
-  - `GET /api/deaths` lists those not yet released (burials today first).
+  - `GET /api/deaths` lists those not yet released (burials today first),
+    then those released in the last 30 days, and any whose morning call to
+    the family is still not made.
+  - `POST /api/deaths/{id}/family-call` (doctor, nurse or desk) records the
+    call to the family, with an optional note. It is due at 09:00 Lagos time
+    the morning after signing; the desk's "Deaths and release" menu counts
+    deaths still to release or with the call due.
     `GET /api/deaths/{id}` and `/api/deaths/patient/{patientId}` show one.
     Only doctors and nurses see the cause.
   - Release (admin desk): `/{id}/id-check` (only the kind of ID is kept, never
@@ -644,11 +651,10 @@ no demo data, so they only work with the API.
     with its chain of causes, is not built, and nothing is sent to the
     family's phone. The patient app's "For the family" page is a static demo
     screen.
-  - The notice opens only right after signing or from the release desk, so a
-    record already released has no link to it yet.
-  - Nobody is reminded to call the family the next morning.
-  - A prescription written before the death but not yet given out is not
-    cancelled. Giving it out is refused, because nothing new can be charged.
+  - The reminder to call the family is a count on the desk's menu and a
+    panel on the release screen. Nobody is phoned or sent a message, and
+    released records drop off the desk's list after 30 days once the call
+    is recorded.
   - Signing can't be undone in the app: a wrong record needs a database fix
     by hand.
 - Patient app:

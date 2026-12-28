@@ -5,7 +5,7 @@ import { btn, inputCls } from '@/components/styles'
 import { Note, PageHead, Panel, Pill, Title } from '@/components/ui'
 import { lagosDay, lagosTime } from '@/lib/format'
 import {
-  useBelongings, useBillTalk, useColleagues, useDeath, useDeaths, useIdCheck, useMortuary, usePoliceCleared, useRelease, useReleaseForm,
+  useBelongings, useBillTalk, useColleagues, useDeath, useDeaths, useFamilyCall, useIdCheck, useMortuary, usePoliceCleared, useRelease, useReleaseForm,
 } from '../../hooks/use-death'
 import type { BillTalk, DeathView, IdKind } from '../../types'
 
@@ -34,6 +34,29 @@ const Belongings = ({ d }: { d: DeathView }) => {
           </div>
           {add.isError && <p role="alert" className="text-sm text-alarm">! {add.error.message}</p>}
         </div>
+      )}
+    </Panel>
+  )
+}
+
+/** The morning call to the family: due at 09:00 the day after the death was signed. */
+const FamilyCall = ({ d }: { d: DeathView }) => {
+  const call = useFamilyCall()
+  const [note, setNote] = useState('')
+  const [now] = useState(() => Date.now())
+  const due = new Date(d.familyCallDueAt).getTime() <= now
+  return (
+    <Panel label="Call the family">
+      <Title>Call the family</Title>
+      {d.familyCalledAt ? (
+        <Note tone="safe">Called by {d.familyCalledBy ?? 'staff'}, {lagosDay(d.familyCalledAt)} {lagosTime(d.familyCalledAt)}.{d.familyCallNote ? ` ${d.familyCallNote}` : ''}</Note>
+      ) : (
+        <>
+          <p className={`text-sm ${due ? 'font-semibold text-[#8A3F0E]' : 'sub'}`}>{due ? 'Due now' : 'Due'} · {lagosDay(d.familyCallDueAt)} {lagosTime(d.familyCallDueAt)}. A short call to see how they are and what they need from the hospital.</p>
+          <textarea rows={2} maxLength={300} aria-label="Note about the call" placeholder="Optional, e.g. spoke to her son; collecting tomorrow" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} />
+          {call.isError && <p role="alert" className="text-sm text-alarm">! {call.error.message}</p>}
+          <button type="button" className={`${btn.secondary} self-start`} disabled={call.isPending} onClick={() => call.mutate({ id: d.id, note: note.trim() })}>{call.isPending ? 'Saving…' : 'We called them'}</button>
+        </>
       )}
     </Panel>
   )
@@ -112,6 +135,7 @@ const Detail = ({ id }: { id: string }) => {
           <Belongings d={d} />
         </div>
         <div className="flex flex-col gap-5">
+          <FamilyCall d={d} />
           <Panel label="The bill">
             <Title>The bill</Title>
             {r?.billLeftKobo != null ? <p className="flex justify-between text-sm font-semibold"><span>Left to pay</span><span className="font-mono">{naira(r.billLeftKobo / 100)}</span></p> : <p className="sub text-sm">No bill yet.</p>}
@@ -138,17 +162,18 @@ const ReleaseLive = () => {
   const [picked, setPicked] = useState<string | null>(null)
   if (deaths.isPending) return <Loading label="Loading" />
   if (deaths.isError) return <ErrorCard title="We could not load the list." body={deaths.error.message} />
-  const waiting = deaths.data.filter((x) => !x.released)
-  const id = picked ?? waiting[0]?.id ?? null
+  // Waiting first (the API sorts them), then those released in the last 30 days, for the notice and the call.
+  const all = deaths.data
+  const id = picked ?? all[0]?.id ?? null
 
   return (
     <>
       <nav className="text-sm"><Link to="/admin/beds" className="font-semibold text-accent">← Beds</Link></nav>
-      {waiting.length > 1 && (
-        <div role="tablist" aria-label="Waiting for release" className="flex flex-wrap gap-2">
-          {waiting.map((x) => (
-            <button key={x.id} type="button" role="tab" aria-selected={x.id === id} onClick={() => setPicked(x.id)} className={`h-10 rounded-xl px-3 text-sm font-semibold ${x.id === id ? 'bg-ink text-white' : 'chip'}`}>
-              {x.who}{x.burialToday && <Pill tone="kola">today</Pill>}
+      {all.length > 1 && (
+        <div role="tablist" aria-label="Deaths" className="flex flex-wrap gap-2">
+          {all.map((x) => (
+            <button key={x.id} type="button" role="tab" aria-selected={x.id === id} onClick={() => setPicked(x.id)} className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${x.id === id ? 'bg-ink text-white' : 'chip'}`}>
+              {x.who}{x.burialToday && !x.released && <Pill tone="kola">today</Pill>}{x.familyCallDue && <Pill tone="kola">call due</Pill>}{x.released && <Pill tone="muted">released</Pill>}
             </button>
           ))}
         </div>

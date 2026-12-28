@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import com.hospitalManagement.demo.admin.AdminRepository;
 import com.hospitalManagement.demo.doctors.Doctor;
 import com.hospitalManagement.demo.doctors.DoctorRepository;
 
@@ -15,9 +16,12 @@ public class StaffNames {
 
 	private final DoctorRepository doctors;
 
-	public StaffNames(StaffRepository staff, DoctorRepository doctors) {
+	private final AdminRepository admins;
+
+	public StaffNames(StaffRepository staff, DoctorRepository doctors, AdminRepository admins) {
 		this.staff = staff;
 		this.doctors = doctors;
+		this.admins = admins;
 	}
 
 	public static String doctor(Doctor d) {
@@ -36,7 +40,12 @@ public class StaffNames {
 				default -> s.get().getFirstName() + " " + s.get().getLastName();
 			};
 		}
-		return doctors.findById(id).map(StaffNames::doctor).orElse(null);
+		var doctor = doctors.findById(id);
+		if (doctor.isPresent()) {
+			return doctor(doctor.get());
+		}
+		// The front desk and other admins sign in from their own table.
+		return admins.findById(id).map(a -> a.getFirstName() + " " + a.getLastName()).orElse(null);
 	}
 
 }

@@ -24,9 +24,11 @@ export type DeathView = {
   diedAt: string; confirmedBy: string | null; checkedWith: string | null; cause: string | null; needsPolice: boolean
   familyToldAt: string | null; familyToldHow: string | null; familyToldWho: string | null; burialToday: boolean; signedAt: string
   mortuaryAt: string | null; policeClearedAt: string | null; policeReference: string | null; release: Release | null
+  /** The call to the family the morning after: when it is due, and who made it. */
+  familyCallDueAt: string; familyCalledAt: string | null; familyCalledBy: string | null; familyCallNote: string | null
 }
 export type DeathLine = {
   id: string; reference: string; who: string; hospitalNumber: string | null; diedAt: string; burialToday: boolean
-  needsPolice: boolean; policeCleared: boolean; inMortuary: boolean; released: boolean
+  needsPolice: boolean; policeCleared: boolean; inMortuary: boolean; released: boolean; familyCallDue: boolean
 }
 export type Colleague = { id: string; name: string; role: 'DOCTOR' | 'NURSE' | 'ADMIN' | string }

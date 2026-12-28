@@ -115,6 +115,16 @@ public class DeathController {
 		return deaths.billTalk(id, in.when());
 	}
 
+	/** Someone called the family the morning after. Doctors, nurses or the desk. */
+	@PostMapping("/{id}/family-call")
+	public DeathService.DeathView familyCall(@PathVariable UUID id, @Valid @RequestBody(required = false) DeathService.FamilyCall in) {
+		SignedInUser me = currentUser.signedIn();
+		if (me.getRole() != Role.DOCTOR && me.getRole() != Role.NURSE && me.getRole() != Role.ADMIN) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is for doctors, nurses and the desk.");
+		}
+		return deaths.familyCalled(id, in == null ? null : in.note(), me.getId(), me.getRole() != Role.ADMIN);
+	}
+
 	@PostMapping("/{id}/release")
 	public DeathService.DeathView release(@PathVariable UUID id, @RequestBody(required = false) DeathService.ReleaseTo in) {
 		UUID by = require(Role.ADMIN);
