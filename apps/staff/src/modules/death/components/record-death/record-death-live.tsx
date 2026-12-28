@@ -35,6 +35,7 @@ const Form = ({ q, prep }: { q: { patientId?: string; erCaseId?: string }; prep:
       <h1 className="font-display text-2xl font-bold">Signed · {done.reference}</h1>
       <p>The record of {who} is now read only. {done.needsPolice ? 'Release waits for the police report.' : 'The desk can start the release with the family.'}</p>
       <Link to={`/death-notice/${done.id}`} className={`${btn.secondary} self-start`}>Print the death notice</Link>
+      <Link to={`/death-certificate/${done.id}`} className={`${btn.secondary} self-start`}>Write the certificate of cause of death</Link>
     </Panel>
   )
 

@@ -31,7 +31,10 @@ public class DeathController {
 
 	private final CurrentUserService currentUser;
 
-	public DeathController(DeathService deaths, CurrentUserService currentUser) {
+	private final DeathCertificates certificates;
+
+	public DeathController(DeathService deaths, CurrentUserService currentUser, DeathCertificates certificates) {
+		this.certificates = certificates;
 		this.deaths = deaths;
 		this.currentUser = currentUser;
 	}
@@ -71,6 +74,24 @@ public class DeathController {
 		SignedInUser me = me(Role.DOCTOR, Role.NURSE, Role.ADMIN);
 		AuditFilter.markPatient(deaths.patientOf(id));
 		return deaths.view(id, clinical(me));
+	}
+
+	/** The sample certificate, or nothing yet. Only doctors and nurses see the causes. */
+	@GetMapping("/{id}/certificate")
+	public org.springframework.http.ResponseEntity<DeathCertificates.Certificate> certificate(@PathVariable UUID id) {
+		SignedInUser me = me(Role.DOCTOR, Role.NURSE, Role.ADMIN);
+		AuditFilter.markPatient(deaths.patientOf(id));
+		DeathCertificates.Certificate c = certificates.get(id, clinical(me));
+		return c == null ? org.springframework.http.ResponseEntity.noContent().build()
+				: org.springframework.http.ResponseEntity.ok(c);
+	}
+
+	@PostMapping("/{id}/certificate")
+	public DeathCertificates.Certificate certify(@PathVariable UUID id,
+			@RequestBody @jakarta.validation.Valid DeathCertificates.NewCertificate in) {
+		UUID doctor = require(Role.DOCTOR);
+		AuditFilter.markPatient(deaths.patientOf(id));
+		return certificates.certify(id, in, doctor);
 	}
 
 	@PostMapping("/{id}/mortuary")

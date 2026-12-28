@@ -1,5 +1,5 @@
 import { post, request } from '@/lib/api'
-import type { BillTalk, Colleague, DeathLine, DeathView, IdKind, NewDeath, Prepare } from './types'
+import type { Certificate, NewCertificate, BillTalk, Colleague, DeathLine, DeathView, IdKind, NewDeath, Prepare } from './types'
 
 export const deathApi = {
   prepare: ({ patientId, erCaseId }: { patientId?: string; erCaseId?: string }) =>
@@ -7,6 +7,9 @@ export const deathApi = {
   sign: (d: NewDeath) => post<DeathView>('/deaths', d),
   list: () => request<DeathLine[]>('/deaths'),
   get: (id: string) => request<DeathView>(`/deaths/${id}`),
+  /** Undefined (204) until a doctor writes it. */
+  certificate: (id: string) => request<Certificate | undefined>(`/deaths/${id}/certificate`).then((c) => c ?? null),
+  certify: ({ id, ...c }: NewCertificate & { id: string }) => post<Certificate>(`/deaths/${id}/certificate`, c),
   colleagues: () => request<Colleague[]>('/colleagues'),
   mortuary: (id: string) => post<DeathView>(`/deaths/${id}/mortuary`),
   policeCleared: ({ id, reference }: { id: string; reference: string }) => post<DeathView>(`/deaths/${id}/police-cleared`, { reference }),

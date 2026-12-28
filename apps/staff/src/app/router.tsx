@@ -4,7 +4,7 @@ import { RequireStaff, SignInPage } from '@/modules/auth'
 import { AdmitPage, BedsPage, CupboardPage, DischargePage, WardMedsPage, HandoverPage, MedicineRoundPage, ObsPage, WardPage } from '@/modules/ward'
 import { BookSurgeryPage, TheatreDayPage, TheatrePrepPage } from '@/modules/theatre'
 import { CallLive, DoctorCallPage, NurseCallPage, PharmacyCallPage } from '@/modules/calls'
-import { DeathNoticePage, RecordDeathPage, ReleaseBodyPage } from '@/modules/death'
+import { DeathCertificatePage, DeathNoticePage, RecordDeathPage, ReleaseBodyPage } from '@/modules/death'
 import { AlertSettingsPage, DoctorEmergencyPage, NewEmergencyPage, NurseEmergencyPage, PagedPage, PartnerArrivalPage, PartnersPage } from '@/modules/emergency'
 import { DoctorMessagesPage, NurseMessagesPage, PharmacyMessagesPage } from '@/modules/messages'
 import { CheckInPage, DayVisitsPage, OnlineVisitsPage, OnTheWayPage, VisitNotePage, VitalsPage } from '@/modules/visits'
@@ -50,6 +50,7 @@ export const router = createBrowserRouter([
       { path: '/theatre/book', element: <BookSurgeryPage /> },
       { path: '/record-death', element: <RecordDeathPage /> },
       { path: '/death-notice/:id', element: <DeathNoticePage /> },
+      { path: '/death-certificate/:id', element: <DeathCertificatePage /> },
     ],
   },
   {
@@ -117,6 +118,7 @@ export const router = createBrowserRouter([
       { path: 'beds', element: <BedsPage /> },
       { path: 'beds/release', element: <ReleaseBodyPage /> },
       { path: 'death-notice/:id', element: <DeathNoticePage /> },
+      { path: 'death-certificate/:id', element: <DeathCertificatePage /> },
       { path: 'visits', element: <DayVisitsPage /> },
       { path: 'stock', element: <AdminStockPage /> },
       { path: 'alerts', element: <AlertSettingsPage /> },

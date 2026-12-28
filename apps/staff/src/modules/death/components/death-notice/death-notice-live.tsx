@@ -1,6 +1,6 @@
 import { ErrorCard, Loading } from '@ilera/ui'
 import { useState, type ReactNode } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { btn } from '@/components/styles'
 import { useStaff } from '@/lib/session'
 import { useDeath } from '../../hooks/use-death'
@@ -31,7 +31,8 @@ const DeathNoticeLive = () => {
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <div className="flex justify-end print:hidden">
+      <div className="flex justify-end gap-2 print:hidden">
+        <Link to={me?.role === 'Admin' ? `/admin/death-certificate/${d.id}` : `/death-certificate/${d.id}`} className={btn.secondary}>Certificate of cause of death</Link>
         <button type="button" className={btn.primary} onClick={() => window.print()}>Print</button>
       </div>
       <article aria-label="Death notice" className="death-notice panel flex flex-col gap-4 p-8">

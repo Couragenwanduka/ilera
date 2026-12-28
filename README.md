@@ -798,11 +798,18 @@ no demo data, so they only work with the API.
     the on-call doctor is not tested yet, by test or by hand: the tests
     can't set the time of day.
 - Deaths:
-  - There is no official death certificate. The doctor can print a death
-    notice (`/death-notice/{id}`, and from the release desk) made only from
-    the signed record and marked as not the certificate. The official form,
-    with its chain of causes, is not built, and nothing is sent to the
-    family's phone. The patient app's "For the family" page is a static demo
+  - The doctor can print a death notice (`/death-notice/{id}`, and from the
+    release desk) made only from the signed record. The certificate of cause
+    of death (`/death-certificate/{id}`, `GET`/`POST
+    /api/deaths/{id}/certificate`) is a made-up specimen for this test app in
+    the usual international layout: Part I is the chain of causes, (a) to
+    (d), each with onset to death; Part II has other conditions; then manner
+    of death, autopsy, pregnancy (women only, optional) and the doctor's MDCN
+    number as they type it. Every copy says "specimen, not valid for
+    registration". Only a doctor signs it, once; the doctor types every
+    cause and Ìlera suggests none. Admins see that it exists, not the causes.
+    It is not the official NPC form and is not sent to the registry. Nothing
+    is sent to the family's phone. The patient app's "For the family" page is a static demo
     screen.
   - The reminder to call the family is a count on the desk's menu and a
     panel on the release screen. Nobody is phoned or sent a message, and

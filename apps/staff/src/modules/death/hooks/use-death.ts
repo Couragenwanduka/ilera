@@ -18,3 +18,7 @@ export const useReleaseForm = () => useInvalidating(D, deathApi.form)
 export const useBillTalk = () => useInvalidating(D, deathApi.billTalk)
 export const useRelease = () => useInvalidating(D, deathApi.release)
 export const useFamilyCall = () => useInvalidating(D, deathApi.familyCall)
+
+export const useCertificate = (id: string | null) => useQuery({ queryKey: [...D, id, 'certificate'], queryFn: () => deathApi.certificate(id!), enabled: !!id })
+
+export const useCertify = () => useInvalidating(D, deathApi.certify)

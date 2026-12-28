@@ -32,3 +32,17 @@ export type DeathLine = {
   needsPolice: boolean; policeCleared: boolean; inMortuary: boolean; released: boolean; familyCallDue: boolean
 }
 export type Colleague = { id: string; name: string; role: 'DOCTOR' | 'NURSE' | 'ADMIN' | string }
+
+export type CertManner = 'NATURAL' | 'ACCIDENT' | 'SELF_HARM' | 'ASSAULT' | 'PENDING_INVESTIGATION' | 'UNDETERMINED'
+export type CertAutopsy = 'NO' | 'PLANNED' | 'DONE'
+export type CertPregnancy = 'NOT_PREGNANT' | 'PREGNANT' | 'WITHIN_42_DAYS' | 'UNKNOWN'
+export type CertCause = { condition: string; interval: string | null }
+/** The sample certificate. chain and otherConditions are null for anyone but doctors and nurses. */
+export type Certificate = {
+  number: string; chain: CertCause[] | null; otherConditions: string | null; manner: CertManner; autopsy: CertAutopsy
+  pregnancy: CertPregnancy | null; doctorName: string; mdcnNumber: string; certifiedAt: string
+}
+export type NewCertificate = {
+  a: CertCause; b?: CertCause; c?: CertCause; d?: CertCause; otherConditions?: string
+  manner: CertManner; autopsy: CertAutopsy; pregnancy?: CertPregnancy; mdcnNumber: string
+}

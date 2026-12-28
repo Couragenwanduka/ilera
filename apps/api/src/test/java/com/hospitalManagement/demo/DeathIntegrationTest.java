@@ -295,6 +295,24 @@ class DeathIntegrationTest {
 
 		JsonNode signed = call(post("/api/deaths"), doctorToken, death(false), 201);
 		assertThat(signed.get("reference").asString()).startsWith("DR-");
+
+		// The sample certificate: the doctor writes the chain of causes once.
+		String certDeath = signed.get("id").asString();
+		String cert = "/api/deaths/" + certDeath + "/certificate";
+		call(get(cert), doctorToken, null, 204);
+		Map<String, Object> gap = new java.util.HashMap<>(Map.of("a", Map.of("condition", "Condition A"), "c",
+				Map.of("condition", "Condition C"), "manner", "NATURAL", "autopsy", "NO", "mdcnNumber", "MDCN/TEST/1"));
+		call(post(cert), doctorToken, gap, 400);
+		Map<String, Object> ok = new java.util.HashMap<>(gap);
+		ok.put("b", Map.of("condition", "Condition B", "interval", "3 days"));
+		call(post(cert), nurseToken, ok, 403);
+		JsonNode written = call(post(cert), doctorToken, ok, 200);
+		assertThat(written.get("number").asString()).startsWith("MCCD-");
+		assertThat(written.get("chain")).hasSize(3);
+		assertThat(written.get("chain").get(1).get("interval").asString()).isEqualTo("3 days");
+		call(post(cert), doctorToken, ok, 409);
+		assertThat(call(get(cert), nurseToken, null, 200).get("chain")).hasSize(3);
+		assertThat(call(get(cert), adminToken, null, 200).get("chain").isNull()).isTrue();
 		assertThat(jdbc.queryForObject("SELECT status FROM prescription WHERE id = ?", String.class, rx))
 			.isEqualTo("CANCELLED");
 		assertThat(jdbc.queryForObject("SELECT status FROM charge WHERE source_id = ?", String.class, item))
