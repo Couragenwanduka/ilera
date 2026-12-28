@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { NewAdmission } from '../types'
 import { useInvalidating } from '@/lib/api'
 import { wardApi } from '../api'
@@ -40,5 +40,17 @@ export const useTasks = (wardId: string | null) => useQuery({ queryKey: ['tasks'
 export const useAddTask = () => useInvalidating(['tasks'], wardApi.addTask)
 export const useTaskDone = () => useInvalidating(['tasks'], wardApi.taskDone)
 export const useTaskReopen = () => useInvalidating(['tasks'], wardApi.taskReopen)
+
+export const useObs = (admissionId: string | null) =>
+  useQuery({ queryKey: ['obs', admissionId], queryFn: () => wardApi.obs(admissionId!), enabled: !!admissionId })
+
+/** Saving obs also changes the ward list's last score, which comes from the handover. */
+export const useRecordObs = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: wardApi.recordObs,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['obs'] }); void qc.invalidateQueries({ queryKey: ['handover'] }) },
+  })
+}
 
 export const useShift = () => useQuery({ queryKey: ['shift'], queryFn: wardApi.shift, refetchInterval: 30_000 })

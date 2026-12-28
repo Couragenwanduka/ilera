@@ -1,4 +1,5 @@
 import type { PatientSummary } from '@/modules/records'
+import type { Consciousness, News2 } from '@/modules/visits'
 
 export type WardSummary = { id: string; code: string; name: string; beds: number; occupied: number; cleaning: number; free: number; closed: number }
 
@@ -54,4 +55,11 @@ export type Shift = {
   withDoctor: Array<{ visitId: string; patient: string; doctor: string; since: string }>
   wards: Array<{ wardId: string; name: string; beds: number; inUse: number }>
   nextRound: string | null; dosesInNextRound: number; openTasks: number; nextTasks: WardTask[]
+}
+
+/** One set of ward obs, scored with NEWS2 by the API. */
+export type Obs = {
+  id: string; at: string; systolic: number | null; diastolic: number | null; pulse: number | null; temperature: number | null
+  spo2: number | null; respRate: number | null; onOxygen: boolean | null; consciousness: Consciousness | null
+  recordedBy: string | null; news2: News2
 }

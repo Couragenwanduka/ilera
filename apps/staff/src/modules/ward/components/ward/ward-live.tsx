@@ -1,7 +1,8 @@
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { btn } from '@/components/styles'
-import { Note, PageHead, Panel, Title } from '@/components/ui'
+import { PageHead, Panel, Title } from '@/components/ui'
 import { AllergyPills } from '@/modules/visits'
 import { useCleanBed, useWard, useWards } from '../../hooks/use-ward'
 import type { BedView } from '../../types'
@@ -83,7 +84,7 @@ const WardLive = () => {
                   onClick={async () => { if (await confirm({ title: `Mark ${bed.label} clean?`, body: 'It goes back to the bed manager as free.', yes: 'Mark clean' })) clean.mutate(bed.id) }}>Mark clean</button>
               </>
             ) : <><Title>{bed.label}</Title><p className="sub">{bed.state === 'FREE' ? 'Free and clean. The bed manager can give it.' : 'Closed.'}</p></>}
-            <Note>Ward observations are not on this screen yet.</Note>
+            {bed.stay && <Link to={`/nurse/obs?ward=${id}&admission=${bed.stay.admissionId}`} className={`${btn.secondary} self-start`}>Take obs</Link>}
           </Panel>
         </div>
       )}

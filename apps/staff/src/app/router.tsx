@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import Shell from '@/components/app-shell/app-shell'
 import { RequireStaff, SignInPage } from '@/modules/auth'
-import { AdmitPage, BedsPage, DischargePage, HandoverPage, MedicineRoundPage, WardPage } from '@/modules/ward'
+import { AdmitPage, BedsPage, DischargePage, HandoverPage, MedicineRoundPage, ObsPage, WardPage } from '@/modules/ward'
 import { BookSurgeryPage, TheatreDayPage, TheatrePrepPage } from '@/modules/theatre'
 import { CallLive, DoctorCallPage, NurseCallPage, PharmacyCallPage } from '@/modules/calls'
 import { RecordDeathPage, ReleaseBodyPage } from '@/modules/death'
@@ -59,6 +59,7 @@ export const router = createBrowserRouter([
       { path: 'on-the-way', element: <OnTheWayPage /> },
       { path: 'vitals', element: <VitalsPage /> },
       { path: 'ward', element: <WardPage /> },
+      { path: 'obs', element: <ObsPage /> },
       { path: 'medicines', element: <MedicineRoundPage /> },
       { path: 'handover', element: <HandoverPage /> },
       { path: 'messages', element: <NurseMessagesPage /> },

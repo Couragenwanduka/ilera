@@ -6,5 +6,5 @@ export { default as OnlineVisitsPage } from './components/online-visits/online-v
 export { AllergyPills, StatusPill } from './components/status-pills'
 export { default as VisitNotePage } from './components/visit-note/visit-note'
 export { default as VitalsPage } from './components/vitals/vitals'
-export type { NewReading, News2, Reading } from './types'
+export type { Consciousness, NewReading, News2, Reading } from './types'
 export { useDoctorDay, useFinishVisit, useStartVisit } from './hooks/use-visits'

@@ -579,8 +579,10 @@ no demo data, so they only work with the API.
   nothing tracks their phone. Only the patient's own doctor can message them
   from that screen.
 - The discharge checklist ("medicines, follow-up,
-  getting home") is a reminder on screen and is not saved. Ward observations
-  are not built yet: the ward screen says so.
+  getting home") is a reminder on screen and is not saved.
+- Ward obs (`/nurse/obs`): the app does not set how often obs are due, so
+  nothing reminds the nurse when a set is overdue; the list only shows how
+  long ago the last one was. Ward obs take no note or weight yet.
 - Surgery times are offered every day of the week; there are no theatre
   closures or staff rotas yet.
 - Lab bench: the scientist types each value, the range the lab uses and the
@@ -590,9 +592,8 @@ no demo data, so they only work with the API.
   messages screen for the lab yet.
 - NEWS2 uses oxygen scale 1 only: there is no way yet to mark a patient for
   scale 2 (lower oxygen target), so those patients score too high. It is not
-  validated in pregnancy, and pregnancy is not recorded. Scores show only for
-  clinic visits; ward observations and the ambulance crew's readings are not
-  scored yet. Nothing alerts the doctor by itself: the nurse is told to tell
+  validated in pregnancy, and pregnancy is not recorded. The ambulance crew's
+  readings are not scored yet. Nothing alerts the doctor by itself: the nurse is told to tell
   them. The vitals fields' quick hints ("Normal", "A bit fast") are older,
   looser checks and can disagree with the score (BP 98 shows "Normal" but
   scores 2).

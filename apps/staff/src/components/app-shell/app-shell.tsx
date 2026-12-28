@@ -32,6 +32,7 @@ const NAV: Record<DeskRole, NavItem[]> = {
     { to: '/nurse/check-in', label: 'Check-in desk', icon: 'checkin', badge: '2' },
     { to: '/nurse/vitals', label: 'Vitals and triage', icon: 'vitals', badge: '4', hot: true },
     { to: '/nurse/ward', label: 'Ward and beds', icon: 'ward' },
+    { to: '/nurse/obs', label: 'Ward obs', icon: 'vitals' },
     { to: '/nurse/theatre-prep', label: 'Theatre prep', icon: 'theatre', badge: '1' },
     { to: '/nurse/medicines', label: 'Medicines', icon: 'meds', badge: '12:00' },
     { to: '/nurse/handover', label: 'Handover', icon: 'handover', badge: '5' },
