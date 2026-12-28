@@ -10,7 +10,10 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/** Checks that a webhook really came from Paystack: an HMAC-SHA512 of the body with our secret key. */
+/**
+ * Checks that a webhook really came from Paystack: an HMAC-SHA512 of the body with our
+ * secret key.
+ */
 @Component
 public class PaystackSignature {
 

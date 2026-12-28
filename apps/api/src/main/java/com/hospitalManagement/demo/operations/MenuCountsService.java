@@ -14,8 +14,9 @@ import org.springframework.stereotype.Service;
 import com.hospitalManagement.demo.config.ClockConfig;
 
 /**
- * The small numbers in the staff side menu: how many things wait on each screen. Keyed by the
- * screen's path in the staff app, so the menu can show them as they are. Only counts, no names.
+ * The small numbers in the staff side menu: how many things wait on each screen. Keyed by
+ * the screen's path in the staff app, so the menu can show them as they are. Only counts,
+ * no names.
  */
 @Service
 public class MenuCountsService {
@@ -23,13 +24,21 @@ public class MenuCountsService {
 	/** A batch counts as "running out of date" within this many days. */
 	static final int EXPIRY_DAYS = 30;
 
-	/** A partner's notice stays in the menu count for this long if no one has opened it. */
+	/**
+	 * A partner's notice stays in the menu count for this long if no one has opened it.
+	 */
 	static final int NOTICE_HOURS = 3;
 
-	/** How long the patient's waiting room may go quiet before they no longer count as waiting. */
+	/**
+	 * How long the patient's waiting room may go quiet before they no longer count as
+	 * waiting.
+	 */
 	static final int ONLINE_WAIT_SECONDS = 30;
 
-	/** A ward patient counts for handover when nobody has written them a note in this many hours. */
+	/**
+	 * A ward patient counts for handover when nobody has written them a note in this many
+	 * hours.
+	 */
 	static final int HANDOVER_HOURS = 12;
 
 	private final JdbcTemplate jdbc;
@@ -47,10 +56,12 @@ public class MenuCountsService {
 				SELECT count(*) FROM emergency_page
 				WHERE doctor_id = ? AND answer IS NULL AND passed_to IS NULL AND closed_at IS NULL
 				""", doctorId));
-		m.put("/online", count("""
-				SELECT count(*) FROM appointment a JOIN online_wait w ON w.appointment_id = a.id
-				WHERE a.doctors_id = ? AND a.appointment_date = ? AND a.status IN ('PENDING', 'CONFIRMED') AND w.last_seen > ?
-				""", doctorId, today(), now().minusSeconds(ONLINE_WAIT_SECONDS)));
+		m.put("/online",
+				count("""
+						SELECT count(*) FROM appointment a JOIN online_wait w ON w.appointment_id = a.id
+						WHERE a.doctors_id = ? AND a.appointment_date = ? AND a.status IN ('PENDING', 'CONFIRMED') AND w.last_seen > ?
+						""",
+						doctorId, today(), now().minusSeconds(ONLINE_WAIT_SECONDS)));
 		m.put("/results", count("""
 				SELECT count(*) FROM lab_result r JOIN lab_order o ON o.id = r.order_id
 				WHERE o.ordered_by = ? AND r.signed_at IS NULL
@@ -80,21 +91,27 @@ public class MenuCountsService {
 		m.put("/nurse/theatre-prep", count("""
 				SELECT count(*) FROM surgery WHERE status = 'BOOKED' AND starts_at >= ? AND starts_at < ?
 				""", dayStart, dayStart.plusDays(1)));
-		// Ward doses whose time today has come, with nothing recorded yet. A time before the order was made is not owed.
-		m.put("/nurse/medicines", count("""
-				SELECT count(*) FROM ward_med_order o
-				JOIN admission a ON a.id = o.admission_id
-				CROSS JOIN LATERAL (SELECT (?::date + t::time) AT TIME ZONE 'Africa/Lagos' AS due_at FROM unnest(o.times) t) d
-				WHERE a.status = 'ADMITTED' AND o.stopped_at IS NULL AND d.due_at <= ? AND d.due_at >= o.ordered_at
-				    AND NOT EXISTS (SELECT 1 FROM ward_dose w WHERE w.order_id = o.id AND w.due_at = d.due_at)
-				""", today, now()));
-		// Ward patients whose next obs, at the frequency their doctor or nurse chose, are past due.
-		m.put("/nurse/obs", count("""
-				SELECT count(*) FROM admission a
-				WHERE a.status = 'ADMITTED' AND a.obs_every_hours IS NOT NULL
-				    AND coalesce((SELECT max(v.recorded_at) FROM vital_signs v WHERE v.admission_id = a.id), a.admitted_at)
-				        + a.obs_every_hours * interval '1 hour' < ?
-				""", now()));
+		// Ward doses whose time today has come, with nothing recorded yet. A time before
+		// the order was made is not owed.
+		m.put("/nurse/medicines",
+				count("""
+						SELECT count(*) FROM ward_med_order o
+						JOIN admission a ON a.id = o.admission_id
+						CROSS JOIN LATERAL (SELECT (?::date + t::time) AT TIME ZONE 'Africa/Lagos' AS due_at FROM unnest(o.times) t) d
+						WHERE a.status = 'ADMITTED' AND o.stopped_at IS NULL AND d.due_at <= ? AND d.due_at >= o.ordered_at
+						    AND NOT EXISTS (SELECT 1 FROM ward_dose w WHERE w.order_id = o.id AND w.due_at = d.due_at)
+						""",
+						today, now()));
+		// Ward patients whose next obs, at the frequency their doctor or nurse chose, are
+		// past due.
+		m.put("/nurse/obs",
+				count("""
+						SELECT count(*) FROM admission a
+						WHERE a.status = 'ADMITTED' AND a.obs_every_hours IS NOT NULL
+						    AND coalesce((SELECT max(v.recorded_at) FROM vital_signs v WHERE v.admission_id = a.id), a.admitted_at)
+						        + a.obs_every_hours * interval '1 hour' < ?
+						""",
+						now()));
 		m.put("/nurse/handover", count("""
 				SELECT count(*) FROM admission a
 				WHERE a.status = 'ADMITTED'
@@ -126,7 +143,8 @@ public class MenuCountsService {
 				            (SELECT 1 FROM staff_pin p WHERE p.account_role = s.role AND p.account_id = s.id))
 				"""));
 		m.put("/admin/beds", count("SELECT count(*) FROM bed WHERE state = 'CLEANING'"));
-		// Same two checks as the overview's issue list: double bookings and bookings in time off.
+		// Same two checks as the overview's issue list: double bookings and bookings in
+		// time off.
 		m.put("/admin/visits", count("""
 				SELECT (SELECT count(*) FROM (
 				            SELECT 1 FROM appointment
@@ -146,7 +164,8 @@ public class MenuCountsService {
 		// Vans off the road, and planned trips waiting for the desk to confirm a van.
 		m.put("/admin/fleet", count("SELECT (SELECT count(*) FROM ambulance WHERE state = 'OFF_ROAD')"
 				+ " + (SELECT count(*) FROM ambulance_trip WHERE status = 'REQUESTED')"));
-		// Deaths still to release, or whose morning call to the family is due and not yet made.
+		// Deaths still to release, or whose morning call to the family is due and not yet
+		// made.
 		m.put("/admin/beds/release", count("""
 				SELECT count(*) FROM death_record d JOIN body_release r ON r.death_id = d.id
 				WHERE r.released_at IS NULL OR (d.family_called_at IS NULL AND d.family_call_due_at <= ?)
@@ -159,7 +178,8 @@ public class MenuCountsService {
 	}
 
 	/** A critical lab value the ordering doctor has not yet said they have seen. */
-	public record CriticalResult(UUID resultId, String reference, String patient, String test, OffsetDateTime reportedAt) {
+	public record CriticalResult(UUID resultId, String reference, String patient, String test,
+			OffsetDateTime reportedAt) {
 	}
 
 	public List<CriticalResult> critical(UUID doctorId) {

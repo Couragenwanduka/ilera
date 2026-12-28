@@ -37,7 +37,10 @@ public final class LabViews {
 	public record Value(String label, String value, String unit, String range, String flag, List<Point> history) {
 	}
 
-	/** criticalUnseen: a critical value the ordering doctor has not yet said they have seen. */
+	/**
+	 * criticalUnseen: a critical value the ordering doctor has not yet said they have
+	 * seen.
+	 */
 	public record ResultSummary(UUID id, Order order, OffsetDateTime reportedAt, String worstFlag, boolean signed,
 			boolean criticalUnseen, boolean corrected) {
 	}
@@ -64,8 +67,9 @@ public final class LabViews {
 			OffsetDateTime signedAt, String signedBy, String message, List<Value> values) {
 	}
 
-	public record NewOrder(@NotNull UUID patientId, UUID visitId, @NotEmpty @Size(max = 10) List<@NotBlank String> tests,
-			@NotNull LabOrder.Priority priority, @Size(max = 500) String note) {
+	public record NewOrder(@NotNull UUID patientId, UUID visitId,
+			@NotEmpty @Size(max = 10) List<@NotBlank String> tests, @NotNull LabOrder.Priority priority,
+			@Size(max = 500) String note) {
 	}
 
 	public record ReportLine(@NotBlank @Size(max = 80) String label, @NotBlank @Size(max = 80) String value,

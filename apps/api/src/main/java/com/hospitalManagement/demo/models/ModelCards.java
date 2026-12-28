@@ -36,7 +36,10 @@ public final class ModelCards {
 			"What was actually given out in those 7 days.",
 			"No supplier delivery times or seasons. Only medicines with a week of records are guessed.");
 
-	/** The trained model, every version together ("*"). Asked quietly next to the rule above. */
+	/**
+	 * The trained model, every version together ("*"). Asked quietly next to the rule
+	 * above.
+	 */
 	public static final Card MISSED_ML = new Card("missed-ml", "*", "Missed-appointment chance, trained model",
 			"Trained model (logistic regression)", "SHADOW",
 			"Learnt from the de-identified copy: past missed and kept bookings, days booked ahead, weekday, hour, "
@@ -45,7 +48,10 @@ public final class ModelCards {
 			"Staff never see it. It goes live only after a person decides so and the code changes; nothing here "
 					+ "makes it live. A model trained on made-up data says nothing about real patients.");
 
-	/** The trained deterioration model, every version together. Asked quietly about new readings. */
+	/**
+	 * The trained deterioration model, every version together. Asked quietly about new
+	 * readings.
+	 */
 	public static final Card DETERIORATION_ML = new Card("deterioration-ml", "*", "Getting worse, trained model",
 			"Trained model (gradient boosting)", "SHADOW",
 			"From one set of vitals, the age band and gender: the chance of being admitted to a ward within 2 days. "

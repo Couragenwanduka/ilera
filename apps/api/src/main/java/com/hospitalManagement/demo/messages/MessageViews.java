@@ -23,8 +23,8 @@ public final class MessageViews {
 	}
 
 	/** A message, or a call shown in the conversation ("Missed video call"). */
-	public record Item(String type, long id, UUID callId, boolean mine, String text, OffsetDateTime at, String callStatus,
-			Boolean video, Integer seconds, Attachment attachment) {
+	public record Item(String type, long id, UUID callId, boolean mine, String text, OffsetDateTime at,
+			String callStatus, Boolean video, Integer seconds, Attachment attachment) {
 	}
 
 	/** A photo or PDF sent with a message. The file itself is fetched by id. */

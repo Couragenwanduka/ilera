@@ -6,9 +6,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 @ResponseStatus(HttpStatus.NOT_FOUND)
 public class DoctorNotFoundException extends RuntimeException {
-    public DoctorNotFoundException(UUID id){
-        super("Doctor not found" + id);
 
-    }
+	public DoctorNotFoundException(UUID id) {
+		super("Doctor not found" + id);
+
+	}
 
 }

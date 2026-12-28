@@ -6,7 +6,10 @@ import java.time.ZoneId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** The hospital runs on Lagos time. Inject the Clock rather than calling now(), so tests can move time. */
+/**
+ * The hospital runs on Lagos time. Inject the Clock rather than calling now(), so tests
+ * can move time.
+ */
 @Configuration
 public class ClockConfig {
 

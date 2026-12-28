@@ -11,38 +11,38 @@ import lombok.Setter;
 @Setter
 public class PatientDTO {
 
-    @NotBlank(message = "First name is required")
-    private String firstName;
+	@NotBlank(message = "First name is required")
+	private String firstName;
 
-    @NotBlank(message = "Last name is required")
-    private String lastName;
-    
-    @Email
-    @NotBlank(message = "Email is required")
-    private String email;
+	@NotBlank(message = "Last name is required")
+	private String lastName;
 
-    @NotBlank(message = "Password is required")
-    private String password;
+	@Email
+	@NotBlank(message = "Email is required")
+	private String email;
 
-    @NotBlank(message = "Phone number is required")
-    private String phoneNumber;
+	@NotBlank(message = "Password is required")
+	private String password;
 
-    @NotBlank(message = "Address is required")
-    private String address;
+	@NotBlank(message = "Phone number is required")
+	private String phoneNumber;
 
-    @NotNull(message = "Date of birth is required")
-    private LocalDate dateOfBirth;
+	@NotBlank(message = "Address is required")
+	private String address;
 
-    @NotNull(message = "Gender is required")
-    private Patient.Gender gender;
+	@NotNull(message = "Date of birth is required")
+	private LocalDate dateOfBirth;
 
-    @NotBlank(message = "Emergency contact name is required")
-    private String emergencyContactName;    
+	@NotNull(message = "Gender is required")
+	private Patient.Gender gender;
 
-    @NotBlank(message = "Emergency contact phone is required")
-    private String emergencyContactPhone;
+	@NotBlank(message = "Emergency contact name is required")
+	private String emergencyContactName;
 
-    @NotBlank(message = "Emergency contact relationship is required")
-    private String emergencyContactRelationship;
+	@NotBlank(message = "Emergency contact phone is required")
+	private String emergencyContactPhone;
+
+	@NotBlank(message = "Emergency contact relationship is required")
+	private String emergencyContactRelationship;
 
 }

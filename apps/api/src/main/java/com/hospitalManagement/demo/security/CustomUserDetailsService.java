@@ -69,14 +69,16 @@ public class CustomUserDetailsService implements UserDetailsService {
 		// A patient who has died can no longer sign in.
 		if (patient.isPresent() && patient.get().getDiedAt() == null) {
 			var p = patient.get();
-			return new SignedInUser(email, p.getPassword(), p.getId(), p.getFirstName(), p.getLastName(),
-					Role.PATIENT);
+			return new SignedInUser(email, p.getPassword(), p.getId(), p.getFirstName(), p.getLastName(), Role.PATIENT);
 		}
 		// No email in the message: it would end up in logs.
 		throw new UsernameNotFoundException("No account for that email");
 	}
 
-	/** Who signed in with a staff PIN. Their email is decrypted because the token is issued for it. */
+	/**
+	 * Who signed in with a staff PIN. Their email is decrypted because the token is
+	 * issued for it.
+	 */
 	public SignedInUser loadById(Role role, UUID id) {
 		try {
 			return switch (role) {

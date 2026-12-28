@@ -12,7 +12,10 @@ import org.springframework.web.server.ResponseStatusException;
 import com.hospitalManagement.demo.visits.PatientSummaries;
 import com.hospitalManagement.demo.visits.VisitViews.PatientSummary;
 
-/** Find a patient by name or hospital number. Clinical staff only (SecurityConfig). At most 20 matches. */
+/**
+ * Find a patient by name or hospital number. Clinical staff only (SecurityConfig). At
+ * most 20 matches.
+ */
 @RestController
 public class PatientSearchController {
 
@@ -31,7 +34,8 @@ public class PatientSearchController {
 		if (term.length() < 2) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Type at least 2 letters or numbers.");
 		}
-		List<Patient> found = repository.search("%" + term.replace("%", "").replace("_", "") + "%", PageRequest.of(0, 20));
+		List<Patient> found = repository.search("%" + term.replace("%", "").replace("_", "") + "%",
+				PageRequest.of(0, 20));
 		var byId = summaries.of(found);
 		return found.stream().map(p -> byId.get(p.getId())).toList();
 	}

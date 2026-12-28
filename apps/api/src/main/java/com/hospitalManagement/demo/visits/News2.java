@@ -6,23 +6,27 @@ import java.util.List;
 import com.hospitalManagement.demo.visits.VitalSigns.Consciousness;
 
 /**
- * The National Early Warning Score 2 (Royal College of Physicians, 2017), worked out from one set
- * of readings. It is a prompt for a clinician, never a decision: the clinician always decides.
+ * The National Early Warning Score 2 (Royal College of Physicians, 2017), worked out from
+ * one set of readings. It is a prompt for a clinician, never a decision: the clinician
+ * always decides.
  *
  * <p>
- * NEEDS CLINICAL REVIEW before real use. The bands and thresholds below follow the published
- * NEWS2 chart, and the response lines are a short paraphrase of its clinical response. The
- * hospital's clinical lead must check them against the chart and the hospital's escalation policy.
+ * NEEDS CLINICAL REVIEW before real use. The bands and thresholds below follow the
+ * published NEWS2 chart, and the response lines are a short paraphrase of its clinical
+ * response. The hospital's clinical lead must check them against the chart and the
+ * hospital's escalation policy.
  *
  * <p>
  * Limits, on purpose:
  * <ul>
- * <li>Only SpO2 scale 1. Scale 2 (target 88–92%, for patients with hypercapnic respiratory
- * failure) is a clinician's choice per patient and is not recorded yet, so those patients score
- * higher than they should. That errs towards more alerts, not fewer.</li>
- * <li>Not for children under 16. Not validated in pregnancy; the screen says so, since pregnancy
- * is not recorded.</li>
- * <li>A missing reading is not counted, so a partial score is a minimum ("at least").</li>
+ * <li>Only SpO2 scale 1. Scale 2 (target 88–92%, for patients with hypercapnic
+ * respiratory failure) is a clinician's choice per patient and is not recorded yet, so
+ * those patients score higher than they should. That errs towards more alerts, not
+ * fewer.</li>
+ * <li>Not for children under 16. Not validated in pregnancy; the screen says so, since
+ * pregnancy is not recorded.</li>
+ * <li>A missing reading is not counted, so a partial score is a minimum ("at
+ * least").</li>
  * </ul>
  */
 public final class News2 {
@@ -57,11 +61,14 @@ public final class News2 {
 	private News2() {
 	}
 
-	/** Scores one set of readings. {@code age} may be null when the date of birth is unknown. */
+	/**
+	 * Scores one set of readings. {@code age} may be null when the date of birth is
+	 * unknown.
+	 */
 	public static Result score(VitalSigns s, Integer age) {
 		if (age != null && age < 16) {
-			return new Result(null, null, false, List.of(), List.of(), null,
-					"NEWS2 is not used for children under 16.", RULE);
+			return new Result(null, null, false, List.of(), List.of(), null, "NEWS2 is not used for children under 16.",
+					RULE);
 		}
 		int total = 0;
 		List<String> missing = new ArrayList<>();
@@ -73,13 +80,13 @@ public final class News2 {
 		total += part(systolic(s.getSystolic()), "Blood pressure", missing, red);
 		total += part(pulse(s.getPulse()), "Pulse", missing, red);
 		total += part(consciousness(s.getConsciousness()), "Alertness", missing, red);
-		total += part(temperature(s.getTemperature() == null ? null : s.getTemperature().doubleValue()),
-				"Temperature", missing, red);
+		total += part(temperature(s.getTemperature() == null ? null : s.getTemperature().doubleValue()), "Temperature",
+				missing, red);
 
 		Band band = band(total, !red.isEmpty());
 		boolean complete = missing.isEmpty();
-		return new Result(total, band, complete, List.copyOf(missing), List.copyOf(red), response(band, total, complete),
-				null, RULE);
+		return new Result(total, band, complete, List.copyOf(missing), List.copyOf(red),
+				response(band, total, complete), null, RULE);
 	}
 
 	static Band band(int total, boolean anyRed) {
@@ -96,7 +103,8 @@ public final class News2 {
 		String line = switch (band) {
 			case HIGH -> "Get a doctor now for an emergency review. Keep watching the patient continuously.";
 			case MEDIUM -> "Tell the doctor now for an urgent review. Check again at least every hour.";
-			case LOW_MEDIUM -> "One reading scores 3. Tell the doctor, who decides what happens next. Check again at least every hour.";
+			case LOW_MEDIUM ->
+				"One reading scores 3. Tell the doctor, who decides what happens next. Check again at least every hour.";
 			case LOW -> total == 0 ? "Routine checks: at least every 12 hours."
 					: "Check again within 4 to 6 hours. The nurse decides whether to check sooner or tell the doctor.";
 		};

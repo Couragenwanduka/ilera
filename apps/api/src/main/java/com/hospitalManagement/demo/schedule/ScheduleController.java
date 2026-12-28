@@ -34,7 +34,8 @@ public class ScheduleController {
 	}
 
 	@GetMapping("/week")
-	public ScheduleService.Week week(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day) {
+	public ScheduleService.Week week(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day) {
 		return service.week(me(), day);
 	}
 

@@ -37,7 +37,10 @@ import com.hospitalManagement.demo.admin.AdminService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Emergencies: the department, paging and stepping up, partners, scene risk and the look-back. */
+/**
+ * Emergencies: the department, paging and stepping up, partners, scene risk and the
+ * look-back.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -45,7 +48,6 @@ class EmergencyIntegrationTest {
 
 	@Autowired
 	com.hospitalManagement.demo.emergency.PagingService paging;
-
 
 	private static final String PASSWORD = "test-pass-1234";
 
@@ -106,9 +108,11 @@ class EmergencyIntegrationTest {
 				"T1-" + run);
 		spareVan = jdbc.queryForObject("INSERT INTO ambulance (call_sign, position) VALUES (?, 91) RETURNING id",
 				UUID.class, "T2-" + run);
-		jdbc.update("INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
+		jdbc.update(
+				"INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
 				van, "CA-" + run);
-		jdbc.update("INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
+		jdbc.update(
+				"INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
 				spareVan, "CB-" + run);
 
 		PatientDTO p = new PatientDTO();
@@ -156,8 +160,8 @@ class EmergencyIntegrationTest {
 
 	private String staff(Role role, String tag) {
 		String email = role.name().toLowerCase() + tag + "-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(), role,
-				"Unit", email, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(),
+				role, "Unit", email, "08000000011", PASSWORD));
 		return "Bearer " + jwt.generateToken(email, role.authority());
 	}
 
@@ -183,7 +187,8 @@ class EmergencyIntegrationTest {
 
 	private Map<String, Object> call(String priority) {
 		return Map.of("priority", priority, "complaint", "Chest pain", "patientDescription", "Man, about 70",
-				"callerName", "Daughter", "callerPhone", "08000000099", "locationText", "Blue gate, opposite the filling station");
+				"callerName", "Daughter", "callerPhone", "08000000099", "locationText",
+				"Blue gate, opposite the filling station");
 	}
 
 	private String state(JsonNode job) {
@@ -198,7 +203,10 @@ class EmergencyIntegrationTest {
 		return jdbc.queryForObject("SELECT id FROM doctor WHERE last_name = ?", UUID.class, tag + run);
 	}
 
-	/** Both test doctors on duty all day, so stepping up has someone to go to whatever the hour. */
+	/**
+	 * Both test doctors on duty all day, so stepping up has someone to go to whatever the
+	 * hour.
+	 */
 	private void allDay(String... tags) {
 		for (String t : tags) {
 			jdbc.update("UPDATE doctor SET start_time = '00:00', end_time = '23:59:59' WHERE last_name = ?", t + run);
@@ -231,15 +239,19 @@ class EmergencyIntegrationTest {
 		call(post("/api/er/cases"), nurseToken, in, 409);
 
 		// Readings for someone with no record yet.
-		JsonNode r = call(post("/api/er/cases/" + id + "/vitals"), nurseToken, Map.of("pulse", 128, "systolic", 90, "diastolic", 60,
-				"spo2", 96, "respRate", 24, "onOxygen", false, "temperature", 36.8, "consciousness", "ALERT", "send", true), 200);
+		JsonNode r = call(post("/api/er/cases/" + id + "/vitals"), nurseToken,
+				Map.of("pulse", 128, "systolic", 90, "diastolic", 60, "spo2", 96, "respRate", 24, "onOxygen", false,
+						"temperature", 36.8, "consciousness", "ALERT", "send", true),
+				200);
 		assertThat(r.get("readings")).hasSize(1);
 		assertThat(r.get("readings").get(0).get("news2").get("score").isNull()).isFalse();
-		Integer modelRows = jdbc.queryForObject("SELECT count(*) FROM vital_signs WHERE er_case_id = ?::uuid AND visit_id IS NULL", Integer.class, id);
+		Integer modelRows = jdbc.queryForObject(
+				"SELECT count(*) FROM vital_signs WHERE er_case_id = ?::uuid AND visit_id IS NULL", Integer.class, id);
 		assertThat(modelRows).isEqualTo(1);
 
 		JsonNode board = call(get("/api/er/board"), doctorToken, null, 200);
-		assertThat(board.findValues("reference").stream().map(JsonNode::asString)).contains(c.get("reference").asString());
+		assertThat(board.findValues("reference").stream().map(JsonNode::asString))
+			.contains(c.get("reference").asString());
 		call(get("/api/er/board"), adminToken, null, 403);
 
 		call(post("/api/er/cases/" + id + "/colour"), nurseToken, Map.of("colour", "AMBER"), 200);
@@ -247,10 +259,12 @@ class EmergencyIntegrationTest {
 		JsonNode seen = call(post("/api/er/cases/" + id + "/seen"), doctorToken, null, 200);
 		assertThat(seen.get("seenBy").asString()).startsWith("Dr");
 
-		// The admin links the real record; the readings follow it. Nothing clinical comes back.
+		// The admin links the real record; the readings follow it. Nothing clinical comes
+		// back.
 		call(post("/api/er/cases/" + id + "/link"), adminToken, Map.of("patientId", ada.getId()), 204);
 		call(post("/api/er/cases/" + id + "/link"), adminToken, Map.of("patientId", ada.getId()), 409);
-		UUID linked = jdbc.queryForObject("SELECT patient_id FROM vital_signs WHERE er_case_id = ?::uuid", UUID.class, id);
+		UUID linked = jdbc.queryForObject("SELECT patient_id FROM vital_signs WHERE er_case_id = ?::uuid", UUID.class,
+				id);
 		assertThat(linked).isEqualTo(ada.getId());
 		call(get("/api/er/cases/" + id), adminToken, null, 403);
 
@@ -267,11 +281,13 @@ class EmergencyIntegrationTest {
 		allDay("A", "B");
 		UUID a = doctorId("A");
 		UUID b = doctorId("B");
-		Map<String, Object> page = Map.of("doctorId", a, "place", "Resus bay", "summary", "Man, about 30, road crash. BP 90/60.");
+		Map<String, Object> page = Map.of("doctorId", a, "place", "Resus bay", "summary",
+				"Man, about 30, road crash. BP 90/60.");
 		call(post("/api/pages"), patientToken, page, 403);
 		JsonNode p = call(post("/api/pages"), nurseToken, page, 201);
 		String id = p.get("id").asString();
-		assertThat(p.get("speakerWords").asString()).isEqualTo("Dr A" + run + ", emergency, Resus bay. Dr A" + run + ", emergency, Resus bay.");
+		assertThat(p.get("speakerWords").asString())
+			.isEqualTo("Dr A" + run + ", emergency, Resus bay. Dr A" + run + ", emergency, Resus bay.");
 		assertThat(p.get("steps").get(0).get("state").asString()).isEqualTo("DONE");
 		assertThat(p.get("steps").get(3).get("state").asString()).isEqualTo("WAITING");
 		assertThat(call(get("/api/pages/mine"), doctorToken, null, 200).findValuesAsString("id")).contains(id);
@@ -282,7 +298,8 @@ class EmergencyIntegrationTest {
 		JsonNode after = call(get("/api/pages/" + id), nurseToken, null, 200);
 		assertThat(after.get("steps").get(3).get("state").asString()).isEqualTo("DONE");
 		String next = after.get("passedTo").asString();
-		UUID nextDoctor = jdbc.queryForObject("SELECT doctor_id FROM emergency_page WHERE id = ?::uuid", UUID.class, next);
+		UUID nextDoctor = jdbc.queryForObject("SELECT doctor_id FROM emergency_page WHERE id = ?::uuid", UUID.class,
+				next);
 		assertThat(nextDoctor).isNotEqualTo(a);
 		// The first doctor can no longer answer it.
 		call(post("/api/pages/" + id + "/reply"), doctorToken, Map.of("answer", "COMING"), 409);
@@ -291,7 +308,8 @@ class EmergencyIntegrationTest {
 		// "Can't" passes it on at once, to the doctor named.
 		String second = call(post("/api/pages"), nurseToken, page, 201).get("id").asString();
 		call(post("/api/pages/" + second + "/reply"), doctorB, Map.of("answer", "COMING"), 403);
-		JsonNode cant = call(post("/api/pages/" + second + "/reply"), doctorToken, Map.of("answer", "CANT", "passTo", b), 200);
+		JsonNode cant = call(post("/api/pages/" + second + "/reply"), doctorToken,
+				Map.of("answer", "CANT", "passTo", b), 200);
 		assertThat(cant.get("answer").asString()).isEqualTo("CANT");
 		String toB = cant.get("passedTo").asString();
 		assertThat(call(get("/api/pages/mine"), doctorB, null, 200).findValuesAsString("id")).contains(toB);
@@ -303,8 +321,9 @@ class EmergencyIntegrationTest {
 	void alertSettingsKeepTheStepsInOrder() throws Exception {
 		JsonNode s = call(get("/api/admin/emergency-settings"), adminToken, null, 200);
 		call(get("/api/admin/emergency-settings"), nurseToken, null, 403);
-		Map<String, Object> bad = new java.util.HashMap<>(Map.of("callAfter", 60, "speakerAfter", 30, "nextAfter", 120,
-				"quietFrom", "22:00", "quietTo", "06:00", "voice", "GENERATED", "languages", List.of("English"), "listedWith112", false));
+		Map<String, Object> bad = new java.util.HashMap<>(
+				Map.of("callAfter", 60, "speakerAfter", 30, "nextAfter", 120, "quietFrom", "22:00", "quietTo", "06:00",
+						"voice", "GENERATED", "languages", List.of("English"), "listedWith112", false));
 		call(put("/api/admin/emergency-settings"), adminToken, bad, 400);
 		Map<String, Object> good = new java.util.HashMap<>(bad);
 		good.put("callAfter", s.get("callAfter").asInt());
@@ -317,19 +336,26 @@ class EmergencyIntegrationTest {
 
 	@Test
 	void aPartnerSaysWhoIsComingWithNoSignIn() throws Exception {
-		JsonNode partner = call(post("/api/admin/partners"), adminToken, Map.of("name", "Road safety " + run, "kind", "Road crashes"), 201);
+		JsonNode partner = call(post("/api/admin/partners"), adminToken,
+				Map.of("name", "Road safety " + run, "kind", "Road crashes"), 201);
 		call(post("/api/admin/partners"), adminToken, Map.of("name", "Road safety " + run, "kind", "x"), 409);
 		String code = partner.get("code").asString();
 		assertThat(code).matches("[A-Z0-9]{4}-[A-Z0-9]{4}");
 
-		String out = mvc.perform(get("/api/partner-link/" + code)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		String out = mvc.perform(get("/api/partner-link/" + code))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
 		assertThat(json.readTree(out).get("partner").asString()).isEqualTo("Road safety " + run);
 		mvc.perform(get("/api/partner-link/NOPE-NOPE")).andExpect(status().isNotFound());
-		Map<String, Object> notice = Map.of("what", "ROAD_CRASH", "reds", 1, "ambers", 1, "greens", 0, "etaMinutes", 25);
+		Map<String, Object> notice = Map.of("what", "ROAD_CRASH", "reds", 1, "ambers", 1, "greens", 0, "etaMinutes",
+				25);
 		mvc.perform(post("/api/partner-link/" + code + "/notices").contentType(MediaType.APPLICATION_JSON)
 			.content(json.writeValueAsString(notice))).andExpect(status().isCreated());
 		mvc.perform(post("/api/partner-link/" + code + "/notices").contentType(MediaType.APPLICATION_JSON)
-			.content(json.writeValueAsString(Map.of("what", "FALL", "reds", 0, "ambers", 0, "greens", 0, "etaMinutes", 5))))
+			.content(json
+				.writeValueAsString(Map.of("what", "FALL", "reds", 0, "ambers", 0, "greens", 0, "etaMinutes", 5))))
 			.andExpect(status().isBadRequest());
 
 		JsonNode board = call(get("/api/er/board"), nurseToken, null, 200);
@@ -375,23 +401,30 @@ class EmergencyIntegrationTest {
 		assertThat(seen.get("sosSeenBy").asString()).isEqualTo("Nurse Test");
 
 		// Where the van can go: our beds and other hospitals the admin listed.
-		call(post("/api/admin/hospitals"), adminToken, Map.of("name", "Teaching hospital " + run, "offers", "Heart lab, ICU",
-				"active", true), 201);
+		call(post("/api/admin/hospitals"), adminToken,
+				Map.of("name", "Teaching hospital " + run, "offers", "Heart lab, ICU", "active", true), 201);
 		JsonNode dest = call(get("/api/ambulance/destinations"), crewToken, null, 200);
 		assertThat(dest.get("others").findValuesAsString("name")).contains("Teaching hospital " + run);
 
 		// Looking back.
 		String onset = java.time.OffsetDateTime.now().minusMinutes(25).toString();
-		call(post("/api/ambulance/jobs/" + id + "/onset"), nurseToken, Map.of("at", java.time.OffsetDateTime.now().plusHours(1).toString()), 400);
+		call(post("/api/ambulance/jobs/" + id + "/onset"), nurseToken,
+				Map.of("at", java.time.OffsetDateTime.now().plusHours(1).toString()), 400);
 		JsonNode lb = call(post("/api/ambulance/jobs/" + id + "/onset"), nurseToken, Map.of("at", onset), 200);
 		assertThat(lb.get("legs").get(0).get("minutes").asInt()).isGreaterThanOrEqualTo(24);
-		call(post("/api/ambulance/jobs/" + id + "/lessons"), nurseToken, Map.of("kind", "RIGHT", "minutes", 3, "what", "x"), 400);
-		JsonNode withLesson = call(post("/api/ambulance/jobs/" + id + "/lessons"), nurseToken, Map.of("kind", "LOST", "minutes", 20,
-				"what", "The family waited before calling", "action", "Add \"It is free\" to the SMS tips"), 201);
+		call(post("/api/ambulance/jobs/" + id + "/lessons"), nurseToken,
+				Map.of("kind", "RIGHT", "minutes", 3, "what", "x"), 400);
+		JsonNode withLesson = call(
+				post("/api/ambulance/jobs/" + id + "/lessons"), nurseToken, Map.of("kind", "LOST", "minutes", 20,
+						"what", "The family waited before calling", "action", "Add \"It is free\" to the SMS tips"),
+				201);
 		String lesson = withLesson.get("lost").get(0).get("id").asString();
 		call(post("/api/ambulance/lessons/" + lesson + "/done"), adminToken, null, 200);
 		call(post("/api/ambulance/lessons/" + lesson + "/done"), adminToken, null, 409);
-		assertThat(call(get("/api/ambulance/jobs/" + id + "/look-back"), adminToken, null, 200).get("lost").get(0).get("doneAt").isNull()).isFalse();
+		assertThat(call(get("/api/ambulance/jobs/" + id + "/look-back"), adminToken, null, 200).get("lost")
+			.get(0)
+			.get("doneAt")
+			.isNull()).isFalse();
 	}
 
 }

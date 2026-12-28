@@ -14,7 +14,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** One line on a patient's bill. OPEN → PAID, or VOID when what it was for is cancelled. */
+/**
+ * One line on a patient's bill. OPEN → PAID, or VOID when what it was for is cancelled.
+ */
 @Entity
 @Table(name = "charge")
 @Getter

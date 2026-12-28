@@ -36,7 +36,9 @@ public class StaffPinService {
 
 	private final Clock clock;
 
-	/** A real bcrypt hash of nothing in particular, checked when the number is unknown. */
+	/**
+	 * A real bcrypt hash of nothing in particular, checked when the number is unknown.
+	 */
 	private final String decoyHash;
 
 	public StaffPinService(StaffPinRepository repository, PasswordEncoder passwordEncoder,
@@ -69,7 +71,10 @@ public class StaffPinService {
 		repository.save(p);
 	}
 
-	/** Checks the PIN and returns who signed in. Wrong PINs are counted even though this throws. */
+	/**
+	 * Checks the PIN and returns who signed in. Wrong PINs are counted even though this
+	 * throws.
+	 */
 	@Transactional(noRollbackFor = ResponseStatusException.class)
 	public SignedInUser signIn(String staffNumber, String pin) {
 		var found = repository.findById(normalise(staffNumber));

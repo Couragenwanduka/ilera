@@ -21,8 +21,9 @@ import com.hospitalManagement.demo.security.SignedInUser;
 import jakarta.validation.Valid;
 
 /**
- * Lab tests: doctors order and sign off, the lab reports, nurses and the lab take samples.
- * SecurityConfig keeps patients out of all of this; each action checks the role it needs.
+ * Lab tests: doctors order and sign off, the lab reports, nurses and the lab take
+ * samples. SecurityConfig keeps patients out of all of this; each action checks the role
+ * it needs.
  */
 @RestController
 @RequestMapping("/api")
@@ -50,7 +51,9 @@ public class LabController {
 		return service.order(doctor, in);
 	}
 
-	/** Doctors get their own recent orders; the lab and nurses get everything still open. */
+	/**
+	 * Doctors get their own recent orders; the lab and nurses get everything still open.
+	 */
 	@GetMapping("/orders")
 	public List<LabViews.Order> orders() {
 		SignedInUser me = currentUser.signedIn();
@@ -98,7 +101,10 @@ public class LabController {
 		return service.sign(id, doctor, in.patientMessage());
 	}
 
-	/** Under /api/patients so the patient's own app can read it; patients get signed results only. */
+	/**
+	 * Under /api/patients so the patient's own app can read it; patients get signed
+	 * results only.
+	 */
 	@PostMapping("/results/{id}/critical-seen")
 	public LabViews.Result criticalSeen(@PathVariable UUID id) {
 		UUID doctor = require(Role.DOCTOR).getId();

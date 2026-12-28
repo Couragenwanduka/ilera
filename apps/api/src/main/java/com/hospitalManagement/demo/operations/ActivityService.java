@@ -17,14 +17,16 @@ import org.springframework.stereotype.Service;
 import com.hospitalManagement.demo.config.ClockConfig;
 
 /**
- * The audit log, read only, in plain words. Shows who, what, which patient (name and number
- * only) and from where. Never anything from a record.
+ * The audit log, read only, in plain words. Shows who, what, which patient (name and
+ * number only) and from where. Never anything from a record.
  */
 @Service
 public class ActivityService {
 
 	public enum Kind {
+
 		RECORDS, MEDICINE, ACCESS, OTHER
+
 	}
 
 	public record Line(long id, OffsetDateTime at, String who, String role, String what, String method, String path,
@@ -40,7 +42,10 @@ public class ActivityService {
 	private static final Pattern ID = Pattern
 		.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|(?<=/)\\d+(?=/|$)");
 
-	/** Plain words for the requests people make most. Anything else shows its method and path. */
+	/**
+	 * Plain words for the requests people make most. Anything else shows its method and
+	 * path.
+	 */
 	private static final Map<String, String> WORDS = Map.ofEntries(
 			Map.entry("GET /api/records/{id}", "Opened a patient record"),
 			Map.entry("GET /api/patients/{id}", "Opened a patient account"),
@@ -121,7 +126,8 @@ public class ActivityService {
 	}
 
 	static Kind kind(String method, String path, UUID patient) {
-		if (path.startsWith("/api/prescriptions") || path.startsWith("/api/medicines") || path.startsWith("/api/pharmacy")) {
+		if (path.startsWith("/api/prescriptions") || path.startsWith("/api/medicines")
+				|| path.startsWith("/api/pharmacy")) {
 			return Kind.MEDICINE;
 		}
 		if (path.startsWith("/api/auth") || path.startsWith("/api/admin/people")) {
@@ -133,7 +139,10 @@ public class ActivityService {
 		return Kind.OTHER;
 	}
 
-	/** Quoted, and a leading = + - @ is defused so a spreadsheet never runs it as a formula. */
+	/**
+	 * Quoted, and a leading = + - @ is defused so a spreadsheet never runs it as a
+	 * formula.
+	 */
 	static String cell(String s) {
 		if (s == null) {
 			return "";
@@ -142,7 +151,8 @@ public class ActivityService {
 		return "\"" + safe.replace("\"", "\"\"") + "\"";
 	}
 
-	// ---- Helpers -------------------------------------------------------------------------
+	// ---- Helpers
+	// -------------------------------------------------------------------------
 
 	private record Raw(long id, OffsetDateTime at, UUID actor, String role, String method, String path, int status,
 			UUID patientId, String ip, String patient, String number, Kind kind) {
@@ -152,9 +162,9 @@ public class ActivityService {
 		UUID patient = rs.getObject(8, UUID.class);
 		String method = rs.getString(5);
 		String path = rs.getString(6);
-		return new Raw(rs.getLong(1), rs.getObject(2, OffsetDateTime.class), rs.getObject(3, UUID.class), rs.getString(4),
-				method, path, rs.getInt(7), patient, rs.getString(9), patient == null ? null : rs.getString(10).trim(),
-				rs.getString(11), kind(method, path, patient));
+		return new Raw(rs.getLong(1), rs.getObject(2, OffsetDateTime.class), rs.getObject(3, UUID.class),
+				rs.getString(4), method, path, rs.getInt(7), patient, rs.getString(9),
+				patient == null ? null : rs.getString(10).trim(), rs.getString(11), kind(method, path, patient));
 	}
 
 	private List<Line> named(List<Raw> raw) {
@@ -169,11 +179,16 @@ public class ActivityService {
 				}, (Object) ids);
 			}
 		}
-		return raw.stream().map(r -> new Line(r.id, r.at, who(r, names), r.role, describe(r.method, r.path), r.method,
-				r.path, r.status, r.patient, r.number, r.ip, r.kind)).toList();
+		return raw.stream()
+			.map(r -> new Line(r.id, r.at, who(r, names), r.role, describe(r.method, r.path), r.method, r.path,
+					r.status, r.patient, r.number, r.ip, r.kind))
+			.toList();
 	}
 
-	/** Patients are not named as actors here: the patient column already says whose record it is. */
+	/**
+	 * Patients are not named as actors here: the patient column already says whose record
+	 * it is.
+	 */
 	private static String who(Raw r, Map<UUID, String> names) {
 		if (r.actor == null) {
 			return "Not signed in";

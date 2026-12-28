@@ -20,8 +20,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Who is on call at night, set by the admin. Stepping up in an emergency turns to them when no doctor is
- * working. Night runs from 18:00 on the date to 08:00 the next morning, Lagos time.
+ * Who is on call at night, set by the admin. Stepping up in an emergency turns to them
+ * when no doctor is working. Night runs from 18:00 on the date to 08:00 the next morning,
+ * Lagos time.
  */
 @Service
 public class OnCallService {
@@ -68,15 +69,19 @@ public class OnCallService {
 		List<Night> nights = new ArrayList<>();
 		for (int i = 0; i < DAYS_SHOWN; i++) {
 			LocalDate d = today.plusDays(i);
-			nights.add(new Night(d, jdbc.query("""
-					SELECT d.id, 'Dr ' || d.last_name, d.specialization FROM doctor_on_call o JOIN doctor d ON d.id = o.doctor_id
-					WHERE o.on_date = ? ORDER BY d.last_name
-					""", (rs, n) -> new OnCallDoctor(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), d)));
+			nights.add(new Night(d, jdbc.query(
+					"""
+							SELECT d.id, 'Dr ' || d.last_name, d.specialization FROM doctor_on_call o JOIN doctor d ON d.id = o.doctor_id
+							WHERE o.on_date = ? ORDER BY d.last_name
+							""",
+					(rs, n) -> new OnCallDoctor(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), d)));
 		}
 		return new Rota(STARTS + "–" + ENDS, nights, all);
 	}
 
-	/** Replaces the doctors on call for one night. An empty list leaves nobody on call. */
+	/**
+	 * Replaces the doctors on call for one night. An empty list leaves nobody on call.
+	 */
 	@Transactional
 	public Rota set(SetNight in, UUID by) {
 		LocalDate today = LocalDate.now(clock.withZone(ClockConfig.LAGOS));
@@ -90,8 +95,12 @@ public class OnCallService {
 		}
 		jdbc.update("DELETE FROM doctor_on_call WHERE on_date = ?", in.date());
 		OffsetDateTime now = OffsetDateTime.now(clock);
-		in.doctorIds().stream().distinct().forEach(d -> jdbc.update(
-				"INSERT INTO doctor_on_call (on_date, doctor_id, set_by, set_at) VALUES (?, ?, ?, ?)", in.date(), d, by, now));
+		in.doctorIds()
+			.stream()
+			.distinct()
+			.forEach(d -> jdbc.update(
+					"INSERT INTO doctor_on_call (on_date, doctor_id, set_by, set_at) VALUES (?, ?, ?, ?)", in.date(), d,
+					by, now));
 		return rota();
 	}
 

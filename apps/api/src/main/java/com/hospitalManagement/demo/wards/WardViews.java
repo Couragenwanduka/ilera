@@ -33,7 +33,8 @@ public final class WardViews {
 	public record AdmissionView(UUID id, PatientSummary patient, UUID wardId, String ward, String bed, String status,
 			String reason, List<String> carePlan, String requestedBy, OffsetDateTime requestedAt, String bedGivenBy,
 			OffsetDateTime admittedAt, int day, String dischargedBy, OffsetDateTime dischargedAt,
-			String dischargeSummary, List<BedChoice> freeBeds, Checklist checklist, java.time.LocalDate expectedDischarge) {
+			String dischargeSummary, List<BedChoice> freeBeds, Checklist checklist,
+			java.time.LocalDate expectedDischarge) {
 	}
 
 	/** The doctor's new expected day home, or null to clear it. */
@@ -51,7 +52,10 @@ public final class WardViews {
 	public record GiveBed(@NotNull UUID bedId) {
 	}
 
-	/** The checklist is required from the discharge screen; a death closes the stay without one. */
+	/**
+	 * The checklist is required from the discharge screen; a death closes the stay
+	 * without one.
+	 */
 	public record Discharge(@NotBlank @Size(max = 2000) String summary, @NotNull @Valid Checklist checklist) {
 	}
 

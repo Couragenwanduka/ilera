@@ -91,7 +91,8 @@ class RecordsIntegrationTest {
 	void setUp() {
 		run = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
 		kidney = "Kidney " + run;
-		jdbc.update("INSERT INTO department (id, code, department_head, description, email, location, name, phone_number) VALUES (?, ?, 'Head', 'Kidneys', 'k@test.ilera.ng', 'Block C', ?, '0800')",
+		jdbc.update(
+				"INSERT INTO department (id, code, department_head, description, email, location, name, phone_number) VALUES (?, ?, 'Head', 'Kidneys', 'k@test.ilera.ng', 'Block C', ?, '0800')",
 				UUID.randomUUID(), "K" + run, kidney);
 		doctorToken = doctor("A", "Heart");
 		kidneyToken = doctor("K", kidney);
@@ -133,7 +134,8 @@ class RecordsIntegrationTest {
 		assertThat(call(get("/api/patients/" + ada.getId() + "/visit-notes"), patientToken, null, 200)).isEmpty();
 		call(post("/api/visits/" + visitId + "/finish"), doctorToken, null, 200);
 		call(put("/api/visits/" + visitId + "/note"), doctorToken, draft, 409);
-		assertThat(call(get("/api/visits/" + visitId + "/note"), doctorToken, null, 200).get("locked").asBoolean()).isTrue();
+		assertThat(call(get("/api/visits/" + visitId + "/note"), doctorToken, null, 200).get("locked").asBoolean())
+			.isTrue();
 
 		JsonNode mine = call(get("/api/patients/" + ada.getId() + "/visit-notes"), patientToken, null, 200);
 		assertThat(mine).hasSize(1);
@@ -141,7 +143,8 @@ class RecordsIntegrationTest {
 		assertThat(mine.get(0).has("notes")).isFalse();
 		call(get("/api/patients/" + ada.getId() + "/visit-notes"), adminToken, null, 403);
 
-		// The record shows the visit with its diagnosis, the masked next of kin, and the doctor's list has her.
+		// The record shows the visit with its diagnosis, the masked next of kin, and the
+		// doctor's list has her.
 		JsonNode record = call(get("/api/records/" + ada.getId()), nurseToken, null, 200);
 		assertThat(record.get("visits").get(0).get("diagnosis").asString()).isEqualTo("High blood pressure");
 		assertThat(record.get("nextOfKin").get("phoneEnd").asString()).isEqualTo("12");
@@ -155,7 +158,8 @@ class RecordsIntegrationTest {
 
 	@Test
 	void allergiesAreAddedOnceAndShowEverywhere() throws Exception {
-		call(post("/api/records/" + ada.getId() + "/allergies"), nurseToken, Map.of("substance", "Penicillin", "reaction", "Rash"), 201);
+		call(post("/api/records/" + ada.getId() + "/allergies"), nurseToken,
+				Map.of("substance", "Penicillin", "reaction", "Rash"), 201);
 		call(post("/api/records/" + ada.getId() + "/allergies"), doctorToken, Map.of("substance", "penicillin"), 409);
 		call(post("/api/records/" + ada.getId() + "/allergies"), adminToken, Map.of("substance", "Latex"), 403);
 		JsonNode record = call(get("/api/records/" + ada.getId()), doctorToken, null, 200);
@@ -167,7 +171,8 @@ class RecordsIntegrationTest {
 	void referralGoesFromSentToSeen() throws Exception {
 		Map<String, Object> send = Map.of("patientId", ada.getId(), "department", kidney.toLowerCase(), "reason",
 				"Kidney function going down", "urgent", true);
-		call(post("/api/referrals"), doctorToken, Map.of("patientId", ada.getId(), "department", "Nowhere", "reason", "x", "urgent", false), 400);
+		call(post("/api/referrals"), doctorToken,
+				Map.of("patientId", ada.getId(), "department", "Nowhere", "reason", "x", "urgent", false), 400);
 		String id = call(post("/api/referrals"), doctorToken, send, 201).get("id").asString();
 		call(post("/api/referrals"), doctorToken, send, 409);
 		call(post("/api/referrals"), nurseToken, send, 403);
@@ -178,14 +183,17 @@ class RecordsIntegrationTest {
 		assertThat(incoming.findValuesAsString("id")).contains(id);
 		call(post("/api/referrals/" + id + "/accept"), kidneyToken, null, 200);
 		call(post("/api/referrals/" + id + "/decline"), otherKidneyToken, Map.of("reason", "Full"), 409);
-		call(post("/api/referrals/" + id + "/book"), otherKidneyToken, Map.of("date", nextWeekday(), "time", "10:00"), 403);
+		call(post("/api/referrals/" + id + "/book"), otherKidneyToken, Map.of("date", nextWeekday(), "time", "10:00"),
+				403);
 
-		JsonNode booked = call(post("/api/referrals/" + id + "/book"), kidneyToken, Map.of("date", nextWeekday(), "time", "10:00"), 200);
+		JsonNode booked = call(post("/api/referrals/" + id + "/book"), kidneyToken,
+				Map.of("date", nextWeekday(), "time", "10:00"), 200);
 		assertThat(booked.get("status").asString()).isEqualTo("BOOKED");
 		assertThat(booked.get("appointmentId").isNull()).isFalse();
 		call(post("/api/referrals/" + id + "/cancel"), doctorToken, null, 409);
 
-		JsonNode seen = call(post("/api/referrals/" + id + "/letter"), kidneyToken, Map.of("text", "Seen. Plan in the record."), 200);
+		JsonNode seen = call(post("/api/referrals/" + id + "/letter"), kidneyToken,
+				Map.of("text", "Seen. Plan in the record."), 200);
 		assertThat(seen.get("status").asString()).isEqualTo("SEEN");
 		JsonNode sent = call(get("/api/referrals"), doctorToken, null, 200).get("sent");
 		assertThat(sent.get(0).get("letter").asString()).isEqualTo("Seen. Plan in the record.");
@@ -194,13 +202,19 @@ class RecordsIntegrationTest {
 	@Test
 	void timeOffBlocksBookingAndShowsInTheWeek() throws Exception {
 		String day = nextWeekday();
-		String doctorId = jdbc.queryForObject("SELECT id::text FROM doctor WHERE last_name = ?", String.class, "A" + run);
-		call(post("/api/schedule/time-off"), doctorToken, Map.of("day", day, "starts", "14:00", "ends", "16:00", "reason", "Study"), 201);
-		call(post("/api/schedule/time-off"), doctorToken, Map.of("day", day, "starts", "15:00", "ends", "17:00", "reason", "Again"), 409);
-		call(post("/api/schedule/time-off"), doctorToken, Map.of("day", day, "starts", "16:00", "ends", "15:00", "reason", "Back"), 400);
-		call(post("/api/schedule/time-off"), nurseToken, Map.of("day", day, "starts", "09:00", "ends", "10:00", "reason", "No"), 403);
+		String doctorId = jdbc.queryForObject("SELECT id::text FROM doctor WHERE last_name = ?", String.class,
+				"A" + run);
+		call(post("/api/schedule/time-off"), doctorToken,
+				Map.of("day", day, "starts", "14:00", "ends", "16:00", "reason", "Study"), 201);
+		call(post("/api/schedule/time-off"), doctorToken,
+				Map.of("day", day, "starts", "15:00", "ends", "17:00", "reason", "Again"), 409);
+		call(post("/api/schedule/time-off"), doctorToken,
+				Map.of("day", day, "starts", "16:00", "ends", "15:00", "reason", "Back"), 400);
+		call(post("/api/schedule/time-off"), nurseToken,
+				Map.of("day", day, "starts", "09:00", "ends", "10:00", "reason", "No"), 403);
 
-		JsonNode booked = call(get("/api/appointments/doctor/" + doctorId + "/booked?from=" + day + "&to=" + day), patientToken, null, 200);
+		JsonNode booked = call(get("/api/appointments/doctor/" + doctorId + "/booked?from=" + day + "&to=" + day),
+				patientToken, null, 200);
 		assertThat(booked.findValuesAsString("time")).contains("14:00:00", "15:30:00").doesNotContain("16:00:00");
 		Map<String, Object> appt = Map.of("patientId", ada.getId(), "doctorId", doctorId, "appointmentDate", day,
 				"appointmentTime", "14:30", "reason", "Check");
@@ -215,8 +229,8 @@ class RecordsIntegrationTest {
 	}
 
 	private String withDoctor() throws Exception {
-		JsonNode walkIn = call(post("/api/visits/walk-in"), nurseToken, Map.of("name", "Walk " + run, "reason", "Headache",
-				"priority", "ROUTINE"), 201);
+		JsonNode walkIn = call(post("/api/visits/walk-in"), nurseToken,
+				Map.of("name", "Walk " + run, "reason", "Headache", "priority", "ROUTINE"), 201);
 		String visitId = walkIn.get("visitId").asString();
 		// Point the walk-in at Ada so the note lands on her record.
 		jdbc.update("UPDATE visit SET patient_id = ? WHERE id = ?::uuid", ada.getId(), visitId);
@@ -261,8 +275,8 @@ class RecordsIntegrationTest {
 
 	private String staff(Role role, String tag) {
 		String email = role.name().toLowerCase() + tag + "-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(), role,
-				"Unit", email, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(),
+				role, "Unit", email, "08000000011", PASSWORD));
 		return "Bearer " + jwt.generateToken(email, role.authority());
 	}
 

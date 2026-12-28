@@ -27,7 +27,10 @@ import com.hospitalManagement.demo.security.SignedInUser;
 
 import jakarta.validation.Valid;
 
-/** The patient app, plus the staff side of a procedure consent and the desk's family links. */
+/**
+ * The patient app, plus the staff side of a procedure consent and the desk's family
+ * links.
+ */
 @RestController
 public class MeController {
 
@@ -149,7 +152,8 @@ public class MeController {
 		return me.ask(patient(), surgeryId, in.text());
 	}
 
-	// ---- Staff ---------------------------------------------------------------------------
+	// ---- Staff
+	// ---------------------------------------------------------------------------
 
 	@GetMapping("/api/surgeries/{id}/consent-form")
 	public MeService.ConsentForm staffForm(@PathVariable UUID id) {

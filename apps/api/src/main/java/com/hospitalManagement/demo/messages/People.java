@@ -40,7 +40,8 @@ public class People {
 			if (!x.isActive()) {
 				return null;
 			}
-			String name = x.getRole() == Role.NURSE ? "Nurse " + x.getFirstName() : x.getFirstName() + " " + x.getLastName();
+			String name = x.getRole() == Role.NURSE ? "Nurse " + x.getFirstName()
+					: x.getFirstName() + " " + x.getLastName();
 			String role = switch (x.getRole()) {
 				case NURSE -> "Nurse";
 				case PHARMACIST -> "Pharmacist";

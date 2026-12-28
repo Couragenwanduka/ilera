@@ -23,45 +23,49 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @NoArgsConstructor
 public class Appointment {
-    @Id
-    @GeneratedValue
-    @Column(columnDefinition = "uuid", nullable= false , updatable = false)
-    private UUID id;
 
-    @ManyToOne
-    @JoinColumn(name = "patient_id", nullable = false)
-    private Patient patient;
+	@Id
+	@GeneratedValue
+	@Column(columnDefinition = "uuid", nullable = false, updatable = false)
+	private UUID id;
 
-    @ManyToOne
-    @JoinColumn(name = "doctors_id", nullable = false)
-    private Doctor doctor;
+	@ManyToOne
+	@JoinColumn(name = "patient_id", nullable = false)
+	private Patient patient;
 
-    @Column(nullable = false)
-    private LocalDate appointmentDate;
+	@ManyToOne
+	@JoinColumn(name = "doctors_id", nullable = false)
+	private Doctor doctor;
 
-    @Column(nullable = false)
-    private LocalTime appointmentTime;
+	@Column(nullable = false)
+	private LocalDate appointmentDate;
 
-    @Column(columnDefinition = "Text")
-    private String reason;
+	@Column(nullable = false)
+	private LocalTime appointmentTime;
 
-    @Column
-    private String meetingLink;
+	@Column(columnDefinition = "Text")
+	private String reason;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private AppointmentStatus status;
+	@Column
+	private String meetingLink;
 
-    /** Who marked the booking as missed, and when. Both null unless the status is MISSED. */
-    @Column(columnDefinition = "uuid")
-    private UUID missedBy;
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private AppointmentStatus status;
 
-    private java.time.OffsetDateTime missedAt;
+	/**
+	 * Who marked the booking as missed, and when. Both null unless the status is MISSED.
+	 */
+	@Column(columnDefinition = "uuid")
+	private UUID missedBy;
 
-    @CreationTimestamp
-    @Column(updatable = false)
-    private LocalDateTime createdAt;
+	private java.time.OffsetDateTime missedAt;
 
-    @UpdateTimestamp
-    private LocalDateTime updatedAt;
+	@CreationTimestamp
+	@Column(updatable = false)
+	private LocalDateTime createdAt;
+
+	@UpdateTimestamp
+	private LocalDateTime updatedAt;
+
 }

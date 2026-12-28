@@ -12,7 +12,10 @@ import jakarta.persistence.LockModeType;
 
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
-	/** Locked while it is settled, so a webhook and a check from the app cannot both settle it. */
+	/**
+	 * Locked while it is settled, so a webhook and a check from the app cannot both
+	 * settle it.
+	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<Payment> findWithLockByReference(String reference);
 

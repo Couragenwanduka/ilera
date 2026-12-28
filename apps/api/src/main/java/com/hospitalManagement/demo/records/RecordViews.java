@@ -18,13 +18,18 @@ public final class RecordViews {
 	private RecordViews() {
 	}
 
-	/** The whole record a doctor or nurse opens. Contact details stay hidden except the next of kin, masked. */
-	public record Record(PatientSummary patient, LocalDate dateOfBirth, LocalDate patientSince,
-			List<Allergy> allergies, List<Vitals> vitals, List<VisitLine> visits, List<Medicine> medicines,
-			List<ResultLine> results, List<Stay> stays, NextOfKin nextOfKin, List<CallNote> callNotes) {
+	/**
+	 * The whole record a doctor or nurse opens. Contact details stay hidden except the
+	 * next of kin, masked.
+	 */
+	public record Record(PatientSummary patient, LocalDate dateOfBirth, LocalDate patientSince, List<Allergy> allergies,
+			List<Vitals> vitals, List<VisitLine> visits, List<Medicine> medicines, List<ResultLine> results,
+			List<Stay> stays, NextOfKin nextOfKin, List<CallNote> callNotes) {
 	}
 
-	/** A note from a staff call or online visit, saved to the record by whoever wrote it. */
+	/**
+	 * A note from a staff call or online visit, saved to the record by whoever wrote it.
+	 */
 	public record CallNote(OffsetDateTime at, String by, String with, String body) {
 	}
 
@@ -35,7 +40,10 @@ public final class RecordViews {
 			Integer spo2, Integer respRate, BigDecimal weightKg, Integer news2) {
 	}
 
-	/** A finished or open visit, with the doctor's diagnosis and notes when there is a note. */
+	/**
+	 * A finished or open visit, with the doctor's diagnosis and notes when there is a
+	 * note.
+	 */
 	public record VisitLine(UUID id, OffsetDateTime arrivedAt, String doctor, String department, String reason,
 			String status, String diagnosis, String notes) {
 	}

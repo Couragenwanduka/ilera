@@ -12,7 +12,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Something the patient reacts badly to. Every screen that shows the patient shows these. */
+/**
+ * Something the patient reacts badly to. Every screen that shows the patient shows these.
+ */
 @Entity
 @Table(name = "patient_allergy")
 @Getter

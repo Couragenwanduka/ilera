@@ -25,15 +25,17 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Services that bring people in (road safety, police, fire, the state ambulance). Each has its own
- * code in a link that opens on any phone with no sign-in, to say who is on the way. The link
- * never asks who is paying.
+ * Services that bring people in (road safety, police, fire, the state ambulance). Each
+ * has its own code in a link that opens on any phone with no sign-in, to say who is on
+ * the way. The link never asks who is paying.
  */
 @Service
 public class PartnerService {
 
 	public enum What {
+
 		ROAD_CRASH, FALL, FIRE, ASSAULT, OTHER
+
 	}
 
 	public record NewPartner(@NotBlank @Size(max = 120) String name, @NotBlank @Size(max = 120) String kind) {
@@ -60,8 +62,8 @@ public class PartnerService {
 
 	private static final String LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-	private static final Map<String, String> WHAT_WORD = Map.of("ROAD_CRASH", "Road crash", "FALL", "Fall", "FIRE", "Fire",
-			"ASSAULT", "Assault", "OTHER", "Other");
+	private static final Map<String, String> WHAT_WORD = Map.of("ROAD_CRASH", "Road crash", "FALL", "Fall", "FIRE",
+			"Fire", "ASSAULT", "Assault", "OTHER", "Other");
 
 	private final JdbcTemplate jdbc;
 
@@ -84,29 +86,36 @@ public class PartnerService {
 		return WHAT_WORD.getOrDefault(what, what);
 	}
 
-	// ---- The admin -----------------------------------------------------------------------
+	// ---- The admin
+	// -----------------------------------------------------------------------
 
 	public Overview overview() {
-		OffsetDateTime month = LocalDate.now(clock.withZone(ClockConfig.LAGOS)).withDayOfMonth(1).atStartOfDay(ClockConfig.LAGOS)
+		OffsetDateTime month = LocalDate.now(clock.withZone(ClockConfig.LAGOS))
+			.withDayOfMonth(1)
+			.atStartOfDay(ClockConfig.LAGOS)
 			.toOffsetDateTime();
 		List<Partner> partners = jdbc.query("""
 				SELECT p.id, p.name, p.kind, p.code, p.active, p.created_at,
 				    (SELECT count(*) FROM partner_notice n WHERE n.partner_id = p.id AND n.sent_at >= ?)
 				FROM er_partner p ORDER BY p.active DESC, p.name
-				""", (rs, i) -> new Partner(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), show(rs.getString(4)),
-				rs.getBoolean(5), rs.getInt(7), rs.getObject(6, OffsetDateTime.class)), month);
-		boolean listed = Boolean.TRUE.equals(jdbc.queryForObject("SELECT listed_with_112 FROM emergency_settings", Boolean.class));
+				""",
+				(rs, i) -> new Partner(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
+						show(rs.getString(4)), rs.getBoolean(5), rs.getInt(7), rs.getObject(6, OffsetDateTime.class)),
+				month);
+		boolean listed = Boolean.TRUE
+			.equals(jdbc.queryForObject("SELECT listed_with_112 FROM emergency_settings", Boolean.class));
 		return new Overview(partners, notices(OffsetDateTime.now(clock).minusDays(7), 20), erLine, listed);
 	}
 
 	@Transactional
 	public Partner add(NewPartner in, UUID by) {
-		if (jdbc.queryForObject("SELECT count(*) FROM er_partner WHERE lower(name) = lower(?)", Integer.class, in.name().trim()) > 0) {
+		if (jdbc.queryForObject("SELECT count(*) FROM er_partner WHERE lower(name) = lower(?)", Integer.class,
+				in.name().trim()) > 0) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "There is already a partner with that name.");
 		}
 		UUID id = UUID.randomUUID();
-		jdbc.update("INSERT INTO er_partner (id, name, kind, code, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)", id,
-				in.name().trim(), in.kind().trim(), freshCode(), by, OffsetDateTime.now(clock));
+		jdbc.update("INSERT INTO er_partner (id, name, kind, code, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+				id, in.name().trim(), in.kind().trim(), freshCode(), by, OffsetDateTime.now(clock));
 		return one(id);
 	}
 
@@ -127,7 +136,8 @@ public class PartnerService {
 		return one(id);
 	}
 
-	// ---- The partner's link (no sign-in) --------------------------------------------------
+	// ---- The partner's link (no sign-in)
+	// --------------------------------------------------
 
 	public LinkCheck check(String code) {
 		return new LinkCheck((String) partnerByCode(code)[1], erLine);
@@ -144,11 +154,13 @@ public class PartnerService {
 		jdbc.update("""
 				INSERT INTO partner_notice (id, partner_id, what, reds, ambers, greens, eta_minutes, note, sent_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-				""", id, p[0], in.what().name(), in.reds(), in.ambers(), in.greens(), in.etaMinutes(), note, OffsetDateTime.now(clock));
+				""", id, p[0], in.what().name(), in.reds(), in.ambers(), in.greens(), in.etaMinutes(), note,
+				OffsetDateTime.now(clock));
 		return notices("WHERE n.id = ?", id).get(0);
 	}
 
-	// ---- The emergency team --------------------------------------------------------------
+	// ---- The emergency team
+	// --------------------------------------------------------------
 
 	@Transactional
 	public Notice seen(UUID id, UUID by) {
@@ -160,7 +172,8 @@ public class PartnerService {
 		return notices("WHERE n.id = ?", id).get(0);
 	}
 
-	// ---- Helpers -------------------------------------------------------------------------
+	// ---- Helpers
+	// -------------------------------------------------------------------------
 
 	private Object[] partnerByCode(String code) {
 		String c = code == null ? "" : code.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
@@ -182,15 +195,18 @@ public class PartnerService {
 	}
 
 	private List<Notice> notices(String where, Object... args) {
-		return jdbc.query("""
-				SELECT n.id, p.name, n.what, n.reds, n.ambers, n.greens, n.eta_minutes, n.note, n.sent_at, n.seen_by, n.seen_at
-				FROM partner_notice n JOIN er_partner p ON p.id = n.partner_id
-				""" + where, (rs, i) -> {
-			OffsetDateTime sent = rs.getObject(9, OffsetDateTime.class);
-			return new Notice(rs.getObject(1, UUID.class), rs.getString(2), whatWord(rs.getString(3)), rs.getInt(4), rs.getInt(5),
-					rs.getInt(6), rs.getInt(7), rs.getString(8), sent, sent.plusMinutes(rs.getInt(7)),
-					staffNames.of(rs.getObject(10, UUID.class)), rs.getObject(11, OffsetDateTime.class));
-		}, args);
+		return jdbc
+			.query("""
+					SELECT n.id, p.name, n.what, n.reds, n.ambers, n.greens, n.eta_minutes, n.note, n.sent_at, n.seen_by, n.seen_at
+					FROM partner_notice n JOIN er_partner p ON p.id = n.partner_id
+					"""
+					+ where, (rs, i) -> {
+						OffsetDateTime sent = rs.getObject(9, OffsetDateTime.class);
+						return new Notice(rs.getObject(1, UUID.class), rs.getString(2), whatWord(rs.getString(3)),
+								rs.getInt(4), rs.getInt(5), rs.getInt(6), rs.getInt(7), rs.getString(8), sent,
+								sent.plusMinutes(rs.getInt(7)), staffNames.of(rs.getObject(10, UUID.class)),
+								rs.getObject(11, OffsetDateTime.class));
+					}, args);
 	}
 
 	private String freshCode() {

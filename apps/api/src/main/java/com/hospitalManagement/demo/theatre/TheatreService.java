@@ -43,7 +43,9 @@ public class TheatreService {
 
 	private static final int MAX_SLOTS = 8;
 
-	/** Outside "today", offer a couple of times a day so the choice spans several days. */
+	/**
+	 * Outside "today", offer a couple of times a day so the choice spans several days.
+	 */
 	private static final int PER_DAY = 2;
 
 	private final SurgeryRepository surgeries;
@@ -78,11 +80,12 @@ public class TheatreService {
 		this.clock = clock;
 	}
 
-	// ---- Times ------------------------------------------------------------------------------
+	// ---- Times
+	// ------------------------------------------------------------------------------
 
 	/**
-	 * The first free times that fit, on a 30-minute grid between 08:00 and 18:00 Lagos time. Today
-	 * gets every free time; the other ranges get two a day.
+	 * The first free times that fit, on a 30-minute grid between 08:00 and 18:00 Lagos
+	 * time. Today gets every free time; the other ranges get two a day.
 	 */
 	@Transactional(readOnly = true)
 	public List<TheatreViews.Slot> slots(int minutes, Surgery.Urgency urgency) {
@@ -133,7 +136,8 @@ public class TheatreService {
 		return out;
 	}
 
-	// ---- Closures ---------------------------------------------------------------------------
+	// ---- Closures
+	// ---------------------------------------------------------------------------
 
 	/** A closure; theatreId null closes every theatre. */
 	record Closure(UUID theatreId, OffsetDateTime from, OffsetDateTime to, String reason) {
@@ -143,7 +147,8 @@ public class TheatreService {
 	}
 
 	private List<Closure> closures(OffsetDateTime from, OffsetDateTime to) {
-		return jdbc.query("SELECT theatre_id, from_at, to_at, reason FROM theatre_closure WHERE from_at < ? AND to_at > ?",
+		return jdbc.query(
+				"SELECT theatre_id, from_at, to_at, reason FROM theatre_closure WHERE from_at < ? AND to_at > ?",
 				(rs, i) -> new Closure(rs.getObject(1, UUID.class), rs.getObject(2, OffsetDateTime.class),
 						rs.getObject(3, OffsetDateTime.class), rs.getString(4)),
 				to, from);
@@ -155,13 +160,18 @@ public class TheatreService {
 				SELECT c.id, c.theatre_id, t.name, c.from_at, c.to_at, c.reason, c.set_by, c.set_at
 				FROM theatre_closure c LEFT JOIN theatre t ON t.id = c.theatre_id
 				WHERE c.to_at > ? ORDER BY c.from_at
-				""", (rs, i) -> new TheatreViews.ClosureView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
-				rs.getString(3) == null ? "Every theatre" : rs.getString(3), rs.getObject(4, OffsetDateTime.class),
-				rs.getObject(5, OffsetDateTime.class), rs.getString(6), staffNames.of(rs.getObject(7, UUID.class)),
-				rs.getObject(8, OffsetDateTime.class)), OffsetDateTime.now(clock));
+				""",
+				(rs, i) -> new TheatreViews.ClosureView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+						rs.getString(3) == null ? "Every theatre" : rs.getString(3),
+						rs.getObject(4, OffsetDateTime.class), rs.getObject(5, OffsetDateTime.class), rs.getString(6),
+						staffNames.of(rs.getObject(7, UUID.class)), rs.getObject(8, OffsetDateTime.class)),
+				OffsetDateTime.now(clock));
 	}
 
-	/** Closes a theatre (or all). Refused while surgeries are booked inside it: move them first. */
+	/**
+	 * Closes a theatre (or all). Refused while surgeries are booked inside it: move them
+	 * first.
+	 */
 	@Transactional
 	public List<TheatreViews.ClosureView> close(TheatreViews.NewClosure in, UUID by) {
 		if (!in.to().isAfter(in.from())) {
@@ -177,7 +187,11 @@ public class TheatreService {
 			.stream()
 			.filter(x -> in.theatreId() == null || x.getTheatreId().equals(in.theatreId()))
 			.map(x -> x.getProcedure() + " at "
-					+ x.getStartsAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDateTime().toString().replace('T', ' '))
+					+ x.getStartsAt()
+						.atZoneSameInstant(ClockConfig.LAGOS)
+						.toLocalDateTime()
+						.toString()
+						.replace('T', ' '))
 			.toList();
 		if (!booked.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -186,7 +200,8 @@ public class TheatreService {
 		jdbc.update("""
 				INSERT INTO theatre_closure (id, theatre_id, from_at, to_at, reason, set_by, set_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?)
-				""", UUID.randomUUID(), in.theatreId(), in.from(), in.to(), in.reason().trim(), by, OffsetDateTime.now(clock));
+				""", UUID.randomUUID(), in.theatreId(), in.from(), in.to(), in.reason().trim(), by,
+				OffsetDateTime.now(clock));
 		return upcomingClosures();
 	}
 
@@ -198,7 +213,8 @@ public class TheatreService {
 		return upcomingClosures();
 	}
 
-	// ---- Booking ----------------------------------------------------------------------------
+	// ---- Booking
+	// ----------------------------------------------------------------------------
 
 	@Transactional
 	public TheatreViews.SurgeryView book(UUID surgeonId, TheatreViews.NewSurgery in) {
@@ -217,18 +233,17 @@ public class TheatreService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That time has passed. Choose another.");
 		}
 		if (!sameDay || from.isBefore(OPENS) || to.isAfter(CLOSES)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Theatres run 08:00 to 18:00. Choose a time inside that.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Theatres run 08:00 to 18:00. Choose a time inside that.");
 		}
-		closures(start, end).stream()
-			.filter(c -> c.covers(room.getId(), start, end))
-			.findFirst()
-			.ifPresent(c -> {
-				throw new ResponseStatusException(HttpStatus.CONFLICT,
-						room.getName() + " is closed then: " + c.reason() + ". Choose another time.");
-			});
+		closures(start, end).stream().filter(c -> c.covers(room.getId(), start, end)).findFirst().ifPresent(c -> {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					room.getName() + " is closed then: " + c.reason() + ". Choose another time.");
+		});
 		boolean clash = surgeries.overlapping(start, end).stream().anyMatch(s -> s.getTheatreId().equals(room.getId()));
 		if (clash) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, room.getName() + " was just booked at that time. Choose another.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					room.getName() + " was just booked at that time. Choose another.");
 		}
 		Surgery s = new Surgery();
 		s.setPatient(p);
@@ -244,8 +259,10 @@ public class TheatreService {
 			surgeries.saveAndFlush(s);
 		}
 		catch (DataIntegrityViolationException e) {
-			// Someone booked the same time a moment ago; the database refused the overlap.
-			throw new ResponseStatusException(HttpStatus.CONFLICT, room.getName() + " was just booked at that time. Choose another.");
+			// Someone booked the same time a moment ago; the database refused the
+			// overlap.
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					room.getName() + " was just booked at that time. Choose another.");
 		}
 		// Theatre time is charged by the started hour.
 		int hours = (in.minutes() + 59) / 60;
@@ -270,8 +287,8 @@ public class TheatreService {
 		return new TheatreViews.Day(d, rows, views(list));
 	}
 
-	// ---- The day of surgery -----------------------------------------------------------------
-
+	// ---- The day of surgery
+	// -----------------------------------------------------------------
 
 	/** One surgery with its checks, for the nurse getting the patient ready. */
 	@Transactional(readOnly = true)
@@ -288,8 +305,10 @@ public class TheatreService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Checks can only change before the surgery starts.");
 		}
 		if (done) {
-			jdbc.update("INSERT INTO surgery_check (surgery_id, check_key, done_by, done_at) VALUES (?, ?, ?, ?)"
-					+ " ON CONFLICT (surgery_id, check_key) DO NOTHING", id, check.name(), by, OffsetDateTime.now(clock));
+			jdbc.update(
+					"INSERT INTO surgery_check (surgery_id, check_key, done_by, done_at) VALUES (?, ?, ?, ?)"
+							+ " ON CONFLICT (surgery_id, check_key) DO NOTHING",
+					id, check.name(), by, OffsetDateTime.now(clock));
 		}
 		else {
 			jdbc.update("DELETE FROM surgery_check WHERE surgery_id = ? AND check_key = ?", id, check.name());
@@ -297,7 +316,10 @@ public class TheatreService {
 		return views(List.of(s)).get(0);
 	}
 
-	/** Every check must be ticked first. Emergencies skip the money, never the safety checks. */
+	/**
+	 * Every check must be ticked first. Emergencies skip the money, never the safety
+	 * checks.
+	 */
 	@Transactional
 	public TheatreViews.SurgeryView start(UUID id) {
 		Surgery s = find(id);
@@ -345,7 +367,8 @@ public class TheatreService {
 		return find(id).getPatient().getId();
 	}
 
-	// ---- Helpers ----------------------------------------------------------------------------
+	// ---- Helpers
+	// ----------------------------------------------------------------------------
 
 	private record Done(UUID by, OffsetDateTime at) {
 	}
@@ -354,7 +377,9 @@ public class TheatreService {
 		if (list.isEmpty()) {
 			return List.of();
 		}
-		Map<UUID, String> rooms = theatres.findAll().stream().collect(Collectors.toMap(Theatre::getId, Theatre::getName));
+		Map<UUID, String> rooms = theatres.findAll()
+			.stream()
+			.collect(Collectors.toMap(Theatre::getId, Theatre::getName));
 		Map<UUID, PatientSummary> people = summaries.of(list.stream().map(Surgery::getPatient).distinct().toList());
 		Map<UUID, Map<String, Done>> ticks = ticks(list.stream().map(Surgery::getId).toList());
 		return list.stream().map(s -> {
@@ -365,8 +390,9 @@ public class TheatreService {
 						d == null ? null : d.at());
 			}).toList();
 			return new TheatreViews.SurgeryView(s.getId(), people.get(s.getPatient().getId()), s.getProcedure(),
-					s.getUrgency().name(), s.getTheatreId(), rooms.get(s.getTheatreId()), s.getStartsAt(), s.getEndsAt(),
-					StaffNames.doctor(s.getSurgeon()), s.getStatus().name(), checks, s.getStartedAt(), s.getFinishedAt());
+					s.getUrgency().name(), s.getTheatreId(), rooms.get(s.getTheatreId()), s.getStartsAt(),
+					s.getEndsAt(), StaffNames.doctor(s.getSurgeon()), s.getStatus().name(), checks, s.getStartedAt(),
+					s.getFinishedAt());
 		}).toList();
 	}
 
@@ -376,7 +402,8 @@ public class TheatreService {
 		jdbc.query("SELECT surgery_id, check_key, done_by, done_at FROM surgery_check WHERE surgery_id IN (" + in + ")",
 				rs -> {
 					out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new HashMap<>())
-						.put(rs.getString(2), new Done(rs.getObject(3, UUID.class), rs.getObject(4, OffsetDateTime.class)));
+						.put(rs.getString(2),
+								new Done(rs.getObject(3, UUID.class), rs.getObject(4, OffsetDateTime.class)));
 				}, ids.toArray());
 		return out;
 	}

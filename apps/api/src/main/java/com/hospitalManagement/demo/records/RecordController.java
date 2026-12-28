@@ -21,7 +21,10 @@ import com.hospitalManagement.demo.security.SignedInUser;
 
 import jakarta.validation.Valid;
 
-/** The patient record. Doctors and nurses only (SecurityConfig); every open is in the audit log. */
+/**
+ * The patient record. Doctors and nurses only (SecurityConfig); every open is in the
+ * audit log.
+ */
 @RestController
 @RequestMapping("/api/records")
 public class RecordController {

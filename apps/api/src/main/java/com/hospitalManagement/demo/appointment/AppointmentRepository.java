@@ -11,18 +11,21 @@ import java.util.UUID;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
 
-    Page<Appointment> findByPatientId(UUID patientId, Pageable pageable);
+	Page<Appointment> findByPatientId(UUID patientId, Pageable pageable);
 
-    Page<Appointment> findByDoctorId(UUID doctorId, Pageable pageable);
+	Page<Appointment> findByDoctorId(UUID doctorId, Pageable pageable);
 
-    boolean existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(UUID doctorId, LocalDate date, LocalTime time, AppointmentStatus status);
+	boolean existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(UUID doctorId, LocalDate date,
+			LocalTime time, AppointmentStatus status);
 
-    List<Appointment> findByDoctorIdAndAppointmentDateBetweenAndStatusNot(UUID doctorId, LocalDate from, LocalDate to, AppointmentStatus status);
+	List<Appointment> findByDoctorIdAndAppointmentDateBetweenAndStatusNot(UUID doctorId, LocalDate from, LocalDate to,
+			AppointmentStatus status);
 
-    /** Everyone booked on one day, for the front desk and the doctor's day. */
-    List<Appointment> findByAppointmentDateAndStatusNotOrderByAppointmentTime(LocalDate date, AppointmentStatus status);
+	/** Everyone booked on one day, for the front desk and the doctor's day. */
+	List<Appointment> findByAppointmentDateAndStatusNotOrderByAppointmentTime(LocalDate date, AppointmentStatus status);
 
-    Page<Appointment> findByPatientIdAndStatus(UUID id , AppointmentStatus status, Pageable pageable);
+	Page<Appointment> findByPatientIdAndStatus(UUID id, AppointmentStatus status, Pageable pageable);
 
-    Page<Appointment> findByDoctorIdAndStatus(UUID id , AppointmentStatus status, Pageable pageable);
- }
+	Page<Appointment> findByDoctorIdAndStatus(UUID id, AppointmentStatus status, Pageable pageable);
+
+}

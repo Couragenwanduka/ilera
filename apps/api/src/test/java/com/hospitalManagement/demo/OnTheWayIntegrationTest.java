@@ -33,7 +33,10 @@ import com.hospitalManagement.demo.staff.StaffService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** On the visit day the patient says they are coming; the doctor sees it. No location is kept. */
+/**
+ * On the visit day the patient says they are coming; the doctor sees it. No location is
+ * kept.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -128,14 +131,18 @@ class OnTheWayIntegrationTest {
 		String bolaToken = token("otw-B-" + run + "@test.ilera.ng", Role.PATIENT);
 		LocalDate today = LocalDate.now(ClockConfig.LAGOS);
 		// Midnight, so the patient is always late by the time they reply.
-		UUID appt = jdbc.queryForObject("""
-				INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
-				VALUES (gen_random_uuid(), ?, '00:00', 'CONFIRMED', ?, ?, now()) RETURNING id
-				""", UUID.class, today, doctorId, ada.getId());
-		jdbc.update("""
-				INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
-				VALUES (gen_random_uuid(), ?, '10:00', 'CONFIRMED', ?, ?, now())
-				""", today.plusDays(1), doctorId, ada.getId());
+		UUID appt = jdbc.queryForObject(
+				"""
+						INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
+						VALUES (gen_random_uuid(), ?, '00:00', 'CONFIRMED', ?, ?, now()) RETURNING id
+						""",
+				UUID.class, today, doctorId, ada.getId());
+		jdbc.update(
+				"""
+						INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
+						VALUES (gen_random_uuid(), ?, '10:00', 'CONFIRMED', ?, ?, now())
+						""",
+				today.plusDays(1), doctorId, ada.getId());
 
 		JsonNode mine = call(get("/api/me/on-the-way"), adaToken, null, 200);
 		assertThat(mine).hasSize(1);
@@ -143,7 +150,8 @@ class OnTheWayIntegrationTest {
 
 		call(post("/api/me/on-the-way/" + appt), adaToken, Map.of("status", "ON_WAY"), 400);
 		call(post("/api/me/on-the-way/" + appt), bolaToken, Map.of("status", "LATE", "minutesAway", 30), 404);
-		JsonNode said = call(post("/api/me/on-the-way/" + appt), adaToken, Map.of("status", "LATE", "minutesAway", 30), 200);
+		JsonNode said = call(post("/api/me/on-the-way/" + appt), adaToken, Map.of("status", "LATE", "minutesAway", 30),
+				200);
 		assertThat(said.get("reply").asString()).isEqualTo("LATE");
 		assertThat(said.get("minutesAway").asInt()).isEqualTo(30);
 
@@ -158,10 +166,12 @@ class OnTheWayIntegrationTest {
 		assertThat(row.has("locationText")).isFalse();
 
 		call(post("/api/me/on-the-way/" + appt), adaToken, Map.of("status", "CANT"), 200);
-		assertThat(call(get("/api/visits/on-the-way"), doctorToken, null, 200).get(0).get("minutesAway").isNull()).isTrue();
+		assertThat(call(get("/api/visits/on-the-way"), doctorToken, null, 200).get(0).get("minutesAway").isNull())
+			.isTrue();
 
 		String nurseEmail = "otw-nurse-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff("NO-" + run, "Test", "Nurse", Role.NURSE, "Unit", nurseEmail, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff("NO-" + run, "Test", "Nurse", Role.NURSE, "Unit", nurseEmail,
+				"08000000011", PASSWORD));
 		JsonNode nurseView = call(get("/api/visits/on-the-way"), token(nurseEmail, Role.NURSE), null, 200);
 		JsonNode mineForNurse = null;
 		for (JsonNode n : nurseView) {
@@ -173,7 +183,8 @@ class OnTheWayIntegrationTest {
 		assertThat(mineForNurse.get("doctor").asString()).isEqualTo("Dr Doc Otw" + run);
 		call(get("/api/me/on-the-way"), doctorToken, null, 403);
 		String adminEmail = "otw-pharm-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff("PO-" + run, "Test", "Pharm", Role.PHARMACIST, "Unit", adminEmail, "08000000012", PASSWORD));
+		staffService.create(new StaffService.NewStaff("PO-" + run, "Test", "Pharm", Role.PHARMACIST, "Unit", adminEmail,
+				"08000000012", PASSWORD));
 		call(get("/api/visits/on-the-way"), token(adminEmail, Role.PHARMACIST), null, 403);
 
 		// Once checked in, it leaves the patient's list and the doctor sees them as here.
@@ -187,14 +198,22 @@ class OnTheWayIntegrationTest {
 		assertThat(here.get("reply").isNull()).isTrue();
 
 		// What was said about an earlier day is forgotten.
-		UUID old = jdbc.queryForObject("""
-				INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
-				VALUES (gen_random_uuid(), ?, '09:00', 'CONFIRMED', ?, ?, now()) RETURNING id
-				""", UUID.class, today.minusDays(1), doctorId, ada.getId());
-		jdbc.update("INSERT INTO visit_day_reply (appointment_id, status, minutes_away, updated_at) VALUES (?, 'ON_WAY', 10, now())", old);
+		UUID old = jdbc.queryForObject(
+				"""
+						INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
+						VALUES (gen_random_uuid(), ?, '09:00', 'CONFIRMED', ?, ?, now()) RETURNING id
+						""",
+				UUID.class, today.minusDays(1), doctorId, ada.getId());
+		jdbc.update(
+				"INSERT INTO visit_day_reply (appointment_id, status, minutes_away, updated_at) VALUES (?, 'ON_WAY', 10, now())",
+				old);
 		onTheWay.forgetEarlierDays();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM visit_day_reply WHERE appointment_id = ?", Integer.class, old)).isZero();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM visit_day_reply WHERE appointment_id = ?", Integer.class, appt)).isOne();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM visit_day_reply WHERE appointment_id = ?", Integer.class,
+				old))
+			.isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM visit_day_reply WHERE appointment_id = ?", Integer.class,
+				appt))
+			.isOne();
 	}
 
 }

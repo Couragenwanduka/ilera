@@ -45,7 +45,8 @@ public class ConsentController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public ConsentService.Current change(@PathVariable UUID patientId, @RequestBody @Valid Change change) {
-		// SecurityConfig lets only patients and admins reach this; this stops a patient changing someone else's.
+		// SecurityConfig lets only patients and admins reach this; this stops a patient
+		// changing someone else's.
 		currentUserService.requireAccessToPatient(patientId);
 		SignedInUser me = currentUserService.signedIn();
 		PatientConsent saved = consentService.record(patientId, change.kind(), change.granted(), change.wording(),

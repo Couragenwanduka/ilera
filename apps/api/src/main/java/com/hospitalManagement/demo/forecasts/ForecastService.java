@@ -26,10 +26,10 @@ import com.hospitalManagement.demo.forecasts.ForecastViews.StockStatus;
 import com.hospitalManagement.demo.forecasts.ForecastViews.WardOutlook;
 
 /**
- * Ops forecasts, Phase 2's first version: plain counts from the hospital's own records, no
- * trained model. They help planning, and a wrong guess hurts nobody: nothing here changes a
- * booking, a bed or an order by itself. Phase 3 will compare these with what happened and swap
- * in models where they do better.
+ * Ops forecasts, Phase 2's first version: plain counts from the hospital's own records,
+ * no trained model. They help planning, and a wrong guess hurts nobody: nothing here
+ * changes a booking, a bed or an order by itself. Phase 3 will compare these with what
+ * happened and swap in models where they do better.
  */
 @Service
 public class ForecastService {
@@ -41,8 +41,8 @@ public class ForecastService {
 	static final int MIN_STOCK_HISTORY_DAYS = 7;
 
 	/**
-	 * When to say "order now" and "order soon". No supplier lead times are recorded yet, so these
-	 * are placeholders for the pharmacy to set.
+	 * When to say "order now" and "order soon". No supplier lead times are recorded yet,
+	 * so these are placeholders for the pharmacy to set.
 	 */
 	static final int ORDER_NOW_DAYS = 7;
 
@@ -57,7 +57,9 @@ public class ForecastService {
 	/** Fewer past bookings than this and no chance of missing is worked out. */
 	static final int MIN_BOOKINGS = 20;
 
-	/** How strongly a patient's own record is pulled towards the usual rate (in bookings). */
+	/**
+	 * How strongly a patient's own record is pulled towards the usual rate (in bookings).
+	 */
 	static final double PRIOR_WEIGHT = 2.0;
 
 	/** A booking is worth a reminder call from this estimated chance of missing. */
@@ -74,7 +76,8 @@ public class ForecastService {
 		this.clock = clock;
 	}
 
-	// ---- Stock ----------------------------------------------------------------------------
+	// ---- Stock
+	// ----------------------------------------------------------------------------
 
 	@Transactional(readOnly = true)
 	public ForecastViews.Stock stock() {
@@ -89,11 +92,11 @@ public class ForecastService {
 				ORDER BY m.name, m.strength
 				""", (rs, i) -> {
 			Timestamp first = rs.getTimestamp("first_record");
-			double historyDays = first == null ? 0
-					: Math.min(STOCK_WINDOW_DAYS, Duration.between(first.toInstant(), now.toInstant()).toHours() / 24.0);
+			double historyDays = first == null ? 0 : Math.min(STOCK_WINDOW_DAYS,
+					Duration.between(first.toInstant(), now.toInstant()).toHours() / 24.0);
 			return stockLine(UUID.fromString(rs.getString("id")), rs.getString("name"), rs.getString("strength"),
-					rs.getString("form"), rs.getInt("in_stock"), rs.getInt("reorder_level"), rs.getInt("used"), historyDays,
-					today());
+					rs.getString("form"), rs.getInt("in_stock"), rs.getInt("reorder_level"), rs.getInt("used"),
+					historyDays, today());
 		}, Timestamp.from(from.toInstant()));
 		lines = new ArrayList<>(lines);
 		lines.sort(Comparator.comparing((StockLine l) -> l.status().ordinal())
@@ -124,7 +127,8 @@ public class ForecastService {
 				daysLeft, today.plusDays(daysLeft), status);
 	}
 
-	// ---- Beds -----------------------------------------------------------------------------
+	// ---- Beds
+	// -----------------------------------------------------------------------------
 
 	record StayRow(UUID wardId, LocalDate admitted, LocalDate expected) {
 	}
@@ -154,7 +158,8 @@ public class ForecastService {
 				rs.getObject("admitted_at", OffsetDateTime.class).atZoneSameInstant(ClockConfig.LAGOS).toLocalDate(),
 				rs.getObject("expected_discharge", LocalDate.class)));
 		// Waiting for a bed: counted as given one today, so their stay starts today.
-		List<StayRow> waiting = jdbc.query("SELECT ward_id, expected_discharge FROM admission WHERE status = 'REQUESTED'",
+		List<StayRow> waiting = jdbc.query(
+				"SELECT ward_id, expected_discharge FROM admission WHERE status = 'REQUESTED'",
 				(rs, i) -> new StayRow(UUID.fromString(rs.getString("ward_id")), today,
 						rs.getObject("expected_discharge", LocalDate.class)));
 
@@ -179,8 +184,8 @@ public class ForecastService {
 	}
 
 	/**
-	 * One ward's next seven nights. stays: on the ward now; waiting: asked for a bed, counted as
-	 * given one today. Package-private for the tests.
+	 * One ward's next seven nights. stays: on the ward now; waiting: asked for a bed,
+	 * counted as given one today. Package-private for the tests.
 	 */
 	static WardOutlook outlook(UUID wardId, String name, int beds, List<StayRow> stays, List<StayRow> waiting,
 			Double usual, LocalDate today) {
@@ -218,7 +223,8 @@ public class ForecastService {
 				usual == null ? null : Math.round(usual * 10) / 10.0);
 	}
 
-	// ---- Missed appointments -------------------------------------------------------------
+	// ---- Missed appointments
+	// -------------------------------------------------------------
 
 	/** Bookings from tomorrow for a week, most likely to be missed first. */
 	@Transactional(readOnly = true)
@@ -253,8 +259,8 @@ public class ForecastService {
 			Double chance = chance(missedBefore, keptBefore, usual);
 			return new Booking(UUID.fromString(rs.getString("id")), rs.getObject("appointment_date", LocalDate.class),
 					rs.getObject("appointment_time", LocalTime.class).format(HH_MM),
-					UUID.fromString(rs.getString("patient_id")), rs.getString("patient"), rs.getString("hospital_number"),
-					"Dr " + rs.getString("doctor"), missedBefore, keptBefore, chance,
+					UUID.fromString(rs.getString("patient_id")), rs.getString("patient"),
+					rs.getString("hospital_number"), "Dr " + rs.getString("doctor"), missedBefore, keptBefore, chance,
 					remind(missedBefore, chance));
 		}, today, today, today, today.plusDays(7));
 		list = new ArrayList<>(list);
@@ -283,7 +289,8 @@ public class ForecastService {
 		return chance == null ? missedBefore > 0 : chance >= REMIND_FROM;
 	}
 
-	// ---- Helpers --------------------------------------------------------------------------
+	// ---- Helpers
+	// --------------------------------------------------------------------------
 
 	static double median(List<Double> values) {
 		List<Double> sorted = values.stream().sorted().toList();

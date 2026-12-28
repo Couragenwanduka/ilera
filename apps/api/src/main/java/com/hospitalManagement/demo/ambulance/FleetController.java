@@ -23,7 +23,10 @@ import com.hospitalManagement.demo.security.SignedInUser;
 
 import jakarta.validation.Valid;
 
-/** Crew moves and the rota (admin), and planned trips (the patient or family book, the desk confirms). */
+/**
+ * Crew moves and the rota (admin), and planned trips (the patient or family book, the
+ * desk confirms).
+ */
 @RestController
 @RequestMapping("/api/ambulance")
 public class FleetController {
@@ -101,7 +104,8 @@ public class FleetController {
 
 	/** The patient or family cancel their own; the desk gives a reason. */
 	@PostMapping("/trips/{id}/cancel")
-	public FleetService.Trip cancel(@PathVariable UUID id, @Valid @RequestBody(required = false) FleetService.Cancel in) {
+	public FleetService.Trip cancel(@PathVariable UUID id,
+			@Valid @RequestBody(required = false) FleetService.Cancel in) {
 		SignedInUser me = require(Role.PATIENT, Role.ADMIN, Role.NURSE);
 		UUID patient = service.patientOf(id);
 		currentUser.requireSelfOrFamily(patient, com.hospitalManagement.demo.security.FamilyScope.AMBULANCE);

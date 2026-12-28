@@ -102,7 +102,8 @@ class News2Test {
 
 	@Test
 	void aSickPatientScoresHighAndNamesTheRedReadings() {
-		// 3 (breathing 26) + 2 (SpO2 92) + 2 (on oxygen) + 2 (BP 98) + 2 (pulse 118) + 0 + 1 (38.4)
+		// 3 (breathing 26) + 2 (SpO2 92) + 2 (on oxygen) + 2 (BP 98) + 2 (pulse 118) + 0
+		// + 1 (38.4)
 		News2.Result r = News2.score(reading(26, 92, true, 98, 118, Consciousness.ALERT, "38.4"), 70);
 		assertThat(r.score()).isEqualTo(12);
 		assertThat(r.band()).isEqualTo(Band.HIGH);

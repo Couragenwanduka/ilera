@@ -27,7 +27,9 @@ import com.hospitalManagement.demo.security.JwtUtil;
 import com.hospitalManagement.demo.security.Role;
 import com.hospitalManagement.demo.staff.StaffService;
 
-/** Roles, patient-record access, the audit log and consent, end to end against Postgres. */
+/**
+ * Roles, patient-record access, the audit log and consent, end to end against Postgres.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -98,7 +100,8 @@ class PhaseZeroIntegrationTest {
 		mvc.perform(get("/api/patients/" + bisi.getId()).header("Authorization", adaToken))
 			.andExpect(status().isForbidden());
 
-		// The refused attempt is in the audit log, against Bisi's record, with Ada as the actor.
+		// The refused attempt is in the audit log, against Bisi's record, with Ada as the
+		// actor.
 		Integer refused = jdbc.queryForObject(
 				"SELECT count(*) FROM audit_event WHERE patient_id = ? AND actor_id = ? AND status = 403 AND action = 'VIEW'",
 				Integer.class, bisi.getId(), ada.getId());
@@ -135,7 +138,8 @@ class PhaseZeroIntegrationTest {
 	@Test
 	void theAuditLogCannotBeChanged() {
 		jdbc.update("INSERT INTO audit_event (action, method, path, status) VALUES ('VIEW', 'GET', '/api/x', 200)");
-		assertThatThrownBy(() -> jdbc.update("UPDATE audit_event SET status = 500")).hasMessageContaining("cannot be changed");
+		assertThatThrownBy(() -> jdbc.update("UPDATE audit_event SET status = 500"))
+			.hasMessageContaining("cannot be changed");
 		assertThatThrownBy(() -> jdbc.update("DELETE FROM audit_event")).hasMessageContaining("cannot be changed");
 	}
 

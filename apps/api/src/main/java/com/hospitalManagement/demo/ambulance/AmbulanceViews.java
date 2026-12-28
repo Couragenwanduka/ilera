@@ -55,12 +55,14 @@ public final class AmbulanceViews {
 	public record NewCall(@NotNull AmbulanceJob.Priority priority, @NotBlank @Size(max = 160) String complaint,
 			UUID patientId, @Size(max = 120) String patientDescription, @Size(max = 120) String callerName,
 			@Size(max = 30) String callerPhone, @NotBlank @Size(max = 300) String locationText,
-			@DecimalMin("-90") @DecimalMax("90") Double latitude, @DecimalMin("-180") @DecimalMax("180") Double longitude) {
+			@DecimalMin("-90") @DecimalMax("90") Double latitude,
+			@DecimalMin("-180") @DecimalMax("180") Double longitude) {
 	}
 
 	public record NewRequest(@NotBlank @Size(max = 160) String complaint, boolean forSomeoneElse,
 			@NotBlank @Size(max = 300) String locationText, @Size(max = 30) String phone,
-			@DecimalMin("-90") @DecimalMax("90") Double latitude, @DecimalMin("-180") @DecimalMax("180") Double longitude) {
+			@DecimalMin("-90") @DecimalMax("90") Double latitude,
+			@DecimalMin("-180") @DecimalMax("180") Double longitude) {
 	}
 
 	public record Triage(@NotNull AmbulanceJob.Priority priority) {
@@ -75,8 +77,8 @@ public final class AmbulanceViews {
 	public record Destination(@NotBlank @Size(max = 160) String destination) {
 	}
 
-	public record Vitals(@Min(0) @Max(300) Integer pulse, @Min(0) @Max(300) Integer bpSys, @Min(0) @Max(250) Integer bpDia,
-			@Min(0) @Max(100) Integer spo2, @Min(0) @Max(80) Integer respRate) {
+	public record Vitals(@Min(0) @Max(300) Integer pulse, @Min(0) @Max(300) Integer bpSys,
+			@Min(0) @Max(250) Integer bpDia, @Min(0) @Max(100) Integer spo2, @Min(0) @Max(80) Integer respRate) {
 	}
 
 	public record NewHandover(@NotBlank @Size(max = 500) String mechanism, @NotBlank @Size(max = 500) String injuries,

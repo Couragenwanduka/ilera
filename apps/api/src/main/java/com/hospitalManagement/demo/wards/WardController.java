@@ -21,8 +21,8 @@ import com.hospitalManagement.demo.security.SignedInUser;
 import jakarta.validation.Valid;
 
 /**
- * Doctors ask for beds and discharge; the bed manager (admin) gives beds; nurses see their
- * ward and mark beds clean. SecurityConfig keeps everyone else out.
+ * Doctors ask for beds and discharge; the bed manager (admin) gives beds; nurses see
+ * their ward and mark beds clean. SecurityConfig keeps everyone else out.
  */
 @RestController
 @RequestMapping("/api")

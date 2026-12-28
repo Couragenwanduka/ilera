@@ -82,7 +82,10 @@ public class ReferralService {
 		this.clock = clock;
 	}
 
-	/** What I sent, and what came to my clinic (open ones, plus those seen in the last 30 days). */
+	/**
+	 * What I sent, and what came to my clinic (open ones, plus those seen in the last 30
+	 * days).
+	 */
 	public Board board(UUID doctorId) {
 		String dept = departmentOf(doctorId);
 		List<Row> sent = jdbc.query(SELECT + " WHERE r.from_doctor = ? ORDER BY r.sent_at DESC LIMIT 100", this::row,
@@ -103,20 +106,23 @@ public class ReferralService {
 		List<String> dept = jdbc.queryForList("SELECT name FROM department WHERE lower(name) = lower(?)", String.class,
 				in.department().trim());
 		if (dept.isEmpty()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "There is no clinic called " + in.department().trim() + ".");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"There is no clinic called " + in.department().trim() + ".");
 		}
 		Integer open = jdbc.queryForObject("""
 				SELECT count(*) FROM referral WHERE patient_id = ? AND lower(to_department) = lower(?)
 				    AND status IN ('SENT', 'ACCEPTED', 'BOOKED')
 				""", Integer.class, in.patientId(), dept.get(0));
 		if (open != null && open > 0) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This patient already has an open referral to " + dept.get(0) + ".");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"This patient already has an open referral to " + dept.get(0) + ".");
 		}
 		UUID id = UUID.randomUUID();
 		jdbc.update("""
 				INSERT INTO referral (id, patient_id, from_doctor, to_department, reason, urgent, status, sent_at)
 				VALUES (?, ?, ?, ?, ?, ?, 'SENT', ?)
-				""", id, in.patientId(), doctorId, dept.get(0), in.reason().trim(), in.urgent(), OffsetDateTime.now(clock));
+				""", id, in.patientId(), doctorId, dept.get(0), in.reason().trim(), in.urgent(),
+				OffsetDateTime.now(clock));
 		return get(id);
 	}
 
@@ -131,13 +137,18 @@ public class ReferralService {
 	@Transactional
 	public Referral decline(UUID id, Decline in, UUID doctorId) {
 		Row r = lockIncoming(id, doctorId, "SENT");
-		jdbc.update("""
-				UPDATE referral SET status = 'DECLINED', answered_by = ?, answered_at = ?, decline_reason = ? WHERE id = ?
-				""", doctorId, OffsetDateTime.now(clock), in.reason().trim(), r.id);
+		jdbc.update(
+				"""
+						UPDATE referral SET status = 'DECLINED', answered_by = ?, answered_at = ?, decline_reason = ? WHERE id = ?
+						""",
+				doctorId, OffsetDateTime.now(clock), in.reason().trim(), r.id);
 		return get(id);
 	}
 
-	/** The doctor who accepted books the patient in with themself. Working hours and time off apply. */
+	/**
+	 * The doctor who accepted books the patient in with themself. Working hours and time
+	 * off apply.
+	 */
 	@Transactional
 	public Referral book(UUID id, Book in, UUID doctorId) {
 		Row r = lockIncoming(id, doctorId, "ACCEPTED");
@@ -149,7 +160,8 @@ public class ReferralService {
 		dto.setAppointmentTime(in.time());
 		dto.setReason("Referral: " + r.reason);
 		AppointmentDTO made = appointments.createAppointment(dto);
-		entityManager.flush(); // the appointment row must exist before the referral points at it
+		entityManager.flush(); // the appointment row must exist before the referral
+								// points at it
 		jdbc.update("UPDATE referral SET status = 'BOOKED', appointment_id = ? WHERE id = ?", made.getId(), r.id);
 		return get(id);
 	}
@@ -171,7 +183,8 @@ public class ReferralService {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the doctor who sent it can take it back.");
 		}
 		if (!r.status.equals("SENT") && !r.status.equals("ACCEPTED")) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "It can only be taken back before a time is booked.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"It can only be taken back before a time is booked.");
 		}
 		jdbc.update("UPDATE referral SET status = 'CANCELLED' WHERE id = ?", r.id);
 		return get(id);
@@ -182,7 +195,8 @@ public class ReferralService {
 		return lockFree(id).patientId;
 	}
 
-	// ---- Helpers -------------------------------------------------------------------------
+	// ---- Helpers
+	// -------------------------------------------------------------------------
 
 	private record Row(UUID id, UUID patientId, String fromName, String fromDept, String toDept, String reason,
 			boolean urgent, String status, OffsetDateTime sentAt, String answeredName, OffsetDateTime answeredAt,
@@ -192,10 +206,11 @@ public class ReferralService {
 
 	private Row row(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
 		return new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
-				rs.getString(5), rs.getString(6), rs.getBoolean(7), rs.getString(8), rs.getObject(9, OffsetDateTime.class),
-				rs.getString(10), rs.getObject(11, OffsetDateTime.class), rs.getString(12), rs.getObject(13, UUID.class),
-				rs.getObject(14, LocalDate.class), rs.getObject(15, LocalTime.class), rs.getString(16),
-				rs.getObject(17, OffsetDateTime.class), rs.getObject(18, UUID.class), rs.getObject(19, UUID.class));
+				rs.getString(5), rs.getString(6), rs.getBoolean(7), rs.getString(8),
+				rs.getObject(9, OffsetDateTime.class), rs.getString(10), rs.getObject(11, OffsetDateTime.class),
+				rs.getString(12), rs.getObject(13, UUID.class), rs.getObject(14, LocalDate.class),
+				rs.getObject(15, LocalTime.class), rs.getString(16), rs.getObject(17, OffsetDateTime.class),
+				rs.getObject(18, UUID.class), rs.getObject(19, UUID.class));
 	}
 
 	private List<Referral> views(List<Row> rows) {
@@ -226,21 +241,26 @@ public class ReferralService {
 		return lockFree(id);
 	}
 
-	/** Answered only by a doctor in the receiving clinic, and only from the expected step. */
+	/**
+	 * Answered only by a doctor in the receiving clinic, and only from the expected step.
+	 */
 	private Row lockIncoming(UUID id, UUID doctorId, String expected) {
 		Row r = lock(id);
 		if (!r.toDept.equalsIgnoreCase(departmentOf(doctorId))) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only doctors in " + r.toDept + " answer this referral.");
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Only doctors in " + r.toDept + " answer this referral.");
 		}
 		if (!r.status.equals(expected)) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This referral has moved on. Refresh to see where it is.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"This referral has moved on. Refresh to see where it is.");
 		}
 		return r;
 	}
 
 	private static void requireAnswerer(Row r, UUID doctorId) {
 		if (r.answeredBy != null && !r.answeredBy.equals(doctorId)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Dr " + r.answeredName + " accepted this referral.");
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Dr " + r.answeredName + " accepted this referral.");
 		}
 	}
 

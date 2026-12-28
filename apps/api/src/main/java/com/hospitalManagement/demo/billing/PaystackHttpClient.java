@@ -12,7 +12,10 @@ import org.springframework.web.client.RestClientException;
 
 import tools.jackson.databind.JsonNode;
 
-/** Calls https://api.paystack.co with the secret key. The key is never logged or sent anywhere else. */
+/**
+ * Calls https://api.paystack.co with the secret key. The key is never logged or sent
+ * anywhere else.
+ */
 @Component
 public class PaystackHttpClient implements PaystackClient {
 
@@ -48,10 +51,9 @@ public class PaystackHttpClient implements PaystackClient {
 
 	@Override
 	public Verification verify(String reference) {
-		JsonNode data = call(() -> http.get()
-			.uri("/transaction/verify/{reference}", reference)
-			.retrieve()
-			.body(JsonNode.class)).path("data");
+		JsonNode data = call(
+				() -> http.get().uri("/transaction/verify/{reference}", reference).retrieve().body(JsonNode.class))
+			.path("data");
 		String status = data.path("status").asString();
 		return new Verification("success".equals(status), Set.of("success", "failed", "reversed").contains(status),
 				data.path("amount").asLong(), data.path("currency").asString(), data.path("channel").asString());
@@ -70,7 +72,9 @@ public class PaystackHttpClient implements PaystackClient {
 		}
 	}
 
-	/** A Paystack problem, worded for the person paying. Holds no keys or card details. */
+	/**
+	 * A Paystack problem, worded for the person paying. Holds no keys or card details.
+	 */
 	public static class PaystackException extends RuntimeException {
 
 		public PaystackException(String message) {

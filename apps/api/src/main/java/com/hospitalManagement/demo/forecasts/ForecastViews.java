@@ -5,15 +5,17 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What the forecast endpoints send. Each answer says how it was worked out (basis), because
- * these are simple counts from past records, not a trained model, and staff should know that.
+ * What the forecast endpoints send. Each answer says how it was worked out (basis),
+ * because these are simple counts from past records, not a trained model, and staff
+ * should know that.
  */
 public final class ForecastViews {
 
 	private ForecastViews() {
 	}
 
-	// ---- Stock ----------------------------------------------------------------------------
+	// ---- Stock
+	// ----------------------------------------------------------------------------
 
 	public enum StockStatus {
 
@@ -35,7 +37,8 @@ public final class ForecastViews {
 	public record Stock(List<StockLine> medicines, String basis) {
 	}
 
-	// ---- Beds -----------------------------------------------------------------------------
+	// ---- Beds
+	// -----------------------------------------------------------------------------
 
 	public record BedDay(LocalDate date, int inUse, int free) {
 	}
@@ -52,17 +55,22 @@ public final class ForecastViews {
 	public record Beds(List<WardOutlook> wards, String basis) {
 	}
 
-	// ---- Missed appointments -------------------------------------------------------------
+	// ---- Missed appointments
+	// -------------------------------------------------------------
 
 	/**
-	 * @param chance the estimated chance of missing, 0 to 1; null when there is too little history
+	 * @param chance the estimated chance of missing, 0 to 1; null when there is too
+	 * little history
 	 * @param remind worth a reminder call
 	 */
 	public record Booking(UUID appointmentId, LocalDate date, String time, UUID patientId, String patient,
 			String hospitalNumber, String doctor, int missedBefore, int keptBefore, Double chance, boolean remind) {
 	}
 
-	/** @param usualRate the share of bookings missed in the last 180 days, or null with too few */
+	/**
+	 * @param usualRate the share of bookings missed in the last 180 days, or null with
+	 * too few
+	 */
 	public record Missed(List<Booking> bookings, Double usualRate, int bookingsInHistory, String basis) {
 	}
 

@@ -43,15 +43,17 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Care on the ward: obs, the doctor's medicine orders, the nurse's rounds, handover notes and
- * the team's tasks. Times are Lagos time. Ward doses are not taken from pharmacy stock: the
- * ward's own cupboard is not tracked yet.
+ * Care on the ward: obs, the doctor's medicine orders, the nurse's rounds, handover notes
+ * and the team's tasks. Times are Lagos time. Ward doses are not taken from pharmacy
+ * stock: the ward's own cupboard is not tracked yet.
  */
 @Service
 public class WardCareService {
 
 	public enum DoseStatus {
+
 		GIVEN, HELD, REFUSED
+
 	}
 
 	public record Obs(UUID id, OffsetDateTime at, Integer systolic, Integer diastolic, Integer pulse,
@@ -66,8 +68,9 @@ public class WardCareService {
 	}
 
 	/**
-	 * A ward medicine. Fixed times, or "as needed" (prn) with the doctor's own shortest gap and most
-	 * in 24 hours; unitsPerDose is how many tablets or vials one dose takes from the cupboard.
+	 * A ward medicine. Fixed times, or "as needed" (prn) with the doctor's own shortest
+	 * gap and most in 24 hours; unitsPerDose is how many tablets or vials one dose takes
+	 * from the cupboard.
 	 */
 	public record NewOrder(@NotNull UUID medicineId, @NotBlank @Size(max = 40) String dose,
 			@NotBlank @Size(max = 40) String route,
@@ -87,7 +90,9 @@ public class WardCareService {
 	public record NewPrnDose(@NotBlank @Size(max = 300) String reason, boolean bandChecked) {
 	}
 
-	/** One as-needed medicine on the ward and where it stands against the doctor's limits. */
+	/**
+	 * One as-needed medicine on the ward and where it stands against the doctor's limits.
+	 */
 	public record PrnLine(UUID orderId, UUID admissionId, String bed, PatientSummary patient, String medicine,
 			String dose, String route, String why, String checkFirst, int everyHours, int maxADay, int givenLast24h,
 			OffsetDateTime lastGivenAt, String lastGivenBy, String lastReason, OffsetDateTime nextFrom) {
@@ -104,8 +109,8 @@ public class WardCareService {
 			List<RoundPatient> patients) {
 	}
 
-	public record NewDose(@NotNull @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String time, @NotNull DoseStatus status,
-			@Size(max = 300) String reason, boolean bandChecked) {
+	public record NewDose(@NotNull @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String time,
+			@NotNull DoseStatus status, @Size(max = 300) String reason, boolean bandChecked) {
 	}
 
 	public record Note(@Size(max = 300) String about, @Size(max = 500) String changed, @Size(max = 300) String watch) {
@@ -165,17 +170,20 @@ public class WardCareService {
 		this.clock = clock;
 	}
 
-	// ---- Ward obs ----------------------------------------------------------------------------
+	// ---- Ward obs
+	// ----------------------------------------------------------------------------
 
 	/**
-	 * A set of obs for a patient in a bed, scored with NEWS2. Not logged as a NEWS2 guess: the
-	 * check of those guesses ("admitted within two days") does not fit someone already admitted.
+	 * A set of obs for a patient in a bed, scored with NEWS2. Not logged as a NEWS2
+	 * guess: the check of those guesses ("admitted within two days") does not fit someone
+	 * already admitted.
 	 */
 	@Transactional
 	public Obs recordObs(UUID admissionId, VisitViews.NewReading r, UUID by) {
 		UUID patientId = admitted(admissionId);
 		if (r.systolic() != null && r.diastolic() != null && r.diastolic() >= r.systolic()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The lower blood pressure number should be smaller than the top one.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"The lower blood pressure number should be smaller than the top one.");
 		}
 		VitalSigns s = new VitalSigns();
 		s.setAdmissionId(admissionId);
@@ -211,21 +219,25 @@ public class WardCareService {
 		UUID patientId = patientOf(admissionId);
 		Integer age = age(patientId);
 		List<UUID> ids = jdbc.queryForList(
-				"SELECT id FROM vital_signs WHERE admission_id = ? ORDER BY recorded_at DESC LIMIT 50", UUID.class, admissionId);
-		return vitals.findAllById(ids).stream()
+				"SELECT id FROM vital_signs WHERE admission_id = ? ORDER BY recorded_at DESC LIMIT 50", UUID.class,
+				admissionId);
+		return vitals.findAllById(ids)
+			.stream()
 			.sorted((a, b) -> b.getRecordedAt().compareTo(a.getRecordedAt()))
 			.map(v -> obs(v, age))
 			.toList();
 	}
 
-	// ---- Medicine orders -------------------------------------------------------------------
+	// ---- Medicine orders
+	// -------------------------------------------------------------------
 
 	@Transactional
 	public Order order(UUID admissionId, NewOrder in, UUID doctorId) {
 		UUID patientId = admitted(admissionId);
 		Medicine m = medicines.findById(in.medicineId())
 			.filter(Medicine::isActive)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "That medicine is not on our list."));
+			.orElseThrow(
+					() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "That medicine is not on our list."));
 		Patient p = patients.findById(patientId).orElseThrow();
 		List<String> allergies = summaries.allergyNames(Set.of(patientId)).getOrDefault(patientId, List.of());
 		String clash = PharmacyService.clash(m, allergies, p.getFirstName());
@@ -237,7 +249,8 @@ public class WardCareService {
 				"SELECT count(*) FROM ward_med_order WHERE admission_id = ? AND medicine_id = ? AND stopped_at IS NULL",
 				Integer.class, admissionId, in.medicineId());
 		if (same != null && same > 0) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This medicine is already ordered for this stay. Stop that order to change it.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"This medicine is already ordered for this stay. Stop that order to change it.");
 		}
 		boolean prn = Boolean.TRUE.equals(in.prn());
 		TreeSet<String> times = new TreeSet<>(in.times() == null ? List.of() : in.times());
@@ -249,13 +262,15 @@ public class WardCareService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick at least one time, or make it as needed.");
 		}
 		UUID id = UUID.randomUUID();
-		jdbc.update("""
-				INSERT INTO ward_med_order (id, admission_id, medicine_id, dose, route, times, why, check_first, ordered_by,
-				    ordered_at, prn, prn_every_hours, prn_max_a_day, units_per_dose)
-				VALUES (?, ?, ?, ?, ?, ?::varchar(5)[], ?, ?, ?, ?, ?, ?, ?, ?)
-				""", id, admissionId, in.medicineId(), in.dose().trim(), in.route().trim(), "{" + String.join(",", times) + "}",
-				blank(in.why()), blank(in.checkFirst()), doctorId, OffsetDateTime.now(clock), prn,
-				prn ? in.prnEveryHours() : null, prn ? in.prnMaxADay() : null,
+		jdbc.update(
+				"""
+						INSERT INTO ward_med_order (id, admission_id, medicine_id, dose, route, times, why, check_first, ordered_by,
+						    ordered_at, prn, prn_every_hours, prn_max_a_day, units_per_dose)
+						VALUES (?, ?, ?, ?, ?, ?::varchar(5)[], ?, ?, ?, ?, ?, ?, ?, ?)
+						""",
+				id, admissionId, in.medicineId(), in.dose().trim(), in.route().trim(),
+				"{" + String.join(",", times) + "}", blank(in.why()), blank(in.checkFirst()), doctorId,
+				OffsetDateTime.now(clock), prn, prn ? in.prnEveryHours() : null, prn ? in.prnMaxADay() : null,
 				in.unitsPerDose() == null ? 1 : in.unitsPerDose());
 		return orders("WHERE o.id = ?", id).get(0);
 	}
@@ -274,11 +289,13 @@ public class WardCareService {
 		return orders("WHERE o.admission_id = ? ORDER BY o.stopped_at NULLS FIRST, m.name", admissionId);
 	}
 
-	// ---- The round --------------------------------------------------------------------------
+	// ---- The round
+	// --------------------------------------------------------------------------
 
 	/**
-	 * Today's doses on a ward at one round time. With no time asked for, the round shown is the
-	 * earliest one today that still has doses with nothing recorded, or the last one.
+	 * Today's doses on a ward at one round time. With no time asked for, the round shown
+	 * is the earliest one today that still has doses with nothing recorded, or the last
+	 * one.
 	 */
 	public Round round(UUID wardId, String time) {
 		LocalDate day = today();
@@ -293,7 +310,8 @@ public class WardCareService {
 		String chosen = time;
 		if (chosen == null) {
 			chosen = times.stream()
-				.filter(t -> active.stream().anyMatch(o -> o.times().contains(t) && !recorded.getOrDefault(o.id(), Map.of()).containsKey(t)))
+				.filter(t -> active.stream()
+					.anyMatch(o -> o.times().contains(t) && !recorded.getOrDefault(o.id(), Map.of()).containsKey(t)))
 				.findFirst()
 				.orElse(times.isEmpty() ? null : times.last());
 		}
@@ -308,7 +326,8 @@ public class WardCareService {
 					""", rs -> {
 				stays.put(rs.getObject(1, UUID.class), new String[] { rs.getString(2), rs.getString(3) });
 			}, wardId);
-			var people = summaries.of(patients.findAllById(stays.values().stream().map(s -> UUID.fromString(s[1])).toList()));
+			var people = summaries
+				.of(patients.findAllById(stays.values().stream().map(s -> UUID.fromString(s[1])).toList()));
 			for (var e : stays.entrySet()) {
 				List<Dose> doses = new ArrayList<>();
 				for (Order o : active) {
@@ -316,7 +335,8 @@ public class WardCareService {
 						Object[] r = recorded.getOrDefault(o.id(), Map.of()).get(chosen);
 						doses.add(new Dose(o.id(), o.medicine(), o.dose(), o.route(), o.why(), o.checkFirst(), chosen,
 								dueAt(day, chosen), r == null ? null : (String) r[0], r == null ? null : (String) r[1],
-								r == null ? null : staffNames.of((UUID) r[2]), r == null ? null : (OffsetDateTime) r[3]));
+								r == null ? null : staffNames.of((UUID) r[2]),
+								r == null ? null : (OffsetDateTime) r[3]));
 					}
 				}
 				if (!doses.isEmpty()) {
@@ -330,7 +350,9 @@ public class WardCareService {
 		return new Round(wardId, day, List.copyOf(times), chosen, due, done, List.copyOf(byStay.values()));
 	}
 
-	/** One dose, once. GIVEN needs the wristband checked; HELD and REFUSED need a reason. */
+	/**
+	 * One dose, once. GIVEN needs the wristband checked; HELD and REFUSED need a reason.
+	 */
 	@Transactional
 	public Dose recordDose(UUID orderId, NewDose in, UUID nurseId) {
 		List<Order> found = orders("WHERE o.id = ?", orderId);
@@ -343,21 +365,23 @@ public class WardCareService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "The doctor stopped this order.");
 		}
 		if (o.prn()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This medicine is as needed: record it from the as-needed list.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"This medicine is as needed: record it from the as-needed list.");
 		}
 		if (!o.times().contains(in.time())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This medicine is not due at " + in.time() + ".");
 		}
 		if (in.status() == DoseStatus.GIVEN && !in.bandChecked()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check the wristband first: right person, then give.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Check the wristband first: right person, then give.");
 		}
 		String reason = blank(in.reason());
 		if (in.status() != DoseStatus.GIVEN && reason == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Say why it was not given.");
 		}
 		OffsetDateTime due = dueAt(today(), in.time());
-		Integer already = jdbc.queryForObject("SELECT count(*) FROM ward_dose WHERE order_id = ? AND due_at = ?", Integer.class,
-				orderId, due);
+		Integer already = jdbc.queryForObject("SELECT count(*) FROM ward_dose WHERE order_id = ? AND due_at = ?",
+				Integer.class, orderId, due);
 		if (already != null && already > 0) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This dose is already recorded.");
 		}
@@ -374,7 +398,8 @@ public class WardCareService {
 				in.status().name(), reason, staffNames.of(nurseId), now);
 	}
 
-	// ---- As needed (PRN) ---------------------------------------------------------------------
+	// ---- As needed (PRN)
+	// ---------------------------------------------------------------------
 
 	/** The as-needed medicines on a ward, each with when the next dose may be given. */
 	public List<PrnLine> prn(UUID wardId) {
@@ -387,11 +412,14 @@ public class WardCareService {
 			return List.of();
 		}
 		Map<UUID, Object[]> stays = new LinkedHashMap<>();
-		jdbc.query("SELECT a.id, b.label, a.patient_id FROM admission a LEFT JOIN bed b ON b.id = a.bed_id WHERE a.ward_id = ?",
+		jdbc.query(
+				"SELECT a.id, b.label, a.patient_id FROM admission a LEFT JOIN bed b ON b.id = a.bed_id WHERE a.ward_id = ?",
 				rs -> {
-					stays.put(rs.getObject(1, UUID.class), new Object[] { rs.getString(2), rs.getObject(3, UUID.class) });
+					stays.put(rs.getObject(1, UUID.class),
+							new Object[] { rs.getString(2), rs.getObject(3, UUID.class) });
 				}, wardId);
-		var people = summaries.of(patients.findAllById(active.stream().map(o -> (UUID) stays.get(o.admissionId())[1]).distinct().toList()));
+		var people = summaries.of(patients
+			.findAllById(active.stream().map(o -> (UUID) stays.get(o.admissionId())[1]).distinct().toList()));
 		List<PrnLine> out = new ArrayList<>();
 		for (Order o : active) {
 			Object[] stay = stays.get(o.admissionId());
@@ -402,8 +430,9 @@ public class WardCareService {
 	}
 
 	/**
-	 * Gives one as-needed dose. It goes ahead only within the doctor's order: the shortest gap since
-	 * the last dose, and no more than the most in 24 hours. Past either, the doctor is asked.
+	 * Gives one as-needed dose. It goes ahead only within the doctor's order: the
+	 * shortest gap since the last dose, and no more than the most in 24 hours. Past
+	 * either, the doctor is asked.
 	 */
 	@Transactional
 	public PrnLine givePrn(UUID orderId, NewPrnDose in, UUID nurseId) {
@@ -415,13 +444,15 @@ public class WardCareService {
 		Order o = found.get(0);
 		UUID patientId = admitted(o.admissionId());
 		if (!o.prn()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This medicine has fixed times: give it on the round.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"This medicine has fixed times: give it on the round.");
 		}
 		if (o.stoppedAt() != null) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "The doctor stopped this order.");
 		}
 		if (!in.bandChecked()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check the wristband first: right person, then give.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Check the wristband first: right person, then give.");
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		PrnLine before = prnLine(o, null, null);
@@ -431,8 +462,10 @@ public class WardCareService {
 					+ clock(before.nextFrom()) + ". Ask the doctor if it is needed sooner.");
 		}
 		if (before.nextFrom() != null) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "The last dose was at " + clock(before.lastGivenAt())
-					+ ". The doctor's order allows the next one from " + clock(before.nextFrom()) + ". Ask the doctor if it is needed sooner.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"The last dose was at " + clock(before.lastGivenAt())
+							+ ". The doctor's order allows the next one from " + clock(before.nextFrom())
+							+ ". Ask the doctor if it is needed sooner.");
 		}
 		UUID doseId = UUID.randomUUID();
 		jdbc.update("""
@@ -448,51 +481,58 @@ public class WardCareService {
 		List<Object[]> given = jdbc.query("""
 				SELECT done_at, done_by, reason FROM ward_dose WHERE order_id = ? AND status = 'GIVEN' AND done_at > ?
 				ORDER BY done_at DESC
-				""", (rs, i) -> new Object[] { rs.getObject(1, OffsetDateTime.class), rs.getObject(2, UUID.class), rs.getString(3) },
-				o.id(), now.minusHours(24));
+				""", (rs, i) -> new Object[] { rs.getObject(1, OffsetDateTime.class), rs.getObject(2, UUID.class),
+				rs.getString(3) }, o.id(), now.minusHours(24));
 		Object[] last = given.isEmpty() ? null : given.get(0);
 		OffsetDateTime lastAt = last == null ? null : (OffsetDateTime) last[0];
 		OffsetDateTime next = lastAt == null ? null : lastAt.plusHours(o.prnEveryHours());
 		if (given.size() >= o.prnMaxADay()) {
-			// The oldest of the doses in the window has to fall out of the 24 hours first.
+			// The oldest of the doses in the window has to fall out of the 24 hours
+			// first.
 			OffsetDateTime outOfWindow = ((OffsetDateTime) given.get(o.prnMaxADay() - 1)[0]).plusHours(24);
 			next = next == null || outOfWindow.isAfter(next) ? outOfWindow : next;
 		}
-		return new PrnLine(o.id(), o.admissionId(), bed, patient, o.medicine(), o.dose(), o.route(), o.why(), o.checkFirst(),
-				o.prnEveryHours(), o.prnMaxADay(), given.size(), lastAt, last == null ? null : staffNames.of((UUID) last[1]),
-				last == null ? null : (String) last[2], next != null && next.isAfter(now) ? next : null);
+		return new PrnLine(o.id(), o.admissionId(), bed, patient, o.medicine(), o.dose(), o.route(), o.why(),
+				o.checkFirst(), o.prnEveryHours(), o.prnMaxADay(), given.size(), lastAt,
+				last == null ? null : staffNames.of((UUID) last[1]), last == null ? null : (String) last[2],
+				next != null && next.isAfter(now) ? next : null);
 	}
 
 	/** "14:05", or "14:05 on 29 Dec" when it is not today. */
 	private String clock(OffsetDateTime at) {
 		var local = at.atZoneSameInstant(ClockConfig.LAGOS);
 		String time = local.toLocalTime().withSecond(0).withNano(0).toString();
-		return local.toLocalDate().equals(today()) ? time
-				: time + " on " + local.getDayOfMonth() + " " + local.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK);
+		return local.toLocalDate().equals(today()) ? time : time + " on " + local.getDayOfMonth() + " "
+				+ local.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK);
 	}
 
 	private UUID wardOf(UUID admissionId) {
 		return jdbc.queryForObject("SELECT ward_id FROM admission WHERE id = ?", UUID.class, admissionId);
 	}
 
-	// ---- Handover ---------------------------------------------------------------------------
+	// ---- Handover
+	// ---------------------------------------------------------------------------
 
 	public List<HandoverPatient> handover(UUID wardId) {
-		List<Object[]> rows = jdbc.query("""
-				SELECT a.id, b.label, a.patient_id, n.about, n.changed, n.watch, n.written_by, n.written_at,
-				    a.obs_every_hours, a.obs_every_set_by, a.admitted_at
-				FROM admission a LEFT JOIN bed b ON b.id = a.bed_id
-				LEFT JOIN LATERAL (SELECT * FROM handover_note h WHERE h.admission_id = a.id ORDER BY h.written_at DESC LIMIT 1) n ON true
-				WHERE a.ward_id = ? AND a.status = 'ADMITTED' ORDER BY b.position
-				""", (rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
-				rs.getString(4), rs.getString(5), rs.getString(6), rs.getObject(7, UUID.class),
-				rs.getObject(8, OffsetDateTime.class), (Integer) rs.getObject(9), rs.getObject(10, UUID.class),
-				rs.getObject(11, OffsetDateTime.class) }, wardId);
+		List<Object[]> rows = jdbc.query(
+				"""
+						SELECT a.id, b.label, a.patient_id, n.about, n.changed, n.watch, n.written_by, n.written_at,
+						    a.obs_every_hours, a.obs_every_set_by, a.admitted_at
+						FROM admission a LEFT JOIN bed b ON b.id = a.bed_id
+						LEFT JOIN LATERAL (SELECT * FROM handover_note h WHERE h.admission_id = a.id ORDER BY h.written_at DESC LIMIT 1) n ON true
+						WHERE a.ward_id = ? AND a.status = 'ADMITTED' ORDER BY b.position
+						""",
+				(rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
+						rs.getString(4), rs.getString(5), rs.getString(6), rs.getObject(7, UUID.class),
+						rs.getObject(8, OffsetDateTime.class), (Integer) rs.getObject(9), rs.getObject(10, UUID.class),
+						rs.getObject(11, OffsetDateTime.class) },
+				wardId);
 		var people = summaries.of(patients.findAllById(rows.stream().map(r -> (UUID) r[2]).toList()));
 		return rows.stream().map(r -> {
 			PatientSummary p = people.get((UUID) r[2]);
 			List<UUID> last = jdbc.queryForList(
-					"SELECT id FROM vital_signs WHERE admission_id = ? ORDER BY recorded_at DESC LIMIT 1", UUID.class, r[0]);
+					"SELECT id FROM vital_signs WHERE admission_id = ? ORDER BY recorded_at DESC LIMIT 1", UUID.class,
+					r[0]);
 			Integer score = null;
 			OffsetDateTime at = null;
 			if (!last.isEmpty()) {
@@ -504,7 +544,8 @@ public class WardCareService {
 			OffsetDateTime from = at != null ? at : (OffsetDateTime) r[10];
 			OffsetDateTime dueAt = every == null || from == null ? null : from.plusHours(every);
 			return new HandoverPatient((UUID) r[0], (String) r[1], p, (String) r[3], (String) r[4], (String) r[5],
-					staffNames.of((UUID) r[6]), (OffsetDateTime) r[7], score, at, every, staffNames.of((UUID) r[9]), dueAt);
+					staffNames.of((UUID) r[6]), (OffsetDateTime) r[7], score, at, every, staffNames.of((UUID) r[9]),
+					dueAt);
 		}).toList();
 	}
 
@@ -523,7 +564,8 @@ public class WardCareService {
 		return handover(ward).stream().filter(h -> h.admissionId().equals(admissionId)).findFirst().orElseThrow();
 	}
 
-	// ---- Tasks -----------------------------------------------------------------------------
+	// ---- Tasks
+	// -----------------------------------------------------------------------------
 
 	/** Open tasks, and those done in the last 24 hours. Optionally one ward. */
 	public List<Task> tasks(UUID wardId) {
@@ -535,16 +577,19 @@ public class WardCareService {
 
 	@Transactional
 	public Task addTask(NewTask in, UUID by) {
-		if (in.wardId() != null && jdbc.queryForObject("SELECT count(*) FROM ward WHERE id = ?", Integer.class, in.wardId()) == 0) {
+		if (in.wardId() != null
+				&& jdbc.queryForObject("SELECT count(*) FROM ward WHERE id = ?", Integer.class, in.wardId()) == 0) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "There is no such ward.");
 		}
 		if (in.patientId() != null && !patients.existsById(in.patientId())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "We could not find that patient.");
 		}
 		UUID id = UUID.randomUUID();
-		jdbc.update("""
-				INSERT INTO nurse_task (id, ward_id, patient_id, what, due_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-				""", id, in.wardId(), in.patientId(), in.what().trim(), in.dueAt(), by, OffsetDateTime.now(clock));
+		jdbc.update(
+				"""
+						INSERT INTO nurse_task (id, ward_id, patient_id, what, due_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+						""",
+				id, in.wardId(), in.patientId(), in.what().trim(), in.dueAt(), by, OffsetDateTime.now(clock));
 		return tasks("WHERE t.id = ?", id).get(0);
 	}
 
@@ -553,14 +598,17 @@ public class WardCareService {
 		int n = done
 				? jdbc.update("UPDATE nurse_task SET done_by = ?, done_at = ? WHERE id = ? AND done_at IS NULL", by,
 						OffsetDateTime.now(clock), id)
-				: jdbc.update("UPDATE nurse_task SET done_by = NULL, done_at = NULL WHERE id = ? AND done_at IS NOT NULL", id);
+				: jdbc.update(
+						"UPDATE nurse_task SET done_by = NULL, done_at = NULL WHERE id = ? AND done_at IS NOT NULL",
+						id);
 		if (n == 0 && tasks("WHERE t.id = ?", id).isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that task.");
 		}
 		return tasks("WHERE t.id = ?", id).get(0);
 	}
 
-	// ---- The nurse's first screen ---------------------------------------------------------
+	// ---- The nurse's first screen
+	// ---------------------------------------------------------
 
 	public Shift shift() {
 		OffsetDateTime now = OffsetDateTime.now(clock);
@@ -590,8 +638,8 @@ public class WardCareService {
 		String next = times.isEmpty() ? null : times.get(0);
 		int inNext = next == null ? 0 : (int) times.stream().filter(next::equals).count();
 		List<Task> open = tasks("WHERE t.done_at IS NULL ORDER BY t.due_at NULLS LAST, t.created_at");
-		return new Shift(waiting[0], oldest[0] == null ? null : (int) Duration.between(oldest[0], now).toMinutes(), withDoctor,
-				wards, next, inNext, open.size(), open.stream().limit(5).toList());
+		return new Shift(waiting[0], oldest[0] == null ? null : (int) Duration.between(oldest[0], now).toMinutes(),
+				withDoctor, wards, next, inNext, open.size(), open.stream().limit(5).toList());
 	}
 
 	/** For the audit log. */
@@ -605,12 +653,13 @@ public class WardCareService {
 
 	public UUID patientOfOrder(UUID orderId) {
 		List<UUID> p = jdbc.queryForList(
-				"SELECT a.patient_id FROM ward_med_order o JOIN admission a ON a.id = o.admission_id WHERE o.id = ?", UUID.class,
-				orderId);
+				"SELECT a.patient_id FROM ward_med_order o JOIN admission a ON a.id = o.admission_id WHERE o.id = ?",
+				UUID.class, orderId);
 		return p.isEmpty() ? null : p.get(0);
 	}
 
-	// ---- Helpers -------------------------------------------------------------------------
+	// ---- Helpers
+	// -------------------------------------------------------------------------
 
 	private UUID admitted(UUID admissionId) {
 		List<Object[]> a = jdbc.query("SELECT patient_id, status FROM admission WHERE id = ?",
@@ -625,17 +674,22 @@ public class WardCareService {
 	}
 
 	private List<Order> orders(String where, Object... args) {
-		return jdbc.query("""
-				SELECT o.id, o.admission_id, o.medicine_id, m.name || ' ' || m.strength, o.dose, o.route, o.times, o.why,
-				    o.check_first, o.ordered_by, o.ordered_at, o.stopped_by, o.stopped_at, o.prn, o.prn_every_hours,
-				    o.prn_max_a_day, o.units_per_dose
-				FROM ward_med_order o JOIN medicine m ON m.id = o.medicine_id
-				""" + where, (rs, i) -> new Order(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
-				rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5), rs.getString(6),
-				List.of((String[]) rs.getArray(7).getArray()), rs.getString(8), rs.getString(9),
-				staffNames.of(rs.getObject(10, UUID.class)), rs.getObject(11, OffsetDateTime.class),
-				staffNames.of(rs.getObject(12, UUID.class)), rs.getObject(13, OffsetDateTime.class), rs.getBoolean(14),
-				rs.getObject(15, Integer.class), rs.getObject(16, Integer.class), rs.getInt(17)), args);
+		return jdbc.query(
+				"""
+						SELECT o.id, o.admission_id, o.medicine_id, m.name || ' ' || m.strength, o.dose, o.route, o.times, o.why,
+						    o.check_first, o.ordered_by, o.ordered_at, o.stopped_by, o.stopped_at, o.prn, o.prn_every_hours,
+						    o.prn_max_a_day, o.units_per_dose
+						FROM ward_med_order o JOIN medicine m ON m.id = o.medicine_id
+						"""
+						+ where,
+				(rs, i) -> new Order(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+						rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5), rs.getString(6),
+						List.of((String[]) rs.getArray(7).getArray()), rs.getString(8), rs.getString(9),
+						staffNames.of(rs.getObject(10, UUID.class)), rs.getObject(11, OffsetDateTime.class),
+						staffNames.of(rs.getObject(12, UUID.class)), rs.getObject(13, OffsetDateTime.class),
+						rs.getBoolean(14), rs.getObject(15, Integer.class), rs.getObject(16, Integer.class),
+						rs.getInt(17)),
+				args);
 	}
 
 	/** order id → time → [status, reason, by, at] for one day. */
@@ -648,31 +702,39 @@ public class WardCareService {
 				SELECT order_id, due_at, status, reason, done_by, done_at FROM ward_dose
 				WHERE order_id = ANY(?) AND due_at >= ? AND due_at < ?
 				""", rs -> {
-			String t = rs.getObject(2, OffsetDateTime.class).atZoneSameInstant(ClockConfig.LAGOS).toLocalTime().toString();
-			out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new LinkedHashMap<>()).put(t.substring(0, 5),
-					new Object[] { rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class),
-							rs.getObject(6, OffsetDateTime.class) });
+			String t = rs.getObject(2, OffsetDateTime.class)
+				.atZoneSameInstant(ClockConfig.LAGOS)
+				.toLocalTime()
+				.toString();
+			out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new LinkedHashMap<>())
+				.put(t.substring(0, 5), new Object[] { rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class),
+						rs.getObject(6, OffsetDateTime.class) });
 		}, orderIds.toArray(UUID[]::new), day.atStartOfDay(ClockConfig.LAGOS).toOffsetDateTime(),
 				day.plusDays(1).atStartOfDay(ClockConfig.LAGOS).toOffsetDateTime());
 		return out;
 	}
 
 	private List<Task> tasks(String where, Object... args) {
-		return jdbc.query("""
-				SELECT t.id, t.ward_id, t.patient_id, p.first_name || ' ' || coalesce(p.last_name, ''), t.what, t.due_at,
-				    t.created_by, t.created_at, t.done_by, t.done_at
-				FROM nurse_task t LEFT JOIN patients p ON p.id = t.patient_id
-				""" + where, (rs, i) -> new Task(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
-				rs.getObject(3, UUID.class), rs.getString(4) == null ? null : rs.getString(4).trim(), rs.getString(5),
-				rs.getObject(6, OffsetDateTime.class), staffNames.of(rs.getObject(7, UUID.class)),
-				rs.getObject(8, OffsetDateTime.class), staffNames.of(rs.getObject(9, UUID.class)),
-				rs.getObject(10, OffsetDateTime.class)), args);
+		return jdbc.query(
+				"""
+						SELECT t.id, t.ward_id, t.patient_id, p.first_name || ' ' || coalesce(p.last_name, ''), t.what, t.due_at,
+						    t.created_by, t.created_at, t.done_by, t.done_at
+						FROM nurse_task t LEFT JOIN patients p ON p.id = t.patient_id
+						"""
+						+ where,
+				(rs, i) -> new Task(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+						rs.getObject(3, UUID.class), rs.getString(4) == null ? null : rs.getString(4).trim(),
+						rs.getString(5), rs.getObject(6, OffsetDateTime.class),
+						staffNames.of(rs.getObject(7, UUID.class)), rs.getObject(8, OffsetDateTime.class),
+						staffNames.of(rs.getObject(9, UUID.class)), rs.getObject(10, OffsetDateTime.class)),
+				args);
 	}
 
 	private Obs obs(VitalSigns v, Integer age) {
-		return new Obs(v.getId(), v.getRecordedAt(), v.getSystolic(), v.getDiastolic(), v.getPulse(), v.getTemperature(),
-				v.getSpo2(), v.getRespRate(), v.getOnOxygen(), v.getConsciousness() == null ? null : v.getConsciousness().name(),
-				v.getWeightKg(), v.getNote(), staffNames.of(v.getRecordedBy()), News2.score(v, age));
+		return new Obs(v.getId(), v.getRecordedAt(), v.getSystolic(), v.getDiastolic(), v.getPulse(),
+				v.getTemperature(), v.getSpo2(), v.getRespRate(), v.getOnOxygen(),
+				v.getConsciousness() == null ? null : v.getConsciousness().name(), v.getWeightKg(), v.getNote(),
+				staffNames.of(v.getRecordedBy()), News2.score(v, age));
 	}
 
 	private Integer age(UUID patientId) {

@@ -14,7 +14,10 @@ import com.hospitalManagement.demo.patients.PatientRepository;
 @Service
 public class ConsentService {
 
-	/** The current answer for one kind. recordedAt is null when the patient has never answered. */
+	/**
+	 * The current answer for one kind. recordedAt is null when the patient has never
+	 * answered.
+	 */
 	public record Current(ConsentKind kind, boolean granted, String wording, java.time.OffsetDateTime recordedAt) {
 	}
 
@@ -43,7 +46,10 @@ public class ConsentService {
 		return out;
 	}
 
-	/** Whether the patient currently agrees. The ML export must call this before using a record. */
+	/**
+	 * Whether the patient currently agrees. The ML export must call this before using a
+	 * record.
+	 */
 	public boolean isGranted(UUID patientId, ConsentKind kind) {
 		return current(patientId).stream().anyMatch(c -> c.kind() == kind && c.granted());
 	}

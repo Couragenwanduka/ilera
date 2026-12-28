@@ -13,7 +13,8 @@ public interface AdmissionRepository extends JpaRepository<Admission, UUID> {
 
 	List<Admission> findByStatusAndWardId(Admission.Status status, UUID wardId);
 
-	List<Admission> findByRequestedByIdAndStatusInOrderByRequestedAt(UUID doctorId, Collection<Admission.Status> statuses);
+	List<Admission> findByRequestedByIdAndStatusInOrderByRequestedAt(UUID doctorId,
+			Collection<Admission.Status> statuses);
 
 	Optional<Admission> findFirstByPatientIdAndStatusIn(UUID patientId, Collection<Admission.Status> statuses);
 

@@ -17,7 +17,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** The lab's report for one order, and the doctor's sign-off. Patients see it only once signed. */
+/**
+ * The lab's report for one order, and the doctor's sign-off. Patients see it only once
+ * signed.
+ */
 @Entity
 @Table(name = "lab_result")
 @Getter

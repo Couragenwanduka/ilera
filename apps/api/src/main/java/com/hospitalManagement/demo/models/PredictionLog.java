@@ -27,8 +27,9 @@ import com.hospitalManagement.demo.visits.VitalSigns;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Writes every prediction down, then fills in what actually happened. Rows are never changed
- * or deleted (the database refuses), apart from their outcome being filled in once.
+ * Writes every prediction down, then fills in what actually happened. Rows are never
+ * changed or deleted (the database refuses), apart from their outcome being filled in
+ * once.
  *
  * <p>
  * Inputs and outputs hold ids and numbers only, never names or contact details.
@@ -63,7 +64,9 @@ public class PredictionLog {
 		this.scheduled = scheduled;
 	}
 
-	/** Every hour: take today's snapshot (once a day per subject) and fill in outcomes. */
+	/**
+	 * Every hour: take today's snapshot (once a day per subject) and fill in outcomes.
+	 */
 	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT2M")
 	public void hourly() {
 		if (!scheduled) {
@@ -87,7 +90,8 @@ public class PredictionLog {
 		return new Run(logged, outcomes);
 	}
 
-	// ---- Logging ------------------------------------------------------------------------------
+	// ---- Logging
+	// ------------------------------------------------------------------------------
 
 	/** One NEWS2 score, logged when the reading is saved. */
 	public void news2(VitalSigns s, News2.Result r) {
@@ -133,7 +137,8 @@ public class PredictionLog {
 				in.put("fromHistory", w.fromHistory());
 				in.put("unknown", w.unknown());
 				in.put("usualStayDays", w.usualStayDays());
-				n += insert(ModelCards.BEDS, "WARD_NIGHT", w.wardId(), d.date(), d.inUse(), in, Map.of("free", d.free()));
+				n += insert(ModelCards.BEDS, "WARD_NIGHT", w.wardId(), d.date(), d.inUse(), in,
+						Map.of("free", d.free()));
 			}
 		}
 		for (ForecastViews.StockLine l : forecasts.stock().medicines()) {
@@ -153,9 +158,10 @@ public class PredictionLog {
 	}
 
 	/**
-	 * Asks the trained model about the same upcoming bookings, but only for patients who said yes
-	 * to model training, and logs its answers as SHADOW: staff never see them. The model service
-	 * gets features only; the booking id stays here. If the service is off or down, nothing happens.
+	 * Asks the trained model about the same upcoming bookings, but only for patients who
+	 * said yes to model training, and logs its answers as SHADOW: staff never see them.
+	 * The model service gets features only; the booking id stays here. If the service is
+	 * off or down, nothing happens.
 	 */
 	int shadowMissed() {
 		if (!ml.enabled()) {
@@ -190,7 +196,8 @@ public class PredictionLog {
 			f.put("lead_days", rs.getObject("lead") == null ? null : Math.max(0, rs.getInt("lead")));
 			f.put("weekday", day.getDayOfWeek().getValue());
 			f.put("hour", rs.getTime("appointment_time").toLocalTime().getHour());
-			f.put("age_band", DeidentifiedCopy.band(born == null ? null : java.time.Period.between(born, today).getYears()));
+			f.put("age_band",
+					DeidentifiedCopy.band(born == null ? null : java.time.Period.between(born, today).getYears()));
 			f.put("gender", rs.getString("gender"));
 			f.put("specialty", rs.getString("specialization"));
 			ids.add(UUID.fromString(rs.getString("id")));
@@ -206,16 +213,17 @@ public class PredictionLog {
 		}
 		int n = 0;
 		for (int i = 0; i < ids.size(); i++) {
-			n += insert(ModelCards.MISSED_ML.model(), s.version(), "SHADOW", "APPOINTMENT", ids.get(i),
-					days.get(i), s.scores().get(i), rows.get(i), Map.of("data", s.data()));
+			n += insert(ModelCards.MISSED_ML.model(), s.version(), "SHADOW", "APPOINTMENT", ids.get(i), days.get(i),
+					s.scores().get(i), rows.get(i), Map.of("data", s.data()));
 		}
 		return n;
 	}
 
 	/**
-	 * Asks the trained deterioration model about readings from the last day that it has not seen,
-	 * only for patients who said yes to model training, and logs its answers as SHADOW. It never
-	 * slows the nurse down: this runs here, not when the reading is saved.
+	 * Asks the trained deterioration model about readings from the last day that it has
+	 * not seen, only for patients who said yes to model training, and logs its answers as
+	 * SHADOW. It never slows the nurse down: this runs here, not when the reading is
+	 * saved.
 	 */
 	int shadowDeterioration() {
 		if (!ml.enabled()) {
@@ -247,7 +255,8 @@ public class PredictionLog {
 			f.put("pulse", rs.getObject("pulse"));
 			f.put("temperature", rs.getObject("temperature"));
 			f.put("consciousness", rs.getString("consciousness"));
-			f.put("age_band", DeidentifiedCopy.band(born == null ? null : java.time.Period.between(born, today).getYears()));
+			f.put("age_band",
+					DeidentifiedCopy.band(born == null ? null : java.time.Period.between(born, today).getYears()));
 			f.put("gender", rs.getString("gender"));
 			ids.add(UUID.fromString(rs.getString("id")));
 			rows.add(f);
@@ -272,20 +281,23 @@ public class PredictionLog {
 		return insert(card.model(), card.version(), card.mode(), subjectType, subject, target, score, inputs, output);
 	}
 
-	private int insert(String model, String version, String mode, String subjectType, UUID subject, LocalDate target, Number score,
-			Object inputs, Object output) {
+	private int insert(String model, String version, String mode, String subjectType, UUID subject, LocalDate target,
+			Number score, Object inputs, Object output) {
 		return jdbc.update("""
 				INSERT INTO prediction (model, version, mode, subject_type, subject_id, target_date, made_on, made_at,
 				                        score, inputs, output)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)
 				ON CONFLICT DO NOTHING
-				""", model, version, mode, subjectType, subject, target, today(),
-				OffsetDateTime.now(clock), score, json.writeValueAsString(inputs), json.writeValueAsString(output));
+				""", model, version, mode, subjectType, subject, target, today(), OffsetDateTime.now(clock), score,
+				json.writeValueAsString(inputs), json.writeValueAsString(output));
 	}
 
-	// ---- Outcomes ----------------------------------------------------------------------------
+	// ---- Outcomes
+	// ----------------------------------------------------------------------------
 
-	/** Fills in what happened wherever it is now known. Returns how many rows were filled. */
+	/**
+	 * Fills in what happened wherever it is now known. Returns how many rows were filled.
+	 */
 	int outcomes() {
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		LocalDate today = today();
@@ -301,7 +313,8 @@ public class PredictionLog {
 				  AND a.status IN ('MISSED', 'COMPLETED', 'CANCELLED')
 				""", now);
 
-		// Beds: counted on the night itself, from 8 pm. A night that has passed uncounted stays unmeasured.
+		// Beds: counted on the night itself, from 8 pm. A night that has passed uncounted
+		// stays unmeasured.
 		if (LocalDateTime.now(clock.withZone(ClockConfig.LAGOS)).getHour() >= BED_COUNT_HOUR) {
 			n += jdbc.update("""
 					UPDATE prediction p

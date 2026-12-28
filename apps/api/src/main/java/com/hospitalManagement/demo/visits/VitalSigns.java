@@ -39,7 +39,9 @@ public class VitalSigns {
 	@Column(updatable = false)
 	private UUID erCaseId;
 
-	/** Null only in emergency, for someone not yet known; set when their record is linked. */
+	/**
+	 * Null only in emergency, for someone not yet known; set when their record is linked.
+	 */
 	@Column
 	private UUID patientId;
 

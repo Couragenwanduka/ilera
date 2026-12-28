@@ -10,7 +10,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** A medicine the pharmacy stocks. in_stock changes only with a StockMovement beside it. */
+/**
+ * A medicine the pharmacy stocks. in_stock changes only with a StockMovement beside it.
+ */
 @Entity
 @Table(name = "medicine")
 @Getter
@@ -40,7 +42,9 @@ public class Medicine {
 	@Column(nullable = false)
 	private int reorderLevel;
 
-	/** The allergy this medicine belongs to, e.g. "penicillin". Null when none is known. */
+	/**
+	 * The allergy this medicine belongs to, e.g. "penicillin". Null when none is known.
+	 */
 	private String allergyGroup;
 
 	@Column(nullable = false)

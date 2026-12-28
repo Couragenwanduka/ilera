@@ -15,9 +15,9 @@ import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Talks to the model service (apps/ml). It only ever receives features: numbers and categories,
- * never ids, names or dates. Off unless ML_URL and ML_SECRET are both set; when it is off or
- * down, nothing else changes.
+ * Talks to the model service (apps/ml). It only ever receives features: numbers and
+ * categories, never ids, names or dates. Off unless ML_URL and ML_SECRET are both set;
+ * when it is off or down, nothing else changes.
  */
 @Component
 public class MlClient {
@@ -49,7 +49,10 @@ public class MlClient {
 		return !url.isEmpty() && secret.length() >= 16;
 	}
 
-	/** The shadow model's answer: which version, what data it learnt from, one chance per row. */
+	/**
+	 * The shadow model's answer: which version, what data it learnt from, one chance per
+	 * row.
+	 */
 	public record Scores(String model, String version, String data, List<Double> scores) {
 	}
 
@@ -80,8 +83,8 @@ public class MlClient {
 			}
 			List<Double> scores = new java.util.ArrayList<>();
 			out.path("scores").forEach((s) -> scores.add(s.asDouble()));
-			return new Scores(out.path("model").asString(), out.path("version").asString(),
-					out.path("data").asString(), scores);
+			return new Scores(out.path("model").asString(), out.path("version").asString(), out.path("data").asString(),
+					scores);
 		}
 		catch (RestClientException e) {
 			log.warn("Model service did not answer: {}", e.getMessage());
@@ -93,7 +96,10 @@ public class MlClient {
 	public record Loaded(String version, String data, Map<String, Double> metrics) {
 	}
 
-	/** What the model service has loaded, for the admin's Models page. state: OFF, DOWN or UP. */
+	/**
+	 * What the model service has loaded, for the admin's Models page. state: OFF, DOWN or
+	 * UP.
+	 */
 	public record Status(String state, Loaded missed, Loaded deterioration) {
 	}
 

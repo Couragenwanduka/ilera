@@ -24,8 +24,9 @@ public final class VisitViews {
 	}
 
 	/**
-	 * One set of readings. news2 is the early-warning score worked out from it; previousScore is the
-	 * score of the reading before it on the same visit, so screens can show whether it is rising.
+	 * One set of readings. news2 is the early-warning score worked out from it;
+	 * previousScore is the score of the reading before it on the same visit, so screens
+	 * can show whether it is rising.
 	 */
 	public record Reading(Integer systolic, Integer diastolic, Integer pulse, BigDecimal temperature, Integer spo2,
 			Integer respRate, Boolean onOxygen, VitalSigns.Consciousness consciousness, BigDecimal weightKg,
@@ -35,8 +36,7 @@ public final class VisitViews {
 
 	/** A line on the front desk list: a booking (maybe not here yet) or a walk-in. */
 	public record DeskRow(UUID appointmentId, UUID visitId, String time, PatientSummary patient, String doctorName,
-			String kind, String priority, String status, OffsetDateTime arrivedAt, String reason,
-			News2.Result news2) {
+			String kind, String priority, String status, OffsetDateTime arrivedAt, String reason, News2.Result news2) {
 	}
 
 	public record QueueItem(UUID visitId, PatientSummary patient, String doctorName, String appointmentTime,
@@ -44,9 +44,9 @@ public final class VisitViews {
 			News2.Result news2) {
 	}
 
-	public record VisitDetail(UUID id, PatientSummary patient, String doctorName, String appointmentTime,
-			String reason, String kind, String priority, String status, OffsetDateTime arrivedAt,
-			OffsetDateTime seenAt, Reading vitals) {
+	public record VisitDetail(UUID id, PatientSummary patient, String doctorName, String appointmentTime, String reason,
+			String kind, String priority, String status, OffsetDateTime arrivedAt, OffsetDateTime seenAt,
+			Reading vitals) {
 	}
 
 	public record DoctorDay(String doctorName, VisitDetail withYou, List<DeskRow> upNext, int visitsLeft) {
@@ -63,8 +63,8 @@ public final class VisitViews {
 	public record NewReading(@Min(40) @Max(300) Integer systolic, @Min(20) @Max(200) Integer diastolic,
 			@Min(20) @Max(250) Integer pulse, @DecimalMin("30") @DecimalMax("45") BigDecimal temperature,
 			@Min(50) @Max(100) Integer spo2, @Min(4) @Max(80) Integer respRate, Boolean onOxygen,
-			VitalSigns.Consciousness consciousness, @DecimalMin("0.5") @DecimalMax("400") BigDecimal weightKg, @Size(max = 2000) String note,
-			boolean send) {
+			VitalSigns.Consciousness consciousness, @DecimalMin("0.5") @DecimalMax("400") BigDecimal weightKg,
+			@Size(max = 2000) String note, boolean send) {
 	}
 
 }

@@ -18,79 +18,81 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hospitalManagement.demo.security.CurrentUserService;
 import com.hospitalManagement.demo.utils.EmailSender;
 
-
 @RestController
 @RequestMapping("/api/patients")
 public class PatientController {
-    private final PatientService service;
-    @Autowired
-    private EmailSender emailSender;
-    @Autowired
-    private PatientRepository repository;
 
-    private final CurrentUserService currentUserService;
+	private final PatientService service;
 
-    public PatientController(PatientService service, CurrentUserService currentUserService) {
-        this.service = service;
-        this.currentUserService = currentUserService;
-    }
+	@Autowired
+	private EmailSender emailSender;
 
-    @DeleteMapping("/delete-all")
-    public ResponseEntity<Void> deleteAllPatients() {
-        service.deleteAllPatients();
-        return ResponseEntity.noContent().build();  
-    }
+	@Autowired
+	private PatientRepository repository;
 
-    @GetMapping
-    public ResponseEntity<Page<Patient>> getAllPatients(Pageable pageable) {
-       Page<Patient> patients = service.getAllPatients(pageable);
-       return ResponseEntity.ok(patients);
-    }
+	private final CurrentUserService currentUserService;
 
-    @GetMapping("/{id}")
-    public ResponseEntity<Patient> getPatientById(@PathVariable UUID id) {
-        currentUserService.requireAccessToPatient(id);
-        Patient patient = service.getPatientById(id);
-        return ResponseEntity.ok(patient);
-    }
+	public PatientController(PatientService service, CurrentUserService currentUserService) {
+		this.service = service;
+		this.currentUserService = currentUserService;
+	}
 
-    @PostMapping
-    public ResponseEntity<Patient> createPatient(@RequestBody PatientDTO patientDTO) {
-        String plainEmail = patientDTO.getEmail();
-        String emailHash = service.hashEmail(plainEmail);
+	@DeleteMapping("/delete-all")
+	public ResponseEntity<Void> deleteAllPatients() {
+		service.deleteAllPatients();
+		return ResponseEntity.noContent().build();
+	}
 
-      
-         if (repository.existsByEmailHash(emailHash)) {
-        throw new IllegalArgumentException("Email already exists");
-    }
-      Patient createdPatient = service.createPatient(patientDTO);
+	@GetMapping
+	public ResponseEntity<Page<Patient>> getAllPatients(Pageable pageable) {
+		Page<Patient> patients = service.getAllPatients(pageable);
+		return ResponseEntity.ok(patients);
+	}
 
-        // Never put the password in an email: inboxes are not a safe place for it.
-        String message = "Dear " + createdPatient.getFirstName() + " " + createdPatient.getLastName() + ",\n\n"
-                + "Welcome to our hospital! Your account has been created successfully.\n"
-                + "Sign in with this email address and the password you chose.\n\n"
-                + "Best regards,\n"
-                + "Hospital Team";
+	@GetMapping("/{id}")
+	public ResponseEntity<Patient> getPatientById(@PathVariable UUID id) {
+		currentUserService.requireAccessToPatient(id);
+		Patient patient = service.getPatientById(id);
+		return ResponseEntity.ok(patient);
+	}
 
-        emailSender.sendEmail(plainEmail, "Welcome to Our Hospital", message);
+	@PostMapping
+	public ResponseEntity<Patient> createPatient(@RequestBody PatientDTO patientDTO) {
+		String plainEmail = patientDTO.getEmail();
+		String emailHash = service.hashEmail(plainEmail);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdPatient);
-    }
+		if (repository.existsByEmailHash(emailHash)) {
+			throw new IllegalArgumentException("Email already exists");
+		}
+		Patient createdPatient = service.createPatient(patientDTO);
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Patient> updatePatient(@PathVariable UUID id, @RequestBody Patient patient) {
-        currentUserService.requireAccessToPatient(id);
-        try {
-            Patient updatedPatient = service.updatePatient(id, patient);
-            return ResponseEntity.ok(updatedPatient);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-    }
+		// Never put the password in an email: inboxes are not a safe place for it.
+		String message = "Dear " + createdPatient.getFirstName() + " " + createdPatient.getLastName() + ",\n\n"
+				+ "Welcome to our hospital! Your account has been created successfully.\n"
+				+ "Sign in with this email address and the password you chose.\n\n" + "Best regards,\n"
+				+ "Hospital Team";
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletePatient(@PathVariable UUID id) {
-        service.deletePatient(id);
-        return ResponseEntity.noContent().build();  
-    }
+		emailSender.sendEmail(plainEmail, "Welcome to Our Hospital", message);
+
+		return ResponseEntity.status(HttpStatus.CREATED).body(createdPatient);
+	}
+
+	@PutMapping("/{id}")
+	public ResponseEntity<Patient> updatePatient(@PathVariable UUID id, @RequestBody Patient patient) {
+		currentUserService.requireAccessToPatient(id);
+		try {
+			Patient updatedPatient = service.updatePatient(id, patient);
+			return ResponseEntity.ok(updatedPatient);
+		}
+		catch (Exception e) {
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+		}
+	}
+
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Void> deletePatient(@PathVariable UUID id) {
+		service.deletePatient(id);
+		return ResponseEntity.noContent().build();
+	}
+
 }

@@ -42,7 +42,10 @@ import com.hospitalManagement.demo.billing.PaystackSignature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Charges from orders, desk payments, Paystack payments and the webhook, against Postgres. */
+/**
+ * Charges from orders, desk payments, Paystack payments and the webhook, against
+ * Postgres.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -171,8 +174,8 @@ class BillingIntegrationTest {
 
 	private String staff(Role role, String tag) {
 		String email = role.name().toLowerCase() + tag + "-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(), role,
-				"Unit", email, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(),
+				role, "Unit", email, "08000000011", PASSWORD));
 		return "Bearer " + jwt.generateToken(email, role.authority());
 	}
 
@@ -198,7 +201,8 @@ class BillingIntegrationTest {
 
 	private JsonNode order(String test) throws Exception {
 		return call(post("/api/orders"), doctorToken,
-				Map.of("patientId", ada.getId(), "tests", List.of(test), "priority", "ROUTINE"), 201).get(0);
+				Map.of("patientId", ada.getId(), "tests", List.of(test), "priority", "ROUTINE"), 201)
+			.get(0);
 	}
 
 	private JsonNode bill() throws Exception {
@@ -257,12 +261,14 @@ class BillingIntegrationTest {
 
 		// Paystack has not finished yet: still waiting, nothing paid.
 		NEXT.set(new PaystackClient.Verification(false, false, 0, "NGN", null));
-		assertThat(call(post("/api/billing/payments/" + ref + "/check"), patientToken, null, 200).get("status").asString())
+		assertThat(
+				call(post("/api/billing/payments/" + ref + "/check"), patientToken, null, 200).get("status").asString())
 			.isEqualTo("PENDING");
 
 		// The wrong amount came in: a person must look, and the line stays unpaid.
 		NEXT.set(new PaystackClient.Verification(true, true, 100, "NGN", "card"));
-		assertThat(call(post("/api/billing/payments/" + ref + "/check"), patientToken, null, 200).get("status").asString())
+		assertThat(
+				call(post("/api/billing/payments/" + ref + "/check"), patientToken, null, 200).get("status").asString())
 			.isEqualTo("FAILED");
 		assertThat(bill().get("due")).hasSize(1);
 
@@ -327,9 +333,10 @@ class BillingIntegrationTest {
 		order("FBC");
 		// ₦8,000 + ₦5,000 is more than the ₦10,000 left: nothing is taken.
 		List<String> both = List.of(lineFor("Cholesterol panel"), lineFor("Full blood count"));
-		assertThat(call(post(base + "/deposit-payments"), nurseToken, Map.of("chargeIds", both), 409).get("error").asString())
-			.contains("Nothing was taken");
-		JsonNode r = call(post(base + "/deposit-payments"), nurseToken, Map.of("chargeIds", List.of(lineFor("Cholesterol panel"))), 200);
+		assertThat(call(post(base + "/deposit-payments"), nurseToken, Map.of("chargeIds", both), 409).get("error")
+			.asString()).contains("Nothing was taken");
+		JsonNode r = call(post(base + "/deposit-payments"), nurseToken,
+				Map.of("chargeIds", List.of(lineFor("Cholesterol panel"))), 200);
 		assertThat(r.get("method").asString()).isEqualTo("DEPOSIT");
 		assertThat(bill().get("depositLeftKobo").asLong()).isEqualTo(200000);
 
@@ -339,29 +346,34 @@ class BillingIntegrationTest {
 		assertThat(money.get("takenByMethod").has("DEPOSIT")).isFalse();
 
 		// What is left goes back, never more.
-		Map<String, Object> tooMuch = Map.of("from", dp, "amountKobo", 300000, "method", "CASH", "reason", "Going home");
+		Map<String, Object> tooMuch = Map.of("from", dp, "amountKobo", 300000, "method", "CASH", "reason",
+				"Going home");
 		call(post(base + "/refunds"), nurseToken, tooMuch, 403);
 		call(post(base + "/refunds"), adminToken, tooMuch, 409);
-		b = call(post(base + "/refunds"), adminToken, Map.of("from", dp, "amountKobo", 200000, "method", "CASH", "reason", "Going home"), 200);
+		b = call(post(base + "/refunds"), adminToken,
+				Map.of("from", dp, "amountKobo", 200000, "method", "CASH", "reason", "Going home"), 200);
 		assertThat(b.get("depositLeftKobo").asLong()).isZero();
 		assertThat(b.get("refunds").get(0).get("reference").asString()).startsWith("RF-");
 		// A payment made from a deposit is refunded through the deposit.
-		call(post(base + "/refunds"), adminToken, Map.of("from", r.get("receipt").asString(), "amountKobo", 100, "method", "CASH",
-				"reason", "x"), 409);
+		call(post(base + "/refunds"), adminToken,
+				Map.of("from", r.get("receipt").asString(), "amountKobo", 100, "method", "CASH", "reason", "x"), 409);
 	}
 
 	@Test
 	void theAdminDiscountsALineWithAReason() throws Exception {
 		order("FBC");
 		String line = lineFor("Full blood count");
-		call(post("/api/billing/charges/" + line + "/discount"), nurseToken, Map.of("amountKobo", 100000, "reason", "Staff family"), 403);
-		call(post("/api/billing/charges/" + line + "/discount"), adminToken, Map.of("amountKobo", 600000, "reason", "Too much"), 400);
+		call(post("/api/billing/charges/" + line + "/discount"), nurseToken,
+				Map.of("amountKobo", 100000, "reason", "Staff family"), 403);
+		call(post("/api/billing/charges/" + line + "/discount"), adminToken,
+				Map.of("amountKobo", 600000, "reason", "Too much"), 400);
 		JsonNode b = call(post("/api/billing/charges/" + line + "/discount"), adminToken,
 				Map.of("amountKobo", 100000, "reason", "Staff family"), 200);
 		assertThat(b.get("due").get(0).get("amountKobo").asLong()).isEqualTo(400000);
 		assertThat(b.get("due").get(0).get("discountReason").asString()).isEqualTo("Staff family");
 		// Waiving it all takes it off the bill.
-		b = call(post("/api/billing/charges/" + line + "/discount"), adminToken, Map.of("amountKobo", 500000, "reason", "Waived"), 200);
+		b = call(post("/api/billing/charges/" + line + "/discount"), adminToken,
+				Map.of("amountKobo", 500000, "reason", "Waived"), 200);
 		assertThat(b.get("due")).isEmpty();
 	}
 
@@ -373,12 +385,15 @@ class BillingIntegrationTest {
 		call(post("/api/orders/" + urine + "/cancel"), doctorToken, null, 200);
 		JsonNode review = call(get("/api/billing/review"), adminToken, null, 200);
 		assertThat(review.findValuesAsString("receipt")).contains(paid.get("receipt").asString());
-		call(post("/api/billing/patients/" + ada.getId() + "/refunds"), adminToken, Map.of("from", paid.get("receipt").asString(),
-				"amountKobo", 250000, "method", "TRANSFER_AT_DESK", "reason", "Test cancelled"), 200);
+		call(post("/api/billing/patients/" + ada.getId() + "/refunds"), adminToken,
+				Map.of("from", paid.get("receipt").asString(), "amountKobo", 250000, "method", "TRANSFER_AT_DESK",
+						"reason", "Test cancelled"),
+				200);
 		assertThat(call(get("/api/billing/review"), adminToken, null, 200).findValuesAsString("receipt"))
 			.doesNotContain(paid.get("receipt").asString());
-		call(post("/api/billing/patients/" + ada.getId() + "/refunds"), adminToken, Map.of("from", paid.get("receipt").asString(),
-				"amountKobo", 1, "method", "CASH", "reason", "Again"), 409);
+		call(post("/api/billing/patients/" + ada.getId() + "/refunds"), adminToken,
+				Map.of("from", paid.get("receipt").asString(), "amountKobo", 1, "method", "CASH", "reason", "Again"),
+				409);
 		call(get("/api/billing/review"), nurseToken, null, 403);
 	}
 

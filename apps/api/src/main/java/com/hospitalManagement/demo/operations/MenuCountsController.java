@@ -21,8 +21,9 @@ import jakarta.validation.Valid;
 public class MenuCountsController {
 
 	/**
-	 * window is the pharmacy window's hours, for pharmacists, or null when none are set. critical is
-	 * the doctor's unseen critical lab values, shown as an alert on every screen.
+	 * window is the pharmacy window's hours, for pharmacists, or null when none are set.
+	 * critical is the doctor's unseen critical lab values, shown as an alert on every
+	 * screen.
 	 */
 	public record MenuCounts(Map<String, Integer> counts, MenuCountsService.Hospital hospital,
 			PharmacyWindowService.Window window, List<MenuCountsService.CriticalResult> critical) {
@@ -34,7 +35,8 @@ public class MenuCountsController {
 
 	private final CurrentUserService currentUser;
 
-	public MenuCountsController(MenuCountsService service, PharmacyWindowService window, CurrentUserService currentUser) {
+	public MenuCountsController(MenuCountsService service, PharmacyWindowService window,
+			CurrentUserService currentUser) {
 		this.service = service;
 		this.window = window;
 		this.currentUser = currentUser;

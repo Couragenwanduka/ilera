@@ -56,11 +56,13 @@ public class PharmacyWindowService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Opening and closing can't be the same time.");
 		}
 		String cover = in.nightCover() == null || in.nightCover().isBlank() ? null : in.nightCover().trim();
-		jdbc.update("""
-				INSERT INTO pharmacy_window (id, place, opens, closes, night_cover, set_by, set_at) VALUES (1, ?, ?, ?, ?, ?, ?)
-				ON CONFLICT (id) DO UPDATE SET place = EXCLUDED.place, opens = EXCLUDED.opens, closes = EXCLUDED.closes,
-				    night_cover = EXCLUDED.night_cover, set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at
-				""", in.place().trim(), opens, closes, cover, by, OffsetDateTime.now(clock));
+		jdbc.update(
+				"""
+						INSERT INTO pharmacy_window (id, place, opens, closes, night_cover, set_by, set_at) VALUES (1, ?, ?, ?, ?, ?, ?)
+						ON CONFLICT (id) DO UPDATE SET place = EXCLUDED.place, opens = EXCLUDED.opens, closes = EXCLUDED.closes,
+						    night_cover = EXCLUDED.night_cover, set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at
+						""",
+				in.place().trim(), opens, closes, cover, by, OffsetDateTime.now(clock));
 		return window(in.place().trim(), opens, closes, cover);
 	}
 

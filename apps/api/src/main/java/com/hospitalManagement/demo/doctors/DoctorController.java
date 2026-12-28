@@ -20,77 +20,78 @@ import com.hospitalManagement.demo.utils.EmailSender;
 import com.hospitalManagement.demo.security.CurrentUserService;
 import com.hospitalManagement.demo.security.Role;
 
-
 @RestController
 @RequestMapping("/api/doctor")
 public class DoctorController {
-    private final DoctorService service ;
 
-    @Autowired
-    private final EmailSender emailSender;
+	private final DoctorService service;
 
-    private final CurrentUserService currentUser;
+	@Autowired
+	private final EmailSender emailSender;
 
-    public DoctorController(DoctorService service, EmailSender emailSender, CurrentUserService currentUser){
-        this.service = service;
-        this.emailSender = emailSender;
-        this.currentUser = currentUser;
-    }
+	private final CurrentUserService currentUser;
 
-    // Only an admin sees a doctor's full record; everyone else gets the short card.
-    @GetMapping
-    public ResponseEntity<Page<?>> getAllDoctor(Pageable pageable){
-       Page<Doctor> doctors = service.getAllDoctors(pageable);
-       return ResponseEntity.ok(isAdmin() ? doctors : doctors.map(DoctorCard::of));
-    }
+	public DoctorController(DoctorService service, EmailSender emailSender, CurrentUserService currentUser) {
+		this.service = service;
+		this.emailSender = emailSender;
+		this.currentUser = currentUser;
+	}
 
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getDoctorById(@PathVariable UUID id){
-        Doctor doctor = service.getDoctorById(id);
-        return ResponseEntity.ok(isAdmin() ? doctor : DoctorCard.of(doctor));
-    }
+	// Only an admin sees a doctor's full record; everyone else gets the short card.
+	@GetMapping
+	public ResponseEntity<Page<?>> getAllDoctor(Pageable pageable) {
+		Page<Doctor> doctors = service.getAllDoctors(pageable);
+		return ResponseEntity.ok(isAdmin() ? doctors : doctors.map(DoctorCard::of));
+	}
 
-    private boolean isAdmin() {
-        return currentUser.signedIn().getRole() == Role.ADMIN;
-    }
+	@GetMapping("/{id}")
+	public ResponseEntity<?> getDoctorById(@PathVariable UUID id) {
+		Doctor doctor = service.getDoctorById(id);
+		return ResponseEntity.ok(isAdmin() ? doctor : DoctorCard.of(doctor));
+	}
 
-   @PostMapping
-    public ResponseEntity<Doctor> createDoctor(@RequestBody @Valid DoctorDTO doctorDTO) {
-        String plainEmail = doctorDTO.getEmail();
+	private boolean isAdmin() {
+		return currentUser.signedIn().getRole() == Role.ADMIN;
+	}
 
-        Doctor createdDoctor = service.createDoctor(doctorDTO);
+	@PostMapping
+	public ResponseEntity<Doctor> createDoctor(@RequestBody @Valid DoctorDTO doctorDTO) {
+		String plainEmail = doctorDTO.getEmail();
 
-        // Never put a password in an email: inboxes are not a safe place for it. Doctors sign in
-        // on a ward computer with their staff ID and a PIN they choose with the admin's setup code.
-        String message = "Dear Dr " + createdDoctor.getFirstName() + " " + createdDoctor.getLastName() + ",\n\n"
-                + "Your staff account has been created.\n\n"
-                + "The admin will give you your staff ID and a one-time setup code in person. "
-                + "Use them on the staff sign-in page to choose your own 6-digit PIN. "
-                + "The code works once and runs out after 72 hours.\n\n"
-                + "If you did not expect this email, tell the hospital admin.\n\n"
-                + "Hospital Team";
+		Doctor createdDoctor = service.createDoctor(doctorDTO);
 
-        emailSender.sendEmail(plainEmail, "Your staff account has been created", message);
+		// Never put a password in an email: inboxes are not a safe place for it. Doctors
+		// sign in
+		// on a ward computer with their staff ID and a PIN they choose with the admin's
+		// setup code.
+		String message = "Dear Dr " + createdDoctor.getFirstName() + " " + createdDoctor.getLastName() + ",\n\n"
+				+ "Your staff account has been created.\n\n"
+				+ "The admin will give you your staff ID and a one-time setup code in person. "
+				+ "Use them on the staff sign-in page to choose your own 6-digit PIN. "
+				+ "The code works once and runs out after 72 hours.\n\n"
+				+ "If you did not expect this email, tell the hospital admin.\n\n" + "Hospital Team";
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdDoctor);
-    }
+		emailSender.sendEmail(plainEmail, "Your staff account has been created", message);
 
-    @PatchMapping("/{id}")
-    public ResponseEntity<Doctor> updateDoctor(@PathVariable UUID id, @RequestBody DoctorDTO doctor){
-        try{
-            Doctor updatedDoctor = service.updateDoctor(id, doctor);
-            return  ResponseEntity.ok(updatedDoctor);
+		return ResponseEntity.status(HttpStatus.CREATED).body(createdDoctor);
+	}
 
-        }catch(Exception e){
-             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-    }
+	@PatchMapping("/{id}")
+	public ResponseEntity<Doctor> updateDoctor(@PathVariable UUID id, @RequestBody DoctorDTO doctor) {
+		try {
+			Doctor updatedDoctor = service.updateDoctor(id, doctor);
+			return ResponseEntity.ok(updatedDoctor);
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Doctor> deleteDoctor(@PathVariable UUID id){
-        service.deleteDoctor(id);
-        return ResponseEntity.noContent().build(); 
-    }
+		}
+		catch (Exception e) {
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+		}
+	}
 
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Doctor> deleteDoctor(@PathVariable UUID id) {
+		service.deleteDoctor(id);
+		return ResponseEntity.noContent().build();
+	}
 
 }

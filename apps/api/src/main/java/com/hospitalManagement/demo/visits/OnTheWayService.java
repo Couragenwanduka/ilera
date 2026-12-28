@@ -28,7 +28,9 @@ import jakarta.validation.constraints.NotNull;
 public class OnTheWayService {
 
 	public enum Reply {
+
 		ON_WAY, LATE, CANT
+
 	}
 
 	/** One of my visits today, for the patient app. */
@@ -41,8 +43,8 @@ public class OnTheWayService {
 
 	/** One patient still to come today, for the doctor. */
 	public record Coming(UUID appointmentId, LocalTime time, UUID patientId, String patient, String hospitalNumber,
-			String doctor, String department, String reply, Integer minutesAway, OffsetDateTime updatedAt, OffsetDateTime expectedAt, Integer lateBy,
-			boolean arrived) {
+			String doctor, String department, String reply, Integer minutesAway, OffsetDateTime updatedAt,
+			OffsetDateTime expectedAt, Integer lateBy, boolean arrived) {
 	}
 
 	private final JdbcTemplate jdbc;
@@ -67,8 +69,10 @@ public class OnTheWayService {
 				WHERE a.patient_id = ? AND a.appointment_date = ? AND a.status IN ('PENDING', 'CONFIRMED')
 				  AND NOT EXISTS (SELECT 1 FROM visit v WHERE v.appointment_id = a.id)
 				ORDER BY a.appointment_time
-				""", (rs, i) -> new MyVisit(rs.getObject(1, UUID.class), rs.getObject(2, LocalTime.class), rs.getString(3),
-				rs.getString(4), rs.getString(5), (Integer) rs.getObject(6), rs.getObject(7, OffsetDateTime.class)),
+				""",
+				(rs, i) -> new MyVisit(rs.getObject(1, UUID.class), rs.getObject(2, LocalTime.class), rs.getString(3),
+						rs.getString(4), rs.getString(5), (Integer) rs.getObject(6),
+						rs.getObject(7, OffsetDateTime.class)),
 				patientId, today());
 	}
 
@@ -99,7 +103,10 @@ public class OnTheWayService {
 				""", today());
 	}
 
-	/** Patients still to come today, with what each has said: one doctor's, or everyone's when doctorId is null. */
+	/**
+	 * Patients still to come today, with what each has said: one doctor's, or everyone's
+	 * when doctorId is null.
+	 */
 	public List<Coming> coming(UUID doctorId) {
 		LocalDate day = today();
 		return jdbc.query("""
@@ -126,7 +133,8 @@ public class OnTheWayService {
 				lateBy = (int) Math.max(0, java.time.Duration.between(slot, expected).toMinutes());
 			}
 			return new Coming(rs.getObject(1, UUID.class), time, rs.getObject(3, UUID.class), rs.getString(4),
-					rs.getString(5), rs.getString(10), rs.getString(11), arrived ? null : reply, arrived ? null : minutes, updated, expected, lateBy, arrived);
+					rs.getString(5), rs.getString(10), rs.getString(11), arrived ? null : reply,
+					arrived ? null : minutes, updated, expected, lateBy, arrived);
 		}, doctorId, doctorId, day);
 	}
 

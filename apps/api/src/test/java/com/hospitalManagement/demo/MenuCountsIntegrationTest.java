@@ -36,7 +36,9 @@ import com.hospitalManagement.demo.staff.StaffService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** The staff menu counts what waits on each screen, for the signed-in person's role only. */
+/**
+ * The staff menu counts what waits on each screen, for the signed-in person's role only.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -123,7 +125,8 @@ class MenuCountsIntegrationTest {
 
 	private String staff(String tag, Role role) {
 		String email = "menu-" + tag + "-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff(tag.toUpperCase() + "-" + run, "Test", tag, role, "Unit", email, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff(tag.toUpperCase() + "-" + run, "Test", tag, role, "Unit", email,
+				"08000000011", PASSWORD));
 		return token(email, role);
 	}
 
@@ -159,10 +162,12 @@ class MenuCountsIntegrationTest {
 
 		String nurseToken = staff("nurse", Role.NURSE);
 		int checkIn = n(call(get("/api/menu-counts"), nurseToken, null, 200), "/nurse/check-in");
-		UUID appt = jdbc.queryForObject("""
-				INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
-				VALUES (gen_random_uuid(), ?, '23:00', 'CONFIRMED', ?, ?, now()) RETURNING id
-				""", UUID.class, LocalDate.now(ClockConfig.LAGOS), doctorId, ada.getId());
+		UUID appt = jdbc.queryForObject(
+				"""
+						INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
+						VALUES (gen_random_uuid(), ?, '23:00', 'CONFIRMED', ?, ?, now()) RETURNING id
+						""",
+				UUID.class, LocalDate.now(ClockConfig.LAGOS), doctorId, ada.getId());
 		JsonNode nurse = call(get("/api/menu-counts"), nurseToken, null, 200);
 		assertThat(n(nurse, "/nurse/check-in")).isEqualTo(checkIn + 1);
 		int vitals = n(nurse, "/nurse/vitals");
@@ -183,8 +188,10 @@ class MenuCountsIntegrationTest {
 		Map<String, Object> hours = Map.of("place", "Ground floor window", "opens", "00:00", "closes", "23:59",
 				"nightCover", "Ward 2 cupboard");
 		call(put("/api/pharmacy/window"), nurseToken, hours, 403);
-		call(put("/api/pharmacy/window"), pharmToken, Map.of("place", "Window", "opens", "08:00", "closes", "08:00"), 400);
-		call(put("/api/pharmacy/window"), pharmToken, Map.of("place", "Window", "opens", "8am", "closes", "18:00"), 400);
+		call(put("/api/pharmacy/window"), pharmToken, Map.of("place", "Window", "opens", "08:00", "closes", "08:00"),
+				400);
+		call(put("/api/pharmacy/window"), pharmToken, Map.of("place", "Window", "opens", "8am", "closes", "18:00"),
+				400);
 		call(put("/api/pharmacy/window"), pharmToken, hours, 200);
 		JsonNode window = call(get("/api/menu-counts"), pharmToken, null, 200).get("window");
 		assertThat(window.get("place").asString()).isEqualTo("Ground floor window");

@@ -88,11 +88,14 @@ public class CallController {
 	}
 
 	@PostMapping("/calls/{id}/notes")
-	public List<CallViews.Note> addNote(@PathVariable UUID id, @RequestBody @jakarta.validation.Valid CallViews.NewNote in) {
+	public List<CallViews.Note> addNote(@PathVariable UUID id,
+			@RequestBody @jakarta.validation.Valid CallViews.NewNote in) {
 		return service.addNote(id, staffOnly().getId(), in);
 	}
 
-	/** Sharing shows the patient's record, so only those who may open records share it. */
+	/**
+	 * Sharing shows the patient's record, so only those who may open records share it.
+	 */
 	@PostMapping("/calls/{id}/share")
 	public CallViews.Shared share(@PathVariable UUID id, @RequestBody @jakarta.validation.Valid CallViews.NewShare in) {
 		SignedInUser me = currentUser.signedIn();

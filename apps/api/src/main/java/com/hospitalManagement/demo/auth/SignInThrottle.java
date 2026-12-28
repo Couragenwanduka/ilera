@@ -15,12 +15,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Slows down wrong sign-ins from one address, across every staff ID and email, so nobody can
- * guess PINs by trying many IDs. It never locks an address out: ward computers can share one
- * address, and staff must still get in during an emergency. After {@link #FREE} wrong tries in
- * {@link #WINDOW}, each further wrong try means a wait that doubles up to {@link #MAX_WAIT}.
- * A right sign-in does not clear the count. Kept in the database, so every API instance
- * shares it and a restart does not reset it.
+ * Slows down wrong sign-ins from one address, across every staff ID and email, so nobody
+ * can guess PINs by trying many IDs. It never locks an address out: ward computers can
+ * share one address, and staff must still get in during an emergency. After {@link #FREE}
+ * wrong tries in {@link #WINDOW}, each further wrong try means a wait that doubles up to
+ * {@link #MAX_WAIT}. A right sign-in does not clear the count. Kept in the database, so
+ * every API instance shares it and a restart does not reset it.
  */
 @Component
 public class SignInThrottle {

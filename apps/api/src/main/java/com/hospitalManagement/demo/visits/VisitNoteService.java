@@ -15,14 +15,17 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * The doctor's note for one visit. Only the doctor seeing the patient writes it, and it locks
- * when the visit finishes. The patient reads the plain-words part, never the clinical notes.
+ * The doctor's note for one visit. Only the doctor seeing the patient writes it, and it
+ * locks when the visit finishes. The patient reads the plain-words part, never the
+ * clinical notes.
  */
 @Service
 public class VisitNoteService {
 
 	public enum FollowUp {
+
 		NONE, WEEKS_2, WEEKS_4, MONTHS_3
+
 	}
 
 	public record Note(UUID visitId, String notes, String diagnosis, String plainWords, FollowUp followUp,
@@ -52,9 +55,11 @@ public class VisitNoteService {
 		List<Note> found = jdbc.query("""
 				SELECT n.notes, n.diagnosis, n.plain_words, n.follow_up, d.last_name, n.saved_at
 				FROM visit_note n JOIN doctor d ON d.id = n.written_by WHERE n.visit_id = ?
-				""", (rs, i) -> new Note(visitId, rs.getString(1), rs.getString(2), rs.getString(3),
-				FollowUp.valueOf(rs.getString(4)), "Dr " + rs.getString(5), rs.getObject(6, OffsetDateTime.class),
-				!"WITH_DOCTOR".equals(status)), visitId);
+				""",
+				(rs, i) -> new Note(visitId, rs.getString(1), rs.getString(2), rs.getString(3),
+						FollowUp.valueOf(rs.getString(4)), "Dr " + rs.getString(5),
+						rs.getObject(6, OffsetDateTime.class), !"WITH_DOCTOR".equals(status)),
+				visitId);
 		return found.isEmpty() ? null : found.get(0);
 	}
 
@@ -66,8 +71,8 @@ public class VisitNoteService {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that visit.");
 		}
 		if (!"WITH_DOCTOR".equals(v.get(0)[0]) || !doctorId.equals(v.get(0)[1])) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT,
-					"DONE".equals(v.get(0)[0]) ? "This visit is finished, so its note is locked." : "This patient is not with you.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "DONE".equals(v.get(0)[0])
+					? "This visit is finished, so its note is locked." : "This patient is not with you.");
 		}
 		jdbc.update("""
 				INSERT INTO visit_note (visit_id, notes, diagnosis, plain_words, follow_up, written_by, saved_at)
@@ -86,9 +91,11 @@ public class VisitNoteService {
 				FROM visit v JOIN visit_note n ON n.visit_id = v.id JOIN doctor d ON d.id = n.written_by
 				WHERE v.patient_id = ? AND v.status = 'DONE' AND n.plain_words IS NOT NULL
 				ORDER BY v.finished_at DESC
-				""", (rs, i) -> new ForPatient(rs.getObject(1, UUID.class), rs.getObject(2, OffsetDateTime.class),
-				"Dr " + rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
-				FollowUp.valueOf(rs.getString(7))), patientId);
+				""",
+				(rs, i) -> new ForPatient(rs.getObject(1, UUID.class), rs.getObject(2, OffsetDateTime.class),
+						"Dr " + rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
+						FollowUp.valueOf(rs.getString(7))),
+				patientId);
 	}
 
 	private String status(UUID visitId) {

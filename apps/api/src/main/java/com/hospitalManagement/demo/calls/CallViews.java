@@ -31,7 +31,8 @@ public final class CallViews {
 	public record SetAbout(UUID patientId) {
 	}
 
-	public record NewNote(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2000) String body,
+	public record NewNote(
+			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2000) String body,
 			boolean toRecord) {
 	}
 
@@ -39,14 +40,17 @@ public final class CallViews {
 	}
 
 	public enum Part {
+
 		ALLERGIES, MEDICINES, VITALS, RESULTS, STAYS
+
 	}
 
 	public record NewShare(@jakarta.validation.constraints.NotNull Part part) {
 	}
 
 	/** What is on show in the call: one part of the patient's record, as plain lines. */
-	public record Shared(UUID patientId, Part part, String title, List<String> lines, String by, boolean mine, OffsetDateTime at) {
+	public record Shared(UUID patientId, Part part, String title, List<String> lines, String by, boolean mine,
+			OffsetDateTime at) {
 	}
 
 	public record Start(UUID conversationId, boolean video) {
@@ -55,7 +59,9 @@ public final class CallViews {
 	public record LetIn(boolean video) {
 	}
 
-	/** One of the doctor's visits today, and whether the patient is in the waiting room. */
+	/**
+	 * One of the doctor's visits today, and whether the patient is in the waiting room.
+	 */
 	public record OnlineVisit(UUID appointmentId, LocalTime time, Contact patient, String reason, String status,
 			boolean waiting, Call call) {
 	}

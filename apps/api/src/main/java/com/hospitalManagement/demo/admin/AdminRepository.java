@@ -8,6 +8,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface AdminRepository extends JpaRepository<Admin, UUID> {
-  boolean existsByEmailHash(String emailHash);
-  Optional<Admin > findByEmailHash(String emailHash);
+
+	boolean existsByEmailHash(String emailHash);
+
+	Optional<Admin> findByEmailHash(String emailHash);
+
 }

@@ -40,8 +40,8 @@ import com.hospitalManagement.demo.visits.VisitViews.Reading;
 import com.hospitalManagement.demo.visits.VisitViews.VisitDetail;
 
 /**
- * The clinic floor for today, in Lagos time: who is booked, who has arrived, the queue for
- * vitals, and each doctor's day.
+ * The clinic floor for today, in Lagos time: who is booked, who has arrived, the queue
+ * for vitals, and each doctor's day.
  */
 @Service
 public class VisitService {
@@ -72,10 +72,9 @@ public class VisitService {
 
 	private final com.hospitalManagement.demo.models.PredictionLog predictions;
 
-	public VisitService(VisitRepository visits, VitalSignsRepository vitals,
-			AppointmentRepository appointments, DoctorRepository doctors, StaffNames staffNames,
-			PatientSummaries summaries, PatientService patientService, BillingService billing, Clock clock,
-			com.hospitalManagement.demo.models.PredictionLog predictions) {
+	public VisitService(VisitRepository visits, VitalSignsRepository vitals, AppointmentRepository appointments,
+			DoctorRepository doctors, StaffNames staffNames, PatientSummaries summaries, PatientService patientService,
+			BillingService billing, Clock clock, com.hospitalManagement.demo.models.PredictionLog predictions) {
 		this.visits = visits;
 		this.vitals = vitals;
 		this.appointments = appointments;
@@ -169,8 +168,8 @@ public class VisitService {
 	}
 
 	/**
-	 * The patient did not come. Only after the booking time, and only if they were not checked in.
-	 * Checking them in later puts the booking back.
+	 * The patient did not come. Only after the booking time, and only if they were not
+	 * checked in. Checking them in later puts the booking back.
 	 */
 	@Transactional
 	public DeskRow markMissed(UUID appointmentId, UUID by) {
@@ -195,9 +194,13 @@ public class VisitService {
 		return row(a, null, allergyNames(Set.of(a.getPatient().getId())));
 	}
 
-	// ---- Vitals -------------------------------------------------------------------------
+	// ---- Vitals
+	// -------------------------------------------------------------------------
 
-	/** Waiting for vitals or the doctor: "See first" at the top, then "Soon", then by arrival. */
+	/**
+	 * Waiting for vitals or the doctor: "See first" at the top, then "Soon", then by
+	 * arrival.
+	 */
 	@Transactional(readOnly = true)
 	public List<QueueItem> queue() {
 		List<Visit> open = visits.findByArrivedAtBetweenAndStatusIn(startOfToday(), startOfToday().plusDays(1), OPEN);
@@ -222,7 +225,8 @@ public class VisitService {
 	public VisitDetail recordVitals(UUID visitId, NewReading r, UUID by) {
 		Visit v = find(visitId);
 		if (v.getStatus() == Visit.Status.DONE || v.getStatus() == Visit.Status.LEFT) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This visit has finished. Start a new one to add readings.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"This visit has finished. Start a new one to add readings.");
 		}
 		if (r.systolic() != null && r.diastolic() != null && r.diastolic() >= r.systolic()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -252,7 +256,8 @@ public class VisitService {
 		return detail(v);
 	}
 
-	// ---- The doctor's day --------------------------------------------------------------
+	// ---- The doctor's day
+	// --------------------------------------------------------------
 
 	@Transactional(readOnly = true)
 	public DoctorDay doctorDay(UUID doctorId) {
@@ -298,7 +303,10 @@ public class VisitService {
 		return new DoctorDay(doctorName(me), withYou == null ? null : detail(withYou), upNext, upNext.size());
 	}
 
-	/** The doctor calls the patient in. One patient at a time: the previous one is finished first. */
+	/**
+	 * The doctor calls the patient in. One patient at a time: the previous one is
+	 * finished first.
+	 */
 	@Transactional
 	public VisitDetail start(UUID visitId, UUID doctorId) {
 		Visit v = find(visitId);
@@ -341,7 +349,8 @@ public class VisitService {
 		return find(visitId).getPatient().getId();
 	}
 
-	// ---- Helpers -------------------------------------------------------------------------
+	// ---- Helpers
+	// -------------------------------------------------------------------------
 
 	private Visit find(UUID id) {
 		return visits.findById(id)
@@ -354,9 +363,9 @@ public class VisitService {
 		List<VitalSigns> lastTwo = vitals.findFirst2ByVisitIdOrderByRecordedAtDesc(v.getId());
 		Reading reading = lastTwo.isEmpty() ? null
 				: reading(lastTwo.get(0), lastTwo.size() > 1 ? lastTwo.get(1) : null, p.age());
-		return new VisitDetail(v.getId(), p, doctorName(v.getDoctor()),
-				appointmentTime(v), v.getReason(), v.getKind().name(), v.getPriority().name(), v.getStatus().name(),
-				v.getArrivedAt(), v.getSeenAt(), reading);
+		return new VisitDetail(v.getId(), p, doctorName(v.getDoctor()), appointmentTime(v), v.getReason(),
+				v.getKind().name(), v.getPriority().name(), v.getStatus().name(), v.getArrivedAt(), v.getSeenAt(),
+				reading);
 	}
 
 	private Reading reading(VitalSigns s, VitalSigns before, Integer age) {
@@ -391,8 +400,9 @@ public class VisitService {
 				a == null ? null : a.getAppointmentTime().format(HH_MM), summary, doctorName(d),
 				v == null ? Visit.Kind.BOOKED.name() : v.getKind().name(),
 				v == null ? Visit.Priority.ROUTINE.name() : v.getPriority().name(),
-				v != null ? v.getStatus().name() : a.getStatus() == AppointmentStatus.MISSED ? "MISSED" : "NOT_ARRIVED", v == null ? null : v.getArrivedAt(),
-				v != null ? v.getReason() : a.getReason(), last == null ? null : News2.score(last, summary.age()));
+				v != null ? v.getStatus().name() : a.getStatus() == AppointmentStatus.MISSED ? "MISSED" : "NOT_ARRIVED",
+				v == null ? null : v.getArrivedAt(), v != null ? v.getReason() : a.getReason(),
+				last == null ? null : News2.score(last, summary.age()));
 	}
 
 	private static PatientSummary summary(Patient p, Map<UUID, List<String>> allergyNames) {

@@ -17,39 +17,33 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/admin")
 public class Admincontoller {
-    private final  AdminService adminService;
 
-    public Admincontoller(AdminService adminService){
-        this.adminService = adminService;
-    }
+	private final AdminService adminService;
 
-    @PostMapping
-    public ResponseEntity<AdminDTO> createAdmin(@RequestBody @Valid AdminDTO adminDTO) {
-        AdminDTO createdAdmin = adminService.createAdmin(adminDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdAdmin);
-    }
+	public Admincontoller(AdminService adminService) {
+		this.adminService = adminService;
+	}
 
+	@PostMapping
+	public ResponseEntity<AdminDTO> createAdmin(@RequestBody @Valid AdminDTO adminDTO) {
+		AdminDTO createdAdmin = adminService.createAdmin(adminDTO);
+		return ResponseEntity.status(HttpStatus.CREATED).body(createdAdmin);
+	}
 
-    @GetMapping("/{id}")
-    public ResponseEntity<AdminDTO> getAdminById(@PathVariable UUID id) {
-        return ResponseEntity.ok(adminService.getAdminById(id));
-    }
+	@GetMapping("/{id}")
+	public ResponseEntity<AdminDTO> getAdminById(@PathVariable UUID id) {
+		return ResponseEntity.ok(adminService.getAdminById(id));
+	}
 
-    @PutMapping("/{id}")
-    public ResponseEntity<AdminDTO> updateAdmin(
-            @PathVariable UUID id,
-            @RequestBody @Valid AdminDTO adminDTO) {
-        return ResponseEntity.ok(adminService.updateAdmin(id, adminDTO));
-    }
+	@PutMapping("/{id}")
+	public ResponseEntity<AdminDTO> updateAdmin(@PathVariable UUID id, @RequestBody @Valid AdminDTO adminDTO) {
+		return ResponseEntity.ok(adminService.updateAdmin(id, adminDTO));
+	}
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteAdmin(@PathVariable UUID id) {
-        adminService.deleteAdmin(id);
-        return ResponseEntity.noContent().build();
-    }
-
-
-    
-    
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Void> deleteAdmin(@PathVariable UUID id) {
+		adminService.deleteAdmin(id);
+		return ResponseEntity.noContent().build();
+	}
 
 }

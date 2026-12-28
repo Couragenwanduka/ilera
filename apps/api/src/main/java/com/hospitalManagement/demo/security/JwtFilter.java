@@ -19,49 +19,50 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtFilter extends OncePerRequestFilter {
 
-    private final JwtUtil jwtUtil;
-    private final UserDetailsService userDetailsService;
+	private final JwtUtil jwtUtil;
 
-    public JwtFilter(JwtUtil jwtUtil, @Lazy UserDetailsService userDetailsService) {
-        this.jwtUtil = jwtUtil;
-        this.userDetailsService = userDetailsService;
-    }
+	private final UserDetailsService userDetailsService;
 
-    @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain)
-            throws ServletException, IOException {
+	public JwtFilter(JwtUtil jwtUtil, @Lazy UserDetailsService userDetailsService) {
+		this.jwtUtil = jwtUtil;
+		this.userDetailsService = userDetailsService;
+	}
 
-        String authHeader = request.getHeader("Authorization");
+	@Override
+	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+			throws ServletException, IOException {
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+		String authHeader = request.getHeader("Authorization");
 
-        String token = authHeader.substring(7);
+		if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+			filterChain.doFilter(request, response);
+			return;
+		}
 
-        if (jwtUtil.isTokenValid(token)) {
-            String email = jwtUtil.extractEmail(token);
-            UserDetails userDetails;
-            try {
-                userDetails = userDetailsService.loadUserByUsername(email);
-            } catch (UsernameNotFoundException e) {
-                // The account was removed or switched off after the token was issued.
-                filterChain.doFilter(request, response);
-                return;
-            }
-            // The audit filter runs outside Spring Security, so it reads the actor from here.
-            request.setAttribute(SignedInUser.REQUEST_ATTRIBUTE, userDetails);
+		String token = authHeader.substring(7);
 
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails, null, userDetails.getAuthorities());
+		if (jwtUtil.isTokenValid(token)) {
+			String email = jwtUtil.extractEmail(token);
+			UserDetails userDetails;
+			try {
+				userDetails = userDetailsService.loadUserByUsername(email);
+			}
+			catch (UsernameNotFoundException e) {
+				// The account was removed or switched off after the token was issued.
+				filterChain.doFilter(request, response);
+				return;
+			}
+			// The audit filter runs outside Spring Security, so it reads the actor from
+			// here.
+			request.setAttribute(SignedInUser.REQUEST_ATTRIBUTE, userDetails);
 
-            SecurityContextHolder.getContext().setAuthentication(authToken);
-        }
+			UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails, null,
+					userDetails.getAuthorities());
 
-        filterChain.doFilter(request, response);
-    }
+			SecurityContextHolder.getContext().setAuthentication(authToken);
+		}
+
+		filterChain.doFilter(request, response);
+	}
+
 }

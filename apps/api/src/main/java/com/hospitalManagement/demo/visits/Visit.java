@@ -36,14 +36,19 @@ public class Visit {
 
 	}
 
-	/** How soon they should be seen. FIRST goes to the top of the queue and the doctor is told. */
+	/**
+	 * How soon they should be seen. FIRST goes to the top of the queue and the doctor is
+	 * told.
+	 */
 	public enum Priority {
 
 		ROUTINE, SOON, FIRST
 
 	}
 
-	/** WAITING: here. READY: vitals sent to the doctor. LEFT: went home before being seen. */
+	/**
+	 * WAITING: here. READY: vitals sent to the doctor. LEFT: went home before being seen.
+	 */
 	public enum Status {
 
 		WAITING, READY, WITH_DOCTOR, DONE, LEFT

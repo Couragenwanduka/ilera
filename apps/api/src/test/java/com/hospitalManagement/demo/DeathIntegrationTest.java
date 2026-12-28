@@ -48,7 +48,6 @@ class DeathIntegrationTest {
 	@Autowired
 	com.hospitalManagement.demo.emergency.PagingService paging;
 
-
 	private static final String PASSWORD = "test-pass-1234";
 
 	@Autowired
@@ -108,9 +107,11 @@ class DeathIntegrationTest {
 				"T1-" + run);
 		spareVan = jdbc.queryForObject("INSERT INTO ambulance (call_sign, position) VALUES (?, 91) RETURNING id",
 				UUID.class, "T2-" + run);
-		jdbc.update("INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
+		jdbc.update(
+				"INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
 				van, "CA-" + run);
-		jdbc.update("INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
+		jdbc.update(
+				"INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
 				spareVan, "CB-" + run);
 
 		PatientDTO p = new PatientDTO();
@@ -158,8 +159,8 @@ class DeathIntegrationTest {
 
 	private String staff(Role role, String tag) {
 		String email = role.name().toLowerCase() + tag + "-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(), role,
-				"Unit", email, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(),
+				role, "Unit", email, "08000000011", PASSWORD));
 		return "Bearer " + jwt.generateToken(email, role.authority());
 	}
 
@@ -185,7 +186,8 @@ class DeathIntegrationTest {
 
 	private Map<String, Object> call(String priority) {
 		return Map.of("priority", priority, "complaint", "Chest pain", "patientDescription", "Man, about 70",
-				"callerName", "Daughter", "callerPhone", "08000000099", "locationText", "Blue gate, opposite the filling station");
+				"callerName", "Daughter", "callerPhone", "08000000099", "locationText",
+				"Blue gate, opposite the filling station");
 	}
 
 	private String state(JsonNode job) {
@@ -207,11 +209,15 @@ class DeathIntegrationTest {
 	private String admitAda() throws Exception {
 		String wardId = UUID.randomUUID().toString();
 		String bedId = UUID.randomUUID().toString();
-		jdbc.update("INSERT INTO ward (id, code, name, position) VALUES (?::uuid, ?, ?, 99)", wardId, "D" + run, "Test ward " + run);
-		jdbc.update("INSERT INTO bed (id, ward_id, label, position) VALUES (?::uuid, ?::uuid, 'Bed 6', 1)", bedId, wardId);
+		jdbc.update("INSERT INTO ward (id, code, name, position) VALUES (?::uuid, ?, ?, 99)", wardId, "D" + run,
+				"Test ward " + run);
+		jdbc.update("INSERT INTO bed (id, ward_id, label, position) VALUES (?::uuid, ?::uuid, 'Bed 6', 1)", bedId,
+				wardId);
 		jdbc.update("INSERT INTO price (kind, code, amount_kobo) VALUES ('BED_NIGHT', ?, 2000000)", "D" + run);
-		String admission = call(post("/api/admissions"), doctorToken, Map.of("patientId", ada.getId(), "wardId", wardId,
-				"reason", "Stroke"), 201).get("id").asString();
+		String admission = call(post("/api/admissions"), doctorToken,
+				Map.of("patientId", ada.getId(), "wardId", wardId, "reason", "Stroke"), 201)
+			.get("id")
+			.asString();
 		call(post("/api/admissions/" + admission + "/bed"), adminToken, Map.of("bedId", bedId), 200);
 		return admission;
 	}
@@ -235,10 +241,12 @@ class DeathIntegrationTest {
 	void aDeathOnTheWardIsSignedAndLocksTheRecord() throws Exception {
 		String admission = admitAda();
 		UUID doc = jdbc.queryForObject("SELECT id FROM doctor WHERE last_name = ?", UUID.class, "A" + run);
-		jdbc.update("""
-				INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
-				VALUES (gen_random_uuid(), current_date + 7, '10:00', 'CONFIRMED', ?, ?, now())
-				""", doc, ada.getId());
+		jdbc.update(
+				"""
+						INSERT INTO appointment (id, appointment_date, appointment_time, status, doctors_id, patient_id, created_at)
+						VALUES (gen_random_uuid(), current_date + 7, '10:00', 'CONFIRMED', ?, ?, now())
+						""",
+				doc, ada.getId());
 
 		JsonNode prep = call(get("/api/deaths/prepare?patientId=" + ada.getId()), doctorToken, null, 200);
 		assertThat(prep.get("ward").asString()).isEqualTo("Test ward " + run);
@@ -268,30 +276,38 @@ class DeathIntegrationTest {
 				INSERT INTO medicine (id, name, strength, form, shelf, in_stock, reorder_level, allergy_group)
 				VALUES (gen_random_uuid(), ?, '5 mg', 'tablets', 'D1', 10, 0, ?) RETURNING id
 				""", UUID.class, "Deathamol " + run, "dgroup-" + run);
-		UUID rx = jdbc.queryForObject("""
-				INSERT INTO prescription (id, patient_id, prescribed_by, prescribed_at, status) VALUES (gen_random_uuid(), ?, ?, now(), 'READY')
-				RETURNING id
-				""", UUID.class, ada.getId(), doc);
+		UUID rx = jdbc.queryForObject(
+				"""
+						INSERT INTO prescription (id, patient_id, prescribed_by, prescribed_at, status) VALUES (gen_random_uuid(), ?, ?, now(), 'READY')
+						RETURNING id
+						""",
+				UUID.class, ada.getId(), doc);
 		UUID item = jdbc.queryForObject("""
 				INSERT INTO prescription_item (id, prescription_id, position, medicine_id, directions, quantity)
 				VALUES (gen_random_uuid(), ?, 1, ?, 'One a day', 7) RETURNING id
 				""", UUID.class, rx, med);
-		jdbc.update("""
-				INSERT INTO charge (id, patient_id, kind, description, quantity, unit_kobo, amount_kobo, source_type, source_id, status, created_at)
-				VALUES (gen_random_uuid(), ?, 'MEDICINE', 'Deathamol', 7, 10000, 70000, 'RX_ITEM', ?, 'OPEN', now())
-				""", ada.getId(), item);
+		jdbc.update(
+				"""
+						INSERT INTO charge (id, patient_id, kind, description, quantity, unit_kobo, amount_kobo, source_type, source_id, status, created_at)
+						VALUES (gen_random_uuid(), ?, 'MEDICINE', 'Deathamol', 7, 10000, 70000, 'RX_ITEM', ?, 'OPEN', now())
+						""",
+				ada.getId(), item);
 
 		JsonNode signed = call(post("/api/deaths"), doctorToken, death(false), 201);
 		assertThat(signed.get("reference").asString()).startsWith("DR-");
-		assertThat(jdbc.queryForObject("SELECT status FROM prescription WHERE id = ?", String.class, rx)).isEqualTo("CANCELLED");
-		assertThat(jdbc.queryForObject("SELECT status FROM charge WHERE source_id = ?", String.class, item)).isEqualTo("VOID");
+		assertThat(jdbc.queryForObject("SELECT status FROM prescription WHERE id = ?", String.class, rx))
+			.isEqualTo("CANCELLED");
+		assertThat(jdbc.queryForObject("SELECT status FROM charge WHERE source_id = ?", String.class, item))
+			.isEqualTo("VOID");
 
 		// The morning call to the family is due tomorrow at 09:00, Lagos time.
 		String deathId = signed.get("id").asString();
-		assertThat(OffsetDateTime.parse(signed.get("familyCallDueAt").asString()).atZoneSameInstant(java.time.ZoneId.of("Africa/Lagos"))
+		assertThat(OffsetDateTime.parse(signed.get("familyCallDueAt").asString())
+			.atZoneSameInstant(java.time.ZoneId.of("Africa/Lagos"))
 			.toLocalTime()).isEqualTo(java.time.LocalTime.of(9, 0));
 		call(post("/api/deaths/" + deathId + "/family-call"), patientToken, Map.of("note", "x"), 403);
-		JsonNode called = call(post("/api/deaths/" + deathId + "/family-call"), nurseToken, Map.of("note", "Spoke to her brother"), 200);
+		JsonNode called = call(post("/api/deaths/" + deathId + "/family-call"), nurseToken,
+				Map.of("note", "Spoke to her brother"), 200);
 		assertThat(called.get("familyCallNote").asString()).isEqualTo("Spoke to her brother");
 		assertThat(called.get("familyCalledBy").asString()).isNotBlank();
 		call(post("/api/deaths/" + deathId + "/family-call"), adminToken, null, 409);
@@ -299,20 +315,31 @@ class DeathIntegrationTest {
 		assertThat(signed.get("bed").asString()).isEqualTo("Bed 6");
 		call(post("/api/deaths"), doctorToken, death(false), 409);
 
-		assertThat(jdbc.queryForObject("SELECT status FROM admission WHERE id = ?::uuid", String.class, admission)).isEqualTo("DISCHARGED");
-		assertThat(jdbc.queryForObject("SELECT b.state FROM admission a JOIN bed b ON b.id = a.bed_id WHERE a.id = ?::uuid", String.class,
-				admission)).isEqualTo("CLEANING");
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM appointment WHERE patient_id = ? AND status <> 'CANCELLED'", Integer.class,
-				ada.getId())).isZero();
+		assertThat(jdbc.queryForObject("SELECT status FROM admission WHERE id = ?::uuid", String.class, admission))
+			.isEqualTo("DISCHARGED");
+		assertThat(jdbc.queryForObject(
+				"SELECT b.state FROM admission a JOIN bed b ON b.id = a.bed_id WHERE a.id = ?::uuid", String.class,
+				admission))
+			.isEqualTo("CLEANING");
+		assertThat(
+				jdbc.queryForObject("SELECT count(*) FROM appointment WHERE patient_id = ? AND status <> 'CANCELLED'",
+						Integer.class, ada.getId()))
+			.isZero();
 		// The nights up to the death are on the bill; nothing after.
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM charge WHERE source_type = 'ADMISSION_NIGHT' AND patient_id = ?",
-				Integer.class, ada.getId())).isEqualTo(1);
+		assertThat(jdbc.queryForObject(
+				"SELECT count(*) FROM charge WHERE source_type = 'ADMISSION_NIGHT' AND patient_id = ?", Integer.class,
+				ada.getId()))
+			.isEqualTo(1);
 
 		// The record is read only now.
-		JsonNode refused = call(post("/api/admissions"), doctorToken, Map.of("patientId", ada.getId(), "wardId",
-				jdbc.queryForObject("SELECT ward_id FROM admission WHERE id = ?::uuid", UUID.class, admission), "reason", "x"), 409);
+		JsonNode refused = call(post("/api/admissions"), doctorToken,
+				Map.of("patientId", ada.getId(), "wardId",
+						jdbc.queryForObject("SELECT ward_id FROM admission WHERE id = ?::uuid", UUID.class, admission),
+						"reason", "x"),
+				409);
 		assertThat(refused.get("error").asString()).contains("read only");
-		call(post("/api/records/" + ada.getId() + "/allergies"), doctorToken, Map.of("substance", "Penicillin " + run, "reaction", "Rash"), 409);
+		call(post("/api/records/" + ada.getId() + "/allergies"), doctorToken,
+				Map.of("substance", "Penicillin " + run, "reaction", "Rash"), 409);
 		mvc.perform(get("/api/patients/" + ada.getId() + "/visit-notes").header("Authorization", patientToken))
 			.andExpect(status().is4xxClientError());
 
@@ -326,19 +353,23 @@ class DeathIntegrationTest {
 
 	@Test
 	void releaseWaitsForThePoliceAndTheIdButNeverTheBill() throws Exception {
-		jdbc.update("""
-				INSERT INTO charge (id, patient_id, kind, description, quantity, unit_kobo, amount_kobo, source_type, source_id, status, created_at)
-				VALUES (gen_random_uuid(), ?, 'VISIT', 'Clinic visit', 1, 1000000, 1000000, 'VISIT', gen_random_uuid(), 'OPEN', now())
-				""", ada.getId());
+		jdbc.update(
+				"""
+						INSERT INTO charge (id, patient_id, kind, description, quantity, unit_kobo, amount_kobo, source_type, source_id, status, created_at)
+						VALUES (gen_random_uuid(), ?, 'VISIT', 'Clinic visit', 1, 1000000, 1000000, 'VISIT', gen_random_uuid(), 'OPEN', now())
+						""",
+				ada.getId());
 		String id = call(post("/api/deaths"), doctorToken, death(true), 201).get("id").asString();
 		// The desk can record the call to the family, under its own name.
-		assertThat(call(post("/api/deaths/" + id + "/family-call"), adminToken, null, 200).get("familyCalledBy").asString())
-			.isNotBlank();
+		assertThat(call(post("/api/deaths/" + id + "/family-call"), adminToken, null, 200).get("familyCalledBy")
+			.asString()).isNotBlank();
 
 		call(post("/api/deaths/" + id + "/mortuary"), nurseToken, null, 200);
 		call(post("/api/deaths/" + id + "/form"), adminToken, null, 409);
-		call(post("/api/deaths/" + id + "/id-check"), nurseToken, Map.of("kinName", "Kin", "relation", "Sister", "idKind", "NIN"), 403);
-		call(post("/api/deaths/" + id + "/id-check"), adminToken, Map.of("kinName", "Kin", "relation", "Sister", "idKind", "NIN"), 200);
+		call(post("/api/deaths/" + id + "/id-check"), nurseToken,
+				Map.of("kinName", "Kin", "relation", "Sister", "idKind", "NIN"), 403);
+		call(post("/api/deaths/" + id + "/id-check"), adminToken,
+				Map.of("kinName", "Kin", "relation", "Sister", "idKind", "NIN"), 200);
 		call(post("/api/deaths/" + id + "/form"), adminToken, null, 200);
 		JsonNode waiting = call(post("/api/deaths/" + id + "/release"), adminToken, null, 409);
 		assertThat(waiting.get("error").asString()).contains("Police");
@@ -347,8 +378,10 @@ class DeathIntegrationTest {
 		call(post("/api/deaths/" + id + "/police-cleared"), doctorToken, Map.of("reference", "PR-1"), 200);
 		call(post("/api/deaths/" + id + "/police-cleared"), doctorToken, Map.of("reference", "PR-1"), 409);
 
-		call(post("/api/deaths/" + id + "/belongings"), adminToken, Map.of("items", List.of("A bag"), "secondBy", adminId()), 400);
-		call(post("/api/deaths/" + id + "/belongings"), adminToken, Map.of("items", List.of("A bag", "A watch"), "secondBy", nurseId()), 200);
+		call(post("/api/deaths/" + id + "/belongings"), adminToken,
+				Map.of("items", List.of("A bag"), "secondBy", adminId()), 400);
+		call(post("/api/deaths/" + id + "/belongings"), adminToken,
+				Map.of("items", List.of("A bag", "A watch"), "secondBy", nurseId()), 200);
 		call(post("/api/deaths/" + id + "/bill-talk"), adminToken, Map.of("when", "PLAN"), 200);
 
 		JsonNode out = call(post("/api/deaths/" + id + "/release"), adminToken, null, 200);
@@ -363,8 +396,10 @@ class DeathIntegrationTest {
 	@Test
 	void someoneUnknownWhoDiesInEmergencyIsLinkedAfter() throws Exception {
 		jdbc.update("UPDATE er_case SET bay = NULL WHERE status = 'OPEN'");
-		String caseId = call(post("/api/er/cases"), nurseToken, Map.of("description", "Unknown woman, about 40", "complaint",
-				"Found collapsed", "arrivedBy", "POLICE", "colour", "RED", "weaponWound", false), 201).get("id").asString();
+		String caseId = call(post("/api/er/cases"), nurseToken, Map.of("description", "Unknown woman, about 40",
+				"complaint", "Found collapsed", "arrivedBy", "POLICE", "colour", "RED", "weaponWound", false), 201)
+			.get("id")
+			.asString();
 		Map<String, Object> in = death(true);
 		in.remove("patientId");
 		in.put("erCaseId", caseId);
@@ -376,13 +411,17 @@ class DeathIntegrationTest {
 		JsonNode d = call(get("/api/deaths/" + id), adminToken, null, 200);
 		assertThat(d.get("description").asString()).isEqualTo("Unknown woman, about 40");
 
-		call(post("/api/deaths/" + id + "/id-check"), adminToken, Map.of("kinName", "Kin", "relation", "Sister", "idKind", "VOTERS"), 200);
+		call(post("/api/deaths/" + id + "/id-check"), adminToken,
+				Map.of("kinName", "Kin", "relation", "Sister", "idKind", "VOTERS"), 200);
 		call(post("/api/deaths/" + id + "/form"), adminToken, null, 200);
 		call(post("/api/deaths/" + id + "/police-cleared"), adminToken, Map.of("reference", "PR-2"), 200);
-		assertThat(call(post("/api/deaths/" + id + "/release"), adminToken, null, 409).get("error").asString()).contains("Link");
+		assertThat(call(post("/api/deaths/" + id + "/release"), adminToken, null, 409).get("error").asString())
+			.contains("Link");
 
 		call(post("/api/er/cases/" + caseId + "/link"), adminToken, Map.of("patientId", ada.getId()), 204);
-		assertThat(jdbc.queryForObject("SELECT died_at IS NOT NULL FROM patients WHERE id = ?", Boolean.class, ada.getId())).isTrue();
+		assertThat(jdbc.queryForObject("SELECT died_at IS NOT NULL FROM patients WHERE id = ?", Boolean.class,
+				ada.getId()))
+			.isTrue();
 		call(post("/api/deaths/" + id + "/release"), adminToken, null, 200);
 	}
 

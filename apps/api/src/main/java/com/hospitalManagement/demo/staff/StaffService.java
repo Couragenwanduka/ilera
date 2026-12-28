@@ -23,8 +23,8 @@ public class StaffService {
 		this.passwordEncoder = passwordEncoder;
 	}
 
-	public record NewStaff(String staffNumber, String firstName, String lastName, Role role, String unit,
-			String email, String phoneNumber, String password) {
+	public record NewStaff(String staffNumber, String firstName, String lastName, Role role, String unit, String email,
+			String phoneNumber, String password) {
 	}
 
 	public Staff create(NewStaff n) {

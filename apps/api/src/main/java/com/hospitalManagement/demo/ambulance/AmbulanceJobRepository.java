@@ -18,7 +18,8 @@ public interface AmbulanceJobRepository extends JpaRepository<AmbulanceJob, UUID
 	List<AmbulanceJob> findByStatusInAndClosedAtAfterOrderByClosedAtDesc(Collection<AmbulanceJob.Status> statuses,
 			OffsetDateTime after);
 
-	Optional<AmbulanceJob> findFirstByAmbulanceIdAndStatusIn(UUID ambulanceId, Collection<AmbulanceJob.Status> statuses);
+	Optional<AmbulanceJob> findFirstByAmbulanceIdAndStatusIn(UUID ambulanceId,
+			Collection<AmbulanceJob.Status> statuses);
 
 	Optional<AmbulanceJob> findFirstByPatientIdAndSourceAndStatusIn(UUID patientId, AmbulanceJob.Source source,
 			Collection<AmbulanceJob.Status> statuses);

@@ -81,7 +81,8 @@ public class DeathController {
 	}
 
 	@PostMapping("/{id}/police-cleared")
-	public DeathService.DeathView policeCleared(@PathVariable UUID id, @RequestBody @Valid DeathService.PoliceCleared in) {
+	public DeathService.DeathView policeCleared(@PathVariable UUID id,
+			@RequestBody @Valid DeathService.PoliceCleared in) {
 		SignedInUser me = me(Role.DOCTOR, Role.ADMIN);
 		AuditFilter.markPatient(deaths.patientOf(id));
 		return deaths.policeCleared(id, in.reference(), me.getId(), clinical(me));
@@ -117,7 +118,8 @@ public class DeathController {
 
 	/** Someone called the family the morning after. Doctors, nurses or the desk. */
 	@PostMapping("/{id}/family-call")
-	public DeathService.DeathView familyCall(@PathVariable UUID id, @Valid @RequestBody(required = false) DeathService.FamilyCall in) {
+	public DeathService.DeathView familyCall(@PathVariable UUID id,
+			@Valid @RequestBody(required = false) DeathService.FamilyCall in) {
 		SignedInUser me = currentUser.signedIn();
 		if (me.getRole() != Role.DOCTOR && me.getRole() != Role.NURSE && me.getRole() != Role.ADMIN) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is for doctors, nurses and the desk.");
@@ -126,7 +128,8 @@ public class DeathController {
 	}
 
 	@PostMapping("/{id}/release")
-	public DeathService.DeathView release(@PathVariable UUID id, @RequestBody(required = false) DeathService.ReleaseTo in) {
+	public DeathService.DeathView release(@PathVariable UUID id,
+			@RequestBody(required = false) DeathService.ReleaseTo in) {
 		UUID by = require(Role.ADMIN);
 		AuditFilter.markPatient(deaths.patientOf(id));
 		return deaths.release(id, in == null ? null : in.releasedTo(), by);

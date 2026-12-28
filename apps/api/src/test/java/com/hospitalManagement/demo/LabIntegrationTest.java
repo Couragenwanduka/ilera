@@ -187,14 +187,16 @@ class LabIntegrationTest {
 		JsonNode mine = call(get("/api/patients/" + ada.getId() + "/results"), patientToken, null, 200);
 		assertThat(mine.size()).isEqualTo(1);
 		assertThat(mine.get(0).get("message").asString()).isEqualTo("Your cholesterol is a little high.");
-		assertThat(call(get("/api/results/to-review"), doctorToken, null, 200).findValues("id").stream()
+		assertThat(call(get("/api/results/to-review"), doctorToken, null, 200).findValues("id")
+			.stream()
 			.map(JsonNode::asString)).doesNotContain(resultId);
 	}
 
 	@Test
 	void aSecondResultShowsTheTrendAndCriticalResultsComeFirst() throws Exception {
 		String first = call(post("/api/orders"), doctorToken, order("LIPID"), 201).get(0).get("id").asString();
-		String r1 = call(post("/api/orders/" + first + "/result"), labToken, lipid("4.4", "HIGH"), 201).get("id").asString();
+		String r1 = call(post("/api/orders/" + first + "/result"), labToken, lipid("4.4", "HIGH"), 201).get("id")
+			.asString();
 		call(post("/api/results/" + r1 + "/sign"), doctorToken, Map.of("patientMessage", "Seen."), 200);
 
 		String second = call(post("/api/orders"), doctorToken, order("LIPID"), 201).get(0).get("id").asString();
@@ -204,9 +206,8 @@ class LabIntegrationTest {
 		assertThat(ldl.get("history").get(0).get("value").asDouble()).isEqualTo(4.4);
 
 		String k = call(post("/api/orders"), doctorToken, order("UE"), 201).get(0).get("id").asString();
-		call(post("/api/orders/" + k + "/result"), labToken, Map.of("values", List.of(
-				Map.of("label", "Potassium", "value", "6.9", "unit", "mmol/L", "range", "3.5-5.0", "flag", "CRITICAL"))),
-				201);
+		call(post("/api/orders/" + k + "/result"), labToken, Map.of("values", List.of(Map.of("label", "Potassium",
+				"value", "6.9", "unit", "mmol/L", "range", "3.5-5.0", "flag", "CRITICAL"))), 201);
 		JsonNode review = call(get("/api/results/to-review"), doctorToken, null, 200);
 		assertThat(review.get(0).get("worstFlag").asString()).isEqualTo("CRITICAL");
 	}
@@ -218,12 +219,15 @@ class LabIntegrationTest {
 	@Test
 	void aCriticalValueAlertsTheOrderingDoctorUntilTheySayTheySawIt() throws Exception {
 		String k = call(post("/api/orders"), doctorToken, order("UE"), 201).get(0).get("id").asString();
-		String id = call(post("/api/orders/" + k + "/result"), labToken, Map.of("values", List.of(
-				Map.of("label", "Potassium", "value", "6.9", "unit", "mmol/L", "range", "3.5-5.0", "flag", "CRITICAL"))),
-				201).get("id").asString();
+		String id = call(post("/api/orders/" + k + "/result"), labToken, Map.of("values", List.of(Map.of("label",
+				"Potassium", "value", "6.9", "unit", "mmol/L", "range", "3.5-5.0", "flag", "CRITICAL"))), 201)
+			.get("id")
+			.asString();
 		assertThat(critical(doctorToken).findValues("resultId").stream().map(JsonNode::asString)).contains(id);
-		assertThat(critical(otherDoctorToken).findValues("resultId").stream().map(JsonNode::asString)).doesNotContain(id);
-		assertThat(call(get("/api/results/to-review"), doctorToken, null, 200).get(0).get("criticalUnseen").asBoolean()).isTrue();
+		assertThat(critical(otherDoctorToken).findValues("resultId").stream().map(JsonNode::asString))
+			.doesNotContain(id);
+		assertThat(call(get("/api/results/to-review"), doctorToken, null, 200).get(0).get("criticalUnseen").asBoolean())
+			.isTrue();
 
 		call(post("/api/results/" + id + "/critical-seen"), otherDoctorToken, null, 403);
 		call(post("/api/results/" + id + "/critical-seen"), nurseToken, null, 403);
@@ -233,23 +237,29 @@ class LabIntegrationTest {
 
 		// A normal result has nothing to mark seen.
 		String fbc = call(post("/api/orders"), doctorToken, order("LIPID"), 201).get(0).get("id").asString();
-		String normal = call(post("/api/orders/" + fbc + "/result"), labToken, lipid("2.1", "NORMAL"), 201).get("id").asString();
+		String normal = call(post("/api/orders/" + fbc + "/result"), labToken, lipid("2.1", "NORMAL"), 201).get("id")
+			.asString();
 		call(post("/api/results/" + normal + "/critical-seen"), doctorToken, null, 409);
 	}
 
 	@Test
 	void aCorrectionKeepsTheOldReportAndTakesBackTheSignOff() throws Exception {
 		String orderId = call(post("/api/orders"), doctorToken, order("LIPID"), 201).get(0).get("id").asString();
-		String id = call(post("/api/orders/" + orderId + "/result"), labToken, lipid("3.8", "HIGH"), 201).get("id").asString();
+		String id = call(post("/api/orders/" + orderId + "/result"), labToken, lipid("3.8", "HIGH"), 201).get("id")
+			.asString();
 		call(post("/api/results/" + id + "/sign"), doctorToken, Map.of("patientMessage", "A little high."), 200);
 		assertThat(call(get("/api/patients/" + ada.getId() + "/results"), patientToken, null, 200).size()).isEqualTo(1);
-		assertThat(call(get("/api/lab/sent"), labToken, null, 200).findValues("resultId").stream().map(JsonNode::asString)).contains(id);
+		assertThat(
+				call(get("/api/lab/sent"), labToken, null, 200).findValues("resultId").stream().map(JsonNode::asString))
+			.contains(id);
 		call(get("/api/lab/sent"), doctorToken, null, 403);
 
-		Map<String, Object> fix = Map.of("reason", "Wrong sample: re-run on the right tube", "report",
-				Map.of("values", List.of(Map.of("label", "LDL", "value", "8.9", "unit", "mmol/L", "range", "< 3.0", "flag", "CRITICAL"))));
+		Map<String, Object> fix = Map
+			.of("reason", "Wrong sample: re-run on the right tube", "report", Map.of("values", List
+				.of(Map.of("label", "LDL", "value", "8.9", "unit", "mmol/L", "range", "< 3.0", "flag", "CRITICAL"))));
 		call(post("/api/results/" + id + "/correct"), doctorToken, fix, 403);
-		call(post("/api/results/" + id + "/correct"), labToken, Map.of("reason", " ", "report", fix.get("report")), 400);
+		call(post("/api/results/" + id + "/correct"), labToken, Map.of("reason", " ", "report", fix.get("report")),
+				400);
 		JsonNode fixed = call(post("/api/results/" + id + "/correct"), labToken, fix, 200);
 		assertThat(fixed.get("values").get(0).get("value").asString()).isEqualTo("8.9");
 		assertThat(fixed.get("signedAt").isNull()).isTrue();
@@ -259,7 +269,8 @@ class LabIntegrationTest {
 		assertThat(c.get("oldValues").get(0).get("value").asString()).isEqualTo("3.8");
 		assertThat(c.get("oldValues").get(0).get("flag").asString()).isEqualTo("HIGH");
 
-		// The patient no longer sees it, the doctor must sign again, and the new critical value alerts them.
+		// The patient no longer sees it, the doctor must sign again, and the new critical
+		// value alerts them.
 		assertThat(call(get("/api/patients/" + ada.getId() + "/results"), patientToken, null, 200).size()).isZero();
 		JsonNode review = call(get("/api/results/to-review"), doctorToken, null, 200);
 		JsonNode mine = null;

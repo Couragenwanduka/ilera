@@ -99,14 +99,19 @@ public class PeopleService {
 	public record Colleague(UUID id, String name, String role) {
 	}
 
-	/** Active doctors, nurses and admins, for second checks (a death, counted belongings). No contact details. */
+	/**
+	 * Active doctors, nurses and admins, for second checks (a death, counted belongings).
+	 * No contact details.
+	 */
 	public List<Colleague> colleagues() {
-		return jdbc.query("""
-				SELECT id, 'Dr ' || first_name || ' ' || last_name, 'DOCTOR' FROM doctor WHERE coalesce(is_available, true)
-				UNION ALL SELECT id, first_name || ' ' || last_name, role FROM staff WHERE active AND role = 'NURSE'
-				UNION ALL SELECT id, first_name || ' ' || last_name, 'ADMIN' FROM admin
-				ORDER BY 2
-				""", (rs, i) -> new Colleague(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)));
+		return jdbc.query(
+				"""
+						SELECT id, 'Dr ' || first_name || ' ' || last_name, 'DOCTOR' FROM doctor WHERE coalesce(is_available, true)
+						UNION ALL SELECT id, first_name || ' ' || last_name, role FROM staff WHERE active AND role = 'NURSE'
+						UNION ALL SELECT id, first_name || ' ' || last_name, 'ADMIN' FROM admin
+						ORDER BY 2
+						""",
+				(rs, i) -> new Colleague(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)));
 	}
 
 	public Directory directory() {
@@ -135,39 +140,51 @@ public class PeopleService {
 				FROM staff s
 				LEFT JOIN staff_pin p ON p.account_role = s.role AND p.account_id = s.id
 				LEFT JOIN staff_setup_code c ON c.account_role = s.role AND c.account_id = s.id AND c.expires_at > ?
-				""", (rs, i) -> new Person(rs.getString(2), rs.getObject(1, UUID.class), rs.getString(3),
-				rs.getString(4) + " " + rs.getString(5), rs.getString(6), rs.getBoolean(7), rs.getBoolean(9),
-				rs.getObject(8, OffsetDateTime.class), null), now));
+				""",
+				(rs, i) -> new Person(rs.getString(2), rs.getObject(1, UUID.class), rs.getString(3),
+						rs.getString(4) + " " + rs.getString(5), rs.getString(6), rs.getBoolean(7), rs.getBoolean(9),
+						rs.getObject(8, OffsetDateTime.class), null),
+				now));
 		out.addAll(jdbc.query("""
 				SELECT a.id, p.staff_number, a.first_name, a.last_name, c.expires_at
 				FROM admin a
 				LEFT JOIN staff_pin p ON p.account_role = 'ADMIN' AND p.account_id = a.id
 				LEFT JOIN staff_setup_code c ON c.account_role = 'ADMIN' AND c.account_id = a.id AND c.expires_at > ?
-				""", (rs, i) -> new Person("ADMIN", rs.getObject(1, UUID.class), rs.getString(2),
-				rs.getString(3) + " " + rs.getString(4), "Operations", true, rs.getString(2) != null,
-				rs.getObject(5, OffsetDateTime.class), null), now));
+				""",
+				(rs, i) -> new Person("ADMIN", rs.getObject(1, UUID.class), rs.getString(2),
+						rs.getString(3) + " " + rs.getString(4), "Operations", true, rs.getString(2) != null,
+						rs.getObject(5, OffsetDateTime.class), null),
+				now));
 		out.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
 		Map<String, Long> byRole = out.stream().collect(Collectors.groupingBy(Person::role, Collectors.counting()));
 		return new Directory(out, byRole, out.stream().filter(p -> p.active() && !p.joined()).count());
 	}
 
-	/** Nurses, pharmacists, crew and lab staff. Doctors are added with POST /api/doctor. */
+	/**
+	 * Nurses, pharmacists, crew and lab staff. Doctors are added with POST /api/doctor.
+	 */
 	@Transactional
 	public Added add(NewPerson in, UUID by) {
-		if (in.role() != Role.NURSE && in.role() != Role.PHARMACIST && in.role() != Role.CREW && in.role() != Role.LAB) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add nurses, pharmacists, crew and lab staff here. Doctors have their own form.");
+		if (in.role() != Role.NURSE && in.role() != Role.PHARMACIST && in.role() != Role.CREW
+				&& in.role() != Role.LAB) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Add nurses, pharmacists, crew and lab staff here. Doctors have their own form.");
 		}
 		String number = nextNumber();
-		// The password is never used (staff sign in with the PIN); it is random so nobody knows it.
-		var s = staffService.create(new StaffService.NewStaff(number, in.firstName().trim(), in.lastName().trim(), in.role(),
-				in.unit().trim(), in.email().trim(), in.phone().trim(), UUID.randomUUID().toString()));
+		// The password is never used (staff sign in with the PIN); it is random so nobody
+		// knows it.
+		var s = staffService.create(new StaffService.NewStaff(number, in.firstName().trim(), in.lastName().trim(),
+				in.role(), in.unit().trim(), in.email().trim(), in.phone().trim(), UUID.randomUUID().toString()));
 		entityManager.flush(); // so the plain queries below see the new row
 		SetupCode code = issue(number, in.role(), s.getId(), by);
 		Person p = directory().people().stream().filter(x -> x.id().equals(s.getId())).findFirst().orElseThrow();
 		return new Added(p, code);
 	}
 
-	/** A new code for someone who has not joined, or who forgot their PIN. The old code stops working. */
+	/**
+	 * A new code for someone who has not joined, or who forgot their PIN. The old code
+	 * stops working.
+	 */
 	@Transactional
 	public SetupCode setupCode(Role role, UUID id, UUID by) {
 		String number = switch (role) {
@@ -180,8 +197,8 @@ public class PeopleService {
 						"SELECT staff_number FROM staff_pin WHERE account_role = ? AND account_id = ?", String.class,
 						role.name(), id);
 				List<String> pending = jdbc.queryForList(
-						"SELECT staff_number FROM staff_setup_code WHERE account_role = ? AND account_id = ?", String.class,
-						role.name(), id);
+						"SELECT staff_number FROM staff_setup_code WHERE account_role = ? AND account_id = ?",
+						String.class, role.name(), id);
 				yield !pin.isEmpty() ? pin.get(0) : !pending.isEmpty() ? pending.get(0) : nextNumber();
 			}
 			case NURSE, PHARMACIST, CREW, LAB -> {
@@ -200,7 +217,10 @@ public class PeopleService {
 		return issue(number, role, id, by);
 	}
 
-	/** Turns a nurse, pharmacist, crew or lab account off or on. Off stops sign-in and any setup code. */
+	/**
+	 * Turns a nurse, pharmacist, crew or lab account off or on. Off stops sign-in and any
+	 * setup code.
+	 */
 	@Transactional
 	public Person setActive(UUID staffId, boolean active) {
 		if (jdbc.update("UPDATE staff SET active = ? WHERE id = ?", active, staffId) == 0) {
@@ -213,8 +233,8 @@ public class PeopleService {
 	}
 
 	/**
-	 * The new staff member chooses their PIN. A wrong or unknown code gets one answer, after
-	 * the same bcrypt work, so the reply does not say which staff numbers exist.
+	 * The new staff member chooses their PIN. A wrong or unknown code gets one answer,
+	 * after the same bcrypt work, so the reply does not say which staff numbers exist.
 	 */
 	@Transactional(noRollbackFor = ResponseStatusException.class)
 	public void useCode(UseCode in) {
@@ -236,7 +256,8 @@ public class PeopleService {
 		if (!encoder.matches(code, (String) r[2])) {
 			if ((Integer) r[4] + 1 >= CODE_TRIES) {
 				// Cancelled, but the row stays so the person keeps their staff number.
-				jdbc.update("UPDATE staff_setup_code SET attempts = attempts + 1, expires_at = ? WHERE staff_number = ?",
+				jdbc.update(
+						"UPDATE staff_setup_code SET attempts = attempts + 1, expires_at = ? WHERE staff_number = ?",
 						OffsetDateTime.now(clock), number);
 			}
 			else {
@@ -248,7 +269,8 @@ public class PeopleService {
 		jdbc.update("DELETE FROM staff_setup_code WHERE staff_number = ?", number);
 	}
 
-	// ---- Helpers -------------------------------------------------------------------------
+	// ---- Helpers
+	// -------------------------------------------------------------------------
 
 	private SetupCode issue(String number, Role role, UUID id, UUID by) {
 		StringBuilder code = new StringBuilder();
@@ -257,12 +279,14 @@ public class PeopleService {
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		OffsetDateTime until = now.plus(CODE_LIFE);
-		jdbc.update("DELETE FROM staff_setup_code WHERE staff_number = ? OR (account_role = ? AND account_id = ?)", number,
-				role.name(), id);
-		jdbc.update("""
-				INSERT INTO staff_setup_code (staff_number, account_role, account_id, code_hash, expires_at, created_by, created_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?)
-				""", number, role.name(), id, encoder.encode(code.toString()), until, by, now);
+		jdbc.update("DELETE FROM staff_setup_code WHERE staff_number = ? OR (account_role = ? AND account_id = ?)",
+				number, role.name(), id);
+		jdbc.update(
+				"""
+						INSERT INTO staff_setup_code (staff_number, account_role, account_id, code_hash, expires_at, created_by, created_at)
+						VALUES (?, ?, ?, ?, ?, ?, ?)
+						""",
+				number, role.name(), id, encoder.encode(code.toString()), until, by, now);
 		return new SetupCode(number, code.substring(0, 4) + "-" + code.substring(4), until);
 	}
 
@@ -271,10 +295,12 @@ public class PeopleService {
 		while (true) {
 			Long n = jdbc.queryForObject("SELECT nextval('staff_number_seq')", Long.class);
 			String number = "ENU-" + n;
-			Integer taken = jdbc.queryForObject("""
-					SELECT (SELECT count(*) FROM staff WHERE staff_number = ?) + (SELECT count(*) FROM staff_pin WHERE staff_number = ?)
-					    + (SELECT count(*) FROM staff_setup_code WHERE staff_number = ?)
-					""", Integer.class, number, number, number);
+			Integer taken = jdbc.queryForObject(
+					"""
+							SELECT (SELECT count(*) FROM staff WHERE staff_number = ?) + (SELECT count(*) FROM staff_pin WHERE staff_number = ?)
+							    + (SELECT count(*) FROM staff_setup_code WHERE staff_number = ?)
+							""",
+					Integer.class, number, number, number);
 			if (taken == null || taken == 0) {
 				return number;
 			}

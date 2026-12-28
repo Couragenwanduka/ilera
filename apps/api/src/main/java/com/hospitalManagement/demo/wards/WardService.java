@@ -70,7 +70,8 @@ public class WardService {
 		this.clock = clock;
 	}
 
-	// ---- Wards and beds ---------------------------------------------------------------------
+	// ---- Wards and beds
+	// ---------------------------------------------------------------------
 
 	@Transactional(readOnly = true)
 	public List<WardViews.WardSummary> overview() {
@@ -93,8 +94,9 @@ public class WardService {
 		List<WardViews.BedView> out = list.stream().map(b -> {
 			Admission a = byBed.get(b.getId());
 			WardViews.Stay stay = a == null ? null
-					: new WardViews.Stay(a.getId(), people.get(a.getPatient().getId()), a.getReason(), lines(a.getCarePlan()),
-							StaffNames.doctor(a.getRequestedBy()), a.getAdmittedAt(), day(a.getAdmittedAt()));
+					: new WardViews.Stay(a.getId(), people.get(a.getPatient().getId()), a.getReason(),
+							lines(a.getCarePlan()), StaffNames.doctor(a.getRequestedBy()), a.getAdmittedAt(),
+							day(a.getAdmittedAt()));
 			return new WardViews.BedView(b.getId(), b.getLabel(), b.getState().name(), stay);
 		}).toList();
 		return new WardViews.WardDetail(summary(w, list), out);
@@ -111,7 +113,8 @@ public class WardService {
 		return new WardViews.BedView(b.getId(), b.getLabel(), b.getState().name(), null);
 	}
 
-	// ---- Admissions -------------------------------------------------------------------------
+	// ---- Admissions
+	// -------------------------------------------------------------------------
 
 	@Transactional
 	public WardViews.AdmissionView request(UUID doctorId, WardViews.NewAdmission in) {
@@ -119,8 +122,9 @@ public class WardService {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that patient."));
 		findWard(in.wardId());
 		admissions.findFirstByPatientIdAndStatusIn(p.getId(), OPEN).ifPresent(a -> {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, p.getFirstName()
-					+ (a.getStatus() == Admission.Status.ADMITTED ? " is already on a ward." : " is already waiting for a bed."));
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					p.getFirstName() + (a.getStatus() == Admission.Status.ADMITTED ? " is already on a ward."
+							: " is already waiting for a bed."));
 		});
 		Admission a = new Admission();
 		a.setPatient(p);
@@ -179,7 +183,8 @@ public class WardService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That bed is on a different ward.");
 		}
 		if (b.getState() != Bed.State.FREE) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, b.getLabel() + " is not free any more. Choose another.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					b.getLabel() + " is not free any more. Choose another.");
 		}
 		b.setState(Bed.State.OCCUPIED);
 		a.setBedId(b.getId());
@@ -193,25 +198,31 @@ public class WardService {
 	public WardViews.AdmissionView cancel(UUID id, UUID doctorId) {
 		Admission a = find(id);
 		if (!a.getRequestedBy().getId().equals(doctorId)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the doctor who asked for the bed can cancel it.");
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Only the doctor who asked for the bed can cancel it.");
 		}
 		if (a.getStatus() != Admission.Status.REQUESTED) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "The bed was already given. Discharge the patient instead.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"The bed was already given. Discharge the patient instead.");
 		}
 		a.setStatus(Admission.Status.CANCELLED);
 		a.setCancelledAt(OffsetDateTime.now(clock));
 		return view(a, false);
 	}
 
-	/** The doctor sends the patient home. The bed goes to cleaning. The bill never holds a patient. */
+	/**
+	 * The doctor sends the patient home. The bed goes to cleaning. The bill never holds a
+	 * patient.
+	 */
 	@Transactional
 	public WardViews.AdmissionView discharge(UUID id, UUID doctorId, String summary) {
 		return discharge(id, doctorId, summary, null);
 	}
 
 	/**
-	 * With a checklist (the discharge screen): "booked" needs a follow-up booking, and "at the pharmacy" a
-	 * prescription written since they came in. Without one: a death ends the stay.
+	 * With a checklist (the discharge screen): "booked" needs a follow-up booking, and
+	 * "at the pharmacy" a prescription written since they came in. Without one: a death
+	 * ends the stay.
 	 */
 	@Transactional
 	public WardViews.AdmissionView discharge(UUID id, UUID doctorId, String summary, WardViews.Checklist checklist) {
@@ -228,9 +239,11 @@ public class WardService {
 				throw new ResponseStatusException(HttpStatus.CONFLICT,
 						"No follow-up is booked yet. Book it first, or choose \"Not needed\".");
 			}
-			if ("AT_PHARMACY".equals(checklist.meds()) && jdbc.queryForObject("""
-					SELECT count(*) FROM prescription WHERE patient_id = ? AND status <> 'CANCELLED' AND prescribed_at >= ?
-					""", Integer.class, pid, a.getAdmittedAt()) == 0) {
+			if ("AT_PHARMACY".equals(checklist.meds()) && jdbc.queryForObject(
+					"""
+							SELECT count(*) FROM prescription WHERE patient_id = ? AND status <> 'CANCELLED' AND prescribed_at >= ?
+							""",
+					Integer.class, pid, a.getAdmittedAt()) == 0) {
 				throw new ResponseStatusException(HttpStatus.CONFLICT,
 						"No take-home prescription is written yet. Write it first, or choose \"None\".");
 			}
@@ -250,8 +263,8 @@ public class WardService {
 	}
 
 	/**
-	 * Just after midnight, each stay is charged for the night that has started: the family sees the bill grow
-	 * day by day, not all at once when the patient goes home.
+	 * Just after midnight, each stay is charged for the night that has started: the
+	 * family sees the bill grow day by day, not all at once when the patient goes home.
 	 */
 	@org.springframework.scheduling.annotation.Scheduled(cron = "0 5 0 * * *", zone = "Africa/Lagos")
 	@Transactional
@@ -261,15 +274,16 @@ public class WardService {
 	}
 
 	/**
-	 * One line per night, from the night they came in up to lastNight (at least the first night). Each night
-	 * is charged once: running this again adds nothing.
+	 * One line per night, from the night they came in up to lastNight (at least the first
+	 * night). Each night is charged once: running this again adds nothing.
 	 */
 	void chargeNights(Admission a, LocalDate lastNight) {
 		LocalDate first = a.getAdmittedAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalDate();
 		LocalDate last = lastNight.isBefore(first) ? first : lastNight;
 		Ward w = findWard(a.getWardId());
 		for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
-			UUID night = UUID.nameUUIDFromBytes(("night:" + a.getId() + ":" + d).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			UUID night = UUID
+				.nameUUIDFromBytes(("night:" + a.getId() + ":" + d).getBytes(java.nio.charset.StandardCharsets.UTF_8));
 			billing.charge(a.getPatient().getId(), Charge.Kind.BED_NIGHT, w.getCode(),
 					w.getName() + ", night of " + d.getDayOfMonth() + " "
 							+ d.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK),
@@ -282,7 +296,8 @@ public class WardService {
 		return find(admissionId).getPatient().getId();
 	}
 
-	// ---- Helpers ----------------------------------------------------------------------------
+	// ---- Helpers
+	// ----------------------------------------------------------------------------
 
 	private WardViews.AdmissionView view(Admission a, boolean withFreeBeds) {
 		Ward w = findWard(a.getWardId());
@@ -303,19 +318,22 @@ public class WardService {
 	}
 
 	/**
-	 * The doctor moves the expected day home as the stay goes. The bed forecast uses the new
-	 * day from now on; forecasts already in the prediction log keep what they said then.
+	 * The doctor moves the expected day home as the stay goes. The bed forecast uses the
+	 * new day from now on; forecasts already in the prediction log keep what they said
+	 * then.
 	 */
 	@Transactional
 	public WardViews.AdmissionView setExpectedHome(UUID id, java.time.LocalDate date) {
-		Admission a = admissions.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that stay."));
+		Admission a = admissions.findById(id)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that stay."));
 		if (a.getStatus() != Admission.Status.REQUESTED && a.getStatus() != Admission.Status.ADMITTED) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This stay has ended.");
 		}
 		if (date != null) {
 			java.time.LocalDate today = java.time.LocalDate.now(clock.withZone(ClockConfig.LAGOS));
 			if (date.isBefore(today) || date.isAfter(today.plusDays(365))) {
-				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The expected day home should be from today to a year ahead.");
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"The expected day home should be from today to a year ahead.");
 			}
 		}
 		a.setExpectedDischarge(date);

@@ -15,7 +15,10 @@ import com.hospitalManagement.demo.security.Role;
 
 import jakarta.validation.Valid;
 
-/** The admin's staff list and setup codes (ADMIN only, by SecurityConfig), and the one public step: choosing a PIN. */
+/**
+ * The admin's staff list and setup codes (ADMIN only, by SecurityConfig), and the one
+ * public step: choosing a PIN.
+ */
 @RestController
 public class PeopleController {
 

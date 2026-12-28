@@ -9,7 +9,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Writes the near miss in its own transaction, so it stays when the prescription is refused. */
+/**
+ * Writes the near miss in its own transaction, so it stays when the prescription is
+ * refused.
+ */
 @Component
 public class HoldLog {
 
@@ -27,8 +30,8 @@ public class HoldLog {
 		jdbc.update("""
 				INSERT INTO prescription_hold (id, patient_id, doctor_id, medicine_id, reason, held_at)
 				VALUES (?, ?, ?, ?, ?, ?)
-				""", UUID.randomUUID(), patientId, doctorId, medicineId, reason.length() > 300 ? reason.substring(0, 300) : reason,
-				OffsetDateTime.now(clock));
+				""", UUID.randomUUID(), patientId, doctorId, medicineId,
+				reason.length() > 300 ? reason.substring(0, 300) : reason, OffsetDateTime.now(clock));
 	}
 
 }

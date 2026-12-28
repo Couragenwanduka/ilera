@@ -30,23 +30,29 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Recording a death and releasing the body. The doctor writes the cause in their own words and
- * decides whether the police or coroner must be told; Ìlera never suggests either. Release never
- * waits for a bill.
+ * Recording a death and releasing the body. The doctor writes the cause in their own
+ * words and decides whether the police or coroner must be told; Ìlera never suggests
+ * either. Release never waits for a bill.
  */
 @Service
 public class DeathService {
 
 	public enum ToldHow {
+
 		IN_PERSON, CALL
+
 	}
 
 	public enum IdKind {
+
 		NIN, PASSPORT, DRIVERS, VOTERS, OTHER
+
 	}
 
 	public enum BillTalk {
+
 		AFTER, PLAN, WAIVE_ASK
+
 	}
 
 	public record NewDeath(UUID patientId, UUID erCaseId, @NotNull OffsetDateTime diedAt, @NotNull UUID checkedWith,
@@ -57,9 +63,13 @@ public class DeathService {
 	public record Kin(String name, String relationship, String phoneEnd) {
 	}
 
-	/** What the doctor sees before signing: who, where, and facts that bear on telling the police. */
-	public record Prepare(PatientSummary patient, String description, String ward, String bed, OffsetDateTime admittedAt,
-			Kin nextOfKin, boolean surgeryInLast24Hours, boolean weaponWound, List<String> whenSigned) {
+	/**
+	 * What the doctor sees before signing: who, where, and facts that bear on telling the
+	 * police.
+	 */
+	public record Prepare(PatientSummary patient, String description, String ward, String bed,
+			OffsetDateTime admittedAt, Kin nextOfKin, boolean surgeryInLast24Hours, boolean weaponWound,
+			List<String> whenSigned) {
 	}
 
 	public record Belonging(UUID id, String item, String countedBy, String secondBy, OffsetDateTime countedAt) {
@@ -75,14 +85,17 @@ public class DeathService {
 	}
 
 	public record DeathView(UUID id, String reference, PatientSummary patient, String description, String ward,
-			String bed, OffsetDateTime diedAt, String confirmedBy, String checkedWith, String cause, boolean needsPolice,
-			OffsetDateTime familyToldAt, String familyToldHow, String familyToldWho, boolean burialToday,
-			OffsetDateTime signedAt, OffsetDateTime mortuaryAt, OffsetDateTime policeClearedAt, String policeReference,
-			Release release, OffsetDateTime familyCallDueAt, OffsetDateTime familyCalledAt, String familyCalledBy,
-			String familyCallNote) {
+			String bed, OffsetDateTime diedAt, String confirmedBy, String checkedWith, String cause,
+			boolean needsPolice, OffsetDateTime familyToldAt, String familyToldHow, String familyToldWho,
+			boolean burialToday, OffsetDateTime signedAt, OffsetDateTime mortuaryAt, OffsetDateTime policeClearedAt,
+			String policeReference, Release release, OffsetDateTime familyCallDueAt, OffsetDateTime familyCalledAt,
+			String familyCalledBy, String familyCallNote) {
 	}
 
-	/** familyCallDue: the morning call to the family is due and nobody has recorded it yet. */
+	/**
+	 * familyCallDue: the morning call to the family is due and nobody has recorded it
+	 * yet.
+	 */
 	public record Line(UUID id, String reference, String who, String hospitalNumber, OffsetDateTime diedAt,
 			boolean burialToday, boolean needsPolice, boolean policeCleared, boolean inMortuary, boolean released,
 			boolean familyCallDue) {
@@ -144,7 +157,8 @@ public class DeathService {
 		this.entityManager = entityManager;
 	}
 
-	// ---- Before signing --------------------------------------------------------------------
+	// ---- Before signing
+	// --------------------------------------------------------------------
 
 	public Prepare prepare(UUID patientId, UUID erCaseId) {
 		UUID pid = resolvePatient(patientId, erCaseId);
@@ -159,23 +173,23 @@ public class DeathService {
 		Kin kin = null;
 		if (p != null) {
 			Patient open = patientService.decrypted(p);
-			kin = open.getEmergencyContactName() == null ? null
-					: new Kin(open.getEmergencyContactName(), open.getEmergencyContactRelationship(),
-							phoneEnd(open.getEmergencyContactPhone()));
+			kin = open.getEmergencyContactName() == null ? null : new Kin(open.getEmergencyContactName(),
+					open.getEmergencyContactRelationship(), phoneEnd(open.getEmergencyContactPhone()));
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		boolean surgery = pid != null && jdbc.queryForObject("""
 				SELECT count(*) FROM surgery WHERE patient_id = ? AND status IN ('IN_THEATRE', 'DONE')
 				  AND coalesce(finished_at, started_at, starts_at) >= ?
 				""", Integer.class, pid, now.minusHours(24)) > 0;
-		boolean weapon = caseId != null
-				&& Boolean.TRUE.equals(jdbc.queryForObject("SELECT weapon_wound FROM er_case WHERE id = ?", Boolean.class, caseId));
+		boolean weapon = caseId != null && Boolean.TRUE
+			.equals(jdbc.queryForObject("SELECT weapon_wound FROM er_case WHERE id = ?", Boolean.class, caseId));
 		return new Prepare(p == null ? null : summaries.of(p), description, stay == null ? null : (String) stay[1],
-				stay == null ? null : (String) stay[2], stay == null ? null : (OffsetDateTime) stay[3], kin, surgery, weapon,
-				WHEN_SIGNED);
+				stay == null ? null : (String) stay[2], stay == null ? null : (OffsetDateTime) stay[3], kin, surgery,
+				weapon, WHEN_SIGNED);
 	}
 
-	// ---- Signing ---------------------------------------------------------------------------
+	// ---- Signing
+	// ---------------------------------------------------------------------------
 
 	@Transactional
 	public DeathView sign(NewDeath in, UUID doctor) {
@@ -188,8 +202,8 @@ public class DeathService {
 				throw new ResponseStatusException(HttpStatus.CONFLICT, "A death is already recorded for this person.");
 			}
 		}
-		if (caseId != null && jdbc.queryForObject("SELECT count(*) FROM death_record WHERE er_case_id = ?", Integer.class,
-				caseId) > 0) {
+		if (caseId != null && jdbc.queryForObject("SELECT count(*) FROM death_record WHERE er_case_id = ?",
+				Integer.class, caseId) > 0) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "A death is already recorded for this person.");
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
@@ -200,40 +214,59 @@ public class DeathService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That is more than a week ago. Check the date.");
 		}
 		if (in.familyToldAt().isBefore(in.diedAt()) || in.familyToldAt().isAfter(now)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The family is told after the death, and not in the future.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"The family is told after the death, and not in the future.");
 		}
 		if (in.checkedWith().equals(doctor)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check with a second person, not yourself.");
 		}
-		if (jdbc.queryForObject("""
-				SELECT (SELECT count(*) FROM doctor WHERE id = ?) + (SELECT count(*) FROM staff WHERE id = ? AND role = 'NURSE' AND active)
-				""", Integer.class, in.checkedWith(), in.checkedWith()) == 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The second check is by a nurse or another doctor.");
+		if (jdbc.queryForObject(
+				"""
+						SELECT (SELECT count(*) FROM doctor WHERE id = ?) + (SELECT count(*) FROM staff WHERE id = ? AND role = 'NURSE' AND active)
+						""",
+				Integer.class, in.checkedWith(), in.checkedWith()) == 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"The second check is by a nurse or another doctor.");
 		}
 
-		// The stay ends first, so the nights up to the death are on the bill like any other stay.
+		// The stay ends first, so the nights up to the death are on the bill like any
+		// other stay.
 		UUID admission = null;
 		if (pid != null) {
 			Object[] stay = stay(pid);
 			if (stay != null) {
 				admission = (UUID) stay[0];
-				String time = in.diedAt().atZoneSameInstant(ClockConfig.LAGOS).toLocalTime().withSecond(0).withNano(0).toString();
+				String time = in.diedAt()
+					.atZoneSameInstant(ClockConfig.LAGOS)
+					.toLocalTime()
+					.withSecond(0)
+					.withNano(0)
+					.toString();
 				wards.discharge(admission, doctor, "Died at " + time + ". See the death record.");
-				// The last nights go on the bill now: once the death is saved, nothing more can be added.
+				// The last nights go on the bill now: once the death is saved, nothing
+				// more can be added.
 				entityManager.flush();
 			}
-			jdbc.update("UPDATE admission SET status = 'CANCELLED', cancelled_at = ? WHERE patient_id = ? AND status = 'REQUESTED'", now,
-					pid);
-			jdbc.update("UPDATE appointment SET status = 'CANCELLED', updated_at = ? WHERE patient_id = ? AND status IN ('PENDING', 'CONFIRMED')",
+			jdbc.update(
+					"UPDATE admission SET status = 'CANCELLED', cancelled_at = ? WHERE patient_id = ? AND status = 'REQUESTED'",
+					now, pid);
+			jdbc.update(
+					"UPDATE appointment SET status = 'CANCELLED', updated_at = ? WHERE patient_id = ? AND status IN ('PENDING', 'CONFIRMED')",
 					now.toLocalDateTime(), pid);
-			jdbc.update("UPDATE surgery SET status = 'CANCELLED', cancelled_at = ? WHERE patient_id = ? AND status = 'BOOKED'", now, pid);
-			jdbc.update("UPDATE referral SET status = 'CANCELLED' WHERE patient_id = ? AND status IN ('SENT', 'ACCEPTED', 'BOOKED')", pid);
+			jdbc.update(
+					"UPDATE surgery SET status = 'CANCELLED', cancelled_at = ? WHERE patient_id = ? AND status = 'BOOKED'",
+					now, pid);
+			jdbc.update(
+					"UPDATE referral SET status = 'CANCELLED' WHERE patient_id = ? AND status IN ('SENT', 'ACCEPTED', 'BOOKED')",
+					pid);
 			jdbc.update("""
 					UPDATE ward_med_order SET stopped_by = ?, stopped_at = ?
 					WHERE stopped_at IS NULL AND admission_id IN (SELECT id FROM admission WHERE patient_id = ?)
 					""", doctor, now, pid);
-			jdbc.update("UPDATE nurse_task SET done_by = ?, done_at = ? WHERE patient_id = ? AND done_at IS NULL", doctor, now, pid);
-			// Medicines not yet handed over are cancelled, and their unpaid lines come off the bill.
+			jdbc.update("UPDATE nurse_task SET done_by = ?, done_at = ? WHERE patient_id = ? AND done_at IS NULL",
+					doctor, now, pid);
+			// Medicines not yet handed over are cancelled, and their unpaid lines come
+			// off the bill.
 			List<UUID> items = jdbc.queryForList("""
 					SELECT i.id FROM prescription_item i JOIN prescription r ON r.id = i.prescription_id
 					WHERE r.patient_id = ? AND r.status IN ('NEW', 'PREPARING', 'READY')
@@ -244,16 +277,19 @@ public class DeathService {
 					""", now, pid);
 			items.forEach(item -> billing.voidFor("RX_ITEM", item));
 		}
-		if (caseId != null && "OPEN".equals(jdbc.queryForObject("SELECT status FROM er_case WHERE id = ?", String.class, caseId))) {
+		if (caseId != null && "OPEN"
+			.equals(jdbc.queryForObject("SELECT status FROM er_case WHERE id = ?", String.class, caseId))) {
 			er.close(caseId, ErService.Outcome.DIED, null, doctor);
 		}
 
 		UUID id = UUID.randomUUID();
-		jdbc.update("""
-				INSERT INTO death_record (id, patient_id, er_case_id, admission_id, died_at, confirmed_by, checked_with, cause,
-				    needs_police, family_told_at, family_told_how, family_told_who, burial_today, signed_at, family_call_due_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-				""", id, pid, caseId, admission, in.diedAt(), doctor, in.checkedWith(), in.cause().trim(), in.needsPolice(),
+		jdbc.update(
+				"""
+						INSERT INTO death_record (id, patient_id, er_case_id, admission_id, died_at, confirmed_by, checked_with, cause,
+						    needs_police, family_told_at, family_told_how, family_told_who, burial_today, signed_at, family_call_due_at)
+						VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+						""",
+				id, pid, caseId, admission, in.diedAt(), doctor, in.checkedWith(), in.cause().trim(), in.needsPolice(),
 				in.familyToldAt(), in.familyToldHow().name(), in.familyToldWho().trim(), in.burialToday(), now,
 				familyCallDue(now));
 		jdbc.update("INSERT INTO body_release (death_id) VALUES (?)", id);
@@ -263,10 +299,17 @@ public class DeathService {
 		return view(id, true);
 	}
 
-	/** The call to the family is due at 09:00 the morning after the death is signed, in Lagos. */
+	/**
+	 * The call to the family is due at 09:00 the morning after the death is signed, in
+	 * Lagos.
+	 */
 	static OffsetDateTime familyCallDue(OffsetDateTime signedAt) {
-		return signedAt.atZoneSameInstant(ClockConfig.LAGOS).toLocalDate().plusDays(1).atTime(FAMILY_CALL_AT)
-			.atZone(ClockConfig.LAGOS).toOffsetDateTime();
+		return signedAt.atZoneSameInstant(ClockConfig.LAGOS)
+			.toLocalDate()
+			.plusDays(1)
+			.atTime(FAMILY_CALL_AT)
+			.atZone(ClockConfig.LAGOS)
+			.toOffsetDateTime();
 	}
 
 	static final java.time.LocalTime FAMILY_CALL_AT = java.time.LocalTime.of(9, 0);
@@ -288,7 +331,8 @@ public class DeathService {
 		return view(id, clinical);
 	}
 
-	// ---- Reading ---------------------------------------------------------------------------
+	// ---- Reading
+	// ---------------------------------------------------------------------------
 
 	/** Deaths not yet released, burials today first; then the last 30 days released. */
 	public List<Line> list() {
@@ -300,22 +344,27 @@ public class DeathService {
 				FROM death_record d JOIN body_release r ON r.death_id = d.id LEFT JOIN er_case c ON c.id = d.er_case_id
 				WHERE r.released_at IS NULL OR r.released_at >= ? OR d.family_called_at IS NULL
 				ORDER BY r.released_at IS NOT NULL, d.burial_today DESC, d.died_at
-				""", (rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
-				rs.getString(4), rs.getObject(5, OffsetDateTime.class), rs.getBoolean(6), rs.getBoolean(7), rs.getBoolean(8),
-				rs.getBoolean(9), rs.getBoolean(10), rs.getBoolean(11) }, OffsetDateTime.now(clock), since);
-		var people = summaries.of(patients.findAllById(rows.stream().map(r -> (UUID) r[2]).filter(x -> x != null).toList()));
+				""",
+				(rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
+						rs.getString(4), rs.getObject(5, OffsetDateTime.class), rs.getBoolean(6), rs.getBoolean(7),
+						rs.getBoolean(8), rs.getBoolean(9), rs.getBoolean(10), rs.getBoolean(11) },
+				OffsetDateTime.now(clock), since);
+		var people = summaries
+			.of(patients.findAllById(rows.stream().map(r -> (UUID) r[2]).filter(x -> x != null).toList()));
 		return rows.stream().map(r -> {
 			PatientSummary p = r[2] == null ? null : people.get((UUID) r[2]);
-			return new Line((UUID) r[0], (String) r[1], p != null ? p.name() : (String) r[3], p == null ? null : p.hospitalNumber(),
-					(OffsetDateTime) r[4], (boolean) r[5], (boolean) r[6], (boolean) r[7], (boolean) r[8], (boolean) r[9],
-					(boolean) r[10]);
+			return new Line((UUID) r[0], (String) r[1], p != null ? p.name() : (String) r[3],
+					p == null ? null : p.hospitalNumber(), (OffsetDateTime) r[4], (boolean) r[5], (boolean) r[6],
+					(boolean) r[7], (boolean) r[8], (boolean) r[9], (boolean) r[10]);
 		}).toList();
 	}
 
 	public UUID forPatient(UUID patientId) {
-		return jdbc.queryForList("SELECT id FROM death_record WHERE patient_id = ?", UUID.class, patientId).stream()
+		return jdbc.queryForList("SELECT id FROM death_record WHERE patient_id = ?", UUID.class, patientId)
+			.stream()
 			.findFirst()
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No death is recorded for this patient."));
+			.orElseThrow(
+					() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No death is recorded for this patient."));
 	}
 
 	public UUID patientOf(UUID id) {
@@ -326,41 +375,50 @@ public class DeathService {
 		return p.get(0);
 	}
 
-	/** The cause is for the care team; the admin desk sees only whether the police must be told. */
+	/**
+	 * The cause is for the care team; the admin desk sees only whether the police must be
+	 * told.
+	 */
 	public DeathView view(UUID id, boolean clinical) {
-		List<DeathView> found = jdbc.query("""
-				SELECT d.reference, d.patient_id, c.description, w.name, b.label, d.died_at, d.confirmed_by, d.checked_with, d.cause,
-				    d.needs_police, d.family_told_at, d.family_told_how, d.family_told_who, d.burial_today, d.signed_at, d.mortuary_at,
-				    d.police_cleared_at, d.police_reference, d.family_call_due_at, d.family_called_at, d.family_called_by,
-				    d.family_call_note
-				FROM death_record d LEFT JOIN er_case c ON c.id = d.er_case_id LEFT JOIN admission a ON a.id = d.admission_id
-				LEFT JOIN ward w ON w.id = a.ward_id LEFT JOIN bed b ON b.id = a.bed_id
-				WHERE d.id = ?
-				""", (rs, i) -> {
-			UUID pid = rs.getObject(2, UUID.class);
-			PatientSummary p = pid == null ? null : patients.findById(pid).map(summaries::of).orElse(null);
-			boolean police = rs.getBoolean(10);
-			OffsetDateTime cleared = rs.getObject(17, OffsetDateTime.class);
-			return new DeathView(id, rs.getString(1), p, rs.getString(3), rs.getString(4), rs.getString(5),
-					rs.getObject(6, OffsetDateTime.class), staffNames.of(rs.getObject(7, UUID.class)),
-					staffNames.of(rs.getObject(8, UUID.class)), clinical ? rs.getString(9) : null, police,
-					rs.getObject(11, OffsetDateTime.class), rs.getString(12), rs.getString(13), rs.getBoolean(14),
-					rs.getObject(15, OffsetDateTime.class), rs.getObject(16, OffsetDateTime.class), cleared, rs.getString(18),
-					release(id, pid, police, cleared != null), rs.getObject(19, OffsetDateTime.class),
-					rs.getObject(20, OffsetDateTime.class), staffNames.of(rs.getObject(21, UUID.class)), rs.getString(22));
-		}, id);
+		List<DeathView> found = jdbc.query(
+				"""
+						SELECT d.reference, d.patient_id, c.description, w.name, b.label, d.died_at, d.confirmed_by, d.checked_with, d.cause,
+						    d.needs_police, d.family_told_at, d.family_told_how, d.family_told_who, d.burial_today, d.signed_at, d.mortuary_at,
+						    d.police_cleared_at, d.police_reference, d.family_call_due_at, d.family_called_at, d.family_called_by,
+						    d.family_call_note
+						FROM death_record d LEFT JOIN er_case c ON c.id = d.er_case_id LEFT JOIN admission a ON a.id = d.admission_id
+						LEFT JOIN ward w ON w.id = a.ward_id LEFT JOIN bed b ON b.id = a.bed_id
+						WHERE d.id = ?
+						""",
+				(rs, i) -> {
+					UUID pid = rs.getObject(2, UUID.class);
+					PatientSummary p = pid == null ? null : patients.findById(pid).map(summaries::of).orElse(null);
+					boolean police = rs.getBoolean(10);
+					OffsetDateTime cleared = rs.getObject(17, OffsetDateTime.class);
+					return new DeathView(id, rs.getString(1), p, rs.getString(3), rs.getString(4), rs.getString(5),
+							rs.getObject(6, OffsetDateTime.class), staffNames.of(rs.getObject(7, UUID.class)),
+							staffNames.of(rs.getObject(8, UUID.class)), clinical ? rs.getString(9) : null, police,
+							rs.getObject(11, OffsetDateTime.class), rs.getString(12), rs.getString(13),
+							rs.getBoolean(14), rs.getObject(15, OffsetDateTime.class),
+							rs.getObject(16, OffsetDateTime.class), cleared, rs.getString(18),
+							release(id, pid, police, cleared != null), rs.getObject(19, OffsetDateTime.class),
+							rs.getObject(20, OffsetDateTime.class), staffNames.of(rs.getObject(21, UUID.class)),
+							rs.getString(22));
+				}, id);
 		if (found.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that death record.");
 		}
 		return found.get(0);
 	}
 
-	// ---- After signing ---------------------------------------------------------------------
+	// ---- After signing
+	// ---------------------------------------------------------------------
 
 	@Transactional
 	public DeathView toMortuary(UUID id, UUID by, boolean clinical) {
 		patientOf(id);
-		jdbc.update("UPDATE death_record SET mortuary_at = ? WHERE id = ? AND mortuary_at IS NULL", OffsetDateTime.now(clock), id);
+		jdbc.update("UPDATE death_record SET mortuary_at = ? WHERE id = ? AND mortuary_at IS NULL",
+				OffsetDateTime.now(clock), id);
 		return view(id, clinical);
 	}
 
@@ -380,7 +438,8 @@ public class DeathService {
 	public DeathView addBelongings(UUID id, NewBelongings in, UUID by, boolean clinical) {
 		notReleased(id);
 		if (in.secondBy().equals(by)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Two people count belongings. Pick the second person.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Two people count belongings. Pick the second person.");
 		}
 		if (jdbc.queryForObject("""
 				SELECT (SELECT count(*) FROM doctor WHERE id = ?) + (SELECT count(*) FROM staff WHERE id = ? AND active)
@@ -390,7 +449,8 @@ public class DeathService {
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		for (String item : in.items()) {
-			jdbc.update("INSERT INTO death_belonging (id, death_id, item, counted_by, second_by, counted_at) VALUES (?, ?, ?, ?, ?, ?)",
+			jdbc.update(
+					"INSERT INTO death_belonging (id, death_id, item, counted_by, second_by, counted_at) VALUES (?, ?, ?, ?, ?, ?)",
 					UUID.randomUUID(), id, item.trim(), by, in.secondBy(), now);
 		}
 		return view(id, clinical);
@@ -399,9 +459,11 @@ public class DeathService {
 	@Transactional
 	public DeathView checkId(UUID id, IdCheck in, UUID by) {
 		notReleased(id);
-		jdbc.update("""
-				UPDATE body_release SET kin_name = ?, kin_relation = ?, id_kind = ?, id_checked_by = ?, id_checked_at = ? WHERE death_id = ?
-				""", in.kinName().trim(), in.relation().trim(), in.idKind().name(), by, OffsetDateTime.now(clock), id);
+		jdbc.update(
+				"""
+						UPDATE body_release SET kin_name = ?, kin_relation = ?, id_kind = ?, id_checked_by = ?, id_checked_at = ? WHERE death_id = ?
+						""",
+				in.kinName().trim(), in.relation().trim(), in.idKind().name(), by, OffsetDateTime.now(clock), id);
 		return view(id, false);
 	}
 
@@ -409,7 +471,8 @@ public class DeathService {
 	@Transactional
 	public DeathView formSigned(UUID id, UUID witness) {
 		notReleased(id);
-		if (jdbc.update("UPDATE body_release SET form_signed_at = ?, form_witness = ? WHERE death_id = ? AND id_checked_at IS NOT NULL",
+		if (jdbc.update(
+				"UPDATE body_release SET form_signed_at = ?, form_witness = ? WHERE death_id = ? AND id_checked_at IS NOT NULL",
 				OffsetDateTime.now(clock), witness, id) == 0) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Check the next of kin's ID first.");
 		}
@@ -432,46 +495,59 @@ public class DeathService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Link their record in emergency before release.");
 		}
 		if (!d.release().ready()) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, d.release().steps().stream()
-				.filter(s -> "WAITING".equals(s.state()))
-				.map(Step::label)
-				.findFirst()
-				.map(l -> "Still to do: " + l + ".")
-				.orElse("A step is still to do."));
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					d.release()
+						.steps()
+						.stream()
+						.filter(s -> "WAITING".equals(s.state()))
+						.map(Step::label)
+						.findFirst()
+						.map(l -> "Still to do: " + l + ".")
+						.orElse("A step is still to do."));
 		}
 		String to = releasedTo == null || releasedTo.isBlank() ? d.release().kinName() : releasedTo.trim();
-		jdbc.update("UPDATE body_release SET released_to = ?, released_by = ?, released_at = ? WHERE death_id = ?", to, by,
-				OffsetDateTime.now(clock), id);
+		jdbc.update("UPDATE body_release SET released_to = ?, released_by = ?, released_at = ? WHERE death_id = ?", to,
+				by, OffsetDateTime.now(clock), id);
 		return view(id, false);
 	}
 
-	// ---- Helpers ---------------------------------------------------------------------------
+	// ---- Helpers
+	// ---------------------------------------------------------------------------
 
 	private Release release(UUID id, UUID patientId, boolean police, boolean cleared) {
-		List<Belonging> things = jdbc.query("""
-				SELECT id, item, counted_by, second_by, counted_at FROM death_belonging WHERE death_id = ? ORDER BY counted_at, item
-				""", (rs, i) -> new Belonging(rs.getObject(1, UUID.class), rs.getString(2), name(rs.getObject(3, UUID.class)),
-				name(rs.getObject(4, UUID.class)), rs.getObject(5, OffsetDateTime.class)), id);
+		List<Belonging> things = jdbc.query(
+				"""
+						SELECT id, item, counted_by, second_by, counted_at FROM death_belonging WHERE death_id = ? ORDER BY counted_at, item
+						""",
+				(rs, i) -> new Belonging(rs.getObject(1, UUID.class), rs.getString(2),
+						name(rs.getObject(3, UUID.class)), name(rs.getObject(4, UUID.class)),
+						rs.getObject(5, OffsetDateTime.class)),
+				id);
 		Long left = patientId == null ? null : billing.bill(patientId).dueKobo();
-		return jdbc.queryForObject("""
-				SELECT kin_name, kin_relation, id_kind, id_checked_by, id_checked_at, form_signed_at, form_witness, bill_talk,
-				    released_to, released_by, released_at
-				FROM body_release WHERE death_id = ?
-				""", (rs, i) -> {
-			OffsetDateTime idAt = rs.getObject(5, OffsetDateTime.class);
-			OffsetDateTime formAt = rs.getObject(6, OffsetDateTime.class);
-			List<Step> steps = new ArrayList<>();
-			steps.add(new Step("SIGNED", "Death record signed", "DONE", null));
-			steps.add(new Step("POLICE", "Police or coroner", !police ? "NOT_NEEDED" : cleared ? "DONE" : "WAITING",
-					!police ? "Not needed, the doctor recorded" : cleared ? "Police report received" : "Waiting for the police report"));
-			steps.add(new Step("ID", "Next of kin ID checked", idAt != null ? "DONE" : "WAITING",
-					idAt != null ? rs.getString(1) + ", " + rs.getString(3) : null));
-			steps.add(new Step("FORM", "Release form signed", formAt != null ? "DONE" : "WAITING", null));
-			boolean ready = steps.stream().noneMatch(s -> "WAITING".equals(s.state()));
-			return new Release(steps, ready, rs.getString(1), rs.getString(2), rs.getString(3), name(rs.getObject(4, UUID.class)),
-					idAt, formAt, name(rs.getObject(7, UUID.class)), rs.getString(8), left, rs.getString(9),
-					name(rs.getObject(10, UUID.class)), rs.getObject(11, OffsetDateTime.class), things);
-		}, id);
+		return jdbc.queryForObject(
+				"""
+						SELECT kin_name, kin_relation, id_kind, id_checked_by, id_checked_at, form_signed_at, form_witness, bill_talk,
+						    released_to, released_by, released_at
+						FROM body_release WHERE death_id = ?
+						""",
+				(rs, i) -> {
+					OffsetDateTime idAt = rs.getObject(5, OffsetDateTime.class);
+					OffsetDateTime formAt = rs.getObject(6, OffsetDateTime.class);
+					List<Step> steps = new ArrayList<>();
+					steps.add(new Step("SIGNED", "Death record signed", "DONE", null));
+					steps.add(new Step("POLICE", "Police or coroner",
+							!police ? "NOT_NEEDED" : cleared ? "DONE" : "WAITING",
+							!police ? "Not needed, the doctor recorded"
+									: cleared ? "Police report received" : "Waiting for the police report"));
+					steps.add(new Step("ID", "Next of kin ID checked", idAt != null ? "DONE" : "WAITING",
+							idAt != null ? rs.getString(1) + ", " + rs.getString(3) : null));
+					steps.add(new Step("FORM", "Release form signed", formAt != null ? "DONE" : "WAITING", null));
+					boolean ready = steps.stream().noneMatch(s -> "WAITING".equals(s.state()));
+					return new Release(steps, ready, rs.getString(1), rs.getString(2), rs.getString(3),
+							name(rs.getObject(4, UUID.class)), idAt, formAt, name(rs.getObject(7, UUID.class)),
+							rs.getString(8), left, rs.getString(9), name(rs.getObject(10, UUID.class)),
+							rs.getObject(11, OffsetDateTime.class), things);
+				}, id);
 	}
 
 	/** Staff and doctors by StaffNames; admins by their own name. */
@@ -483,13 +559,15 @@ public class DeathService {
 		if (n != null) {
 			return n;
 		}
-		return jdbc.queryForList("SELECT first_name || ' ' || last_name FROM admin WHERE id = ?", String.class, id).stream()
+		return jdbc.queryForList("SELECT first_name || ' ' || last_name FROM admin WHERE id = ?", String.class, id)
+			.stream()
 			.findFirst()
 			.orElse(null);
 	}
 
 	private void notReleased(UUID id) {
-		List<Boolean> r = jdbc.queryForList("SELECT released_at IS NOT NULL FROM body_release WHERE death_id = ?", Boolean.class, id);
+		List<Boolean> r = jdbc.queryForList("SELECT released_at IS NOT NULL FROM body_release WHERE death_id = ?",
+				Boolean.class, id);
 		if (r.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that death record.");
 		}
@@ -519,7 +597,9 @@ public class DeathService {
 		if (patientId == null) {
 			return null;
 		}
-		return jdbc.queryForList("SELECT id FROM er_case WHERE patient_id = ? AND status = 'OPEN'", UUID.class, patientId).stream()
+		return jdbc
+			.queryForList("SELECT id FROM er_case WHERE patient_id = ? AND status = 'OPEN'", UUID.class, patientId)
+			.stream()
 			.findFirst()
 			.orElse(null);
 	}

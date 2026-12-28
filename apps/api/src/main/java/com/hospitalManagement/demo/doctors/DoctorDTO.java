@@ -14,75 +14,75 @@ import java.time.LocalTime;
 import lombok.Getter;
 import lombok.Setter;
 
-
 @Getter
 @Setter
 public class DoctorDTO {
-     @NotBlank(message = "First name is required")
-    @Size(min = 2, max = 50, message = "First name must be between 2 and 50 characters")
-    private String firstName;
 
-    @NotBlank(message = "Last name is required")
-    @Size(min = 2, max = 50, message = "Last name must be between 2 and 50 characters")
-    private String lastName;
+	@NotBlank(message = "First name is required")
+	@Size(min = 2, max = 50, message = "First name must be between 2 and 50 characters")
+	private String firstName;
 
-    private String fullName;
+	@NotBlank(message = "Last name is required")
+	@Size(min = 2, max = 50, message = "Last name must be between 2 and 50 characters")
+	private String lastName;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email must be a valid email address")
-    private String email;
+	private String fullName;
 
-    @NotBlank(message = "Phone number is required")
-    @Pattern(regexp = "^\\+?[0-9]{7,15}$", message = "Phone number must be valid and between 7 to 15 digits")
-    private String phoneNumber;
+	@NotBlank(message = "Email is required")
+	@Email(message = "Email must be a valid email address")
+	private String email;
 
-    @NotBlank(message = "Address is required")
-    private String address;
+	@NotBlank(message = "Phone number is required")
+	@Pattern(regexp = "^\\+?[0-9]{7,15}$", message = "Phone number must be valid and between 7 to 15 digits")
+	private String phoneNumber;
 
-    @NotBlank(message = "Gender is required")
-    @Pattern(regexp = "^(Male|Female|Other)$", message = "Gender must be Male, Female, or Other")
-    private String gender;
+	@NotBlank(message = "Address is required")
+	private String address;
 
-    @NotNull(message = "Date of birth is required")
-    @Past(message = "Date of birth must be in the past")
-    private LocalDate dateOfBirth;
+	@NotBlank(message = "Gender is required")
+	@Pattern(regexp = "^(Male|Female|Other)$", message = "Gender must be Male, Female, or Other")
+	private String gender;
 
-    private int age;
+	@NotNull(message = "Date of birth is required")
+	@Past(message = "Date of birth must be in the past")
+	private LocalDate dateOfBirth;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 8, message = "Password must be at least 8 characters")
-    private String password;
+	private int age;
 
-    @NotBlank(message = "Specialization is required")
-    private String specialization;
+	@NotBlank(message = "Password is required")
+	@Size(min = 8, message = "Password must be at least 8 characters")
+	private String password;
 
-    @NotBlank(message = "License number is required")
-    private String licenseNumber;
+	@NotBlank(message = "Specialization is required")
+	private String specialization;
 
-    @NotBlank(message = "Department is required")
-    private String department;
+	@NotBlank(message = "License number is required")
+	private String licenseNumber;
 
-    @NotBlank(message = "Qualifications are required")
-    private String qualifications;
+	@NotBlank(message = "Department is required")
+	private String department;
 
-    @NotNull(message = "Graduation year is required")
-    @Past(message = "Graduation year must be in the past")
-    private LocalDate graduationYear;
+	@NotBlank(message = "Qualifications are required")
+	private String qualifications;
 
-    private int yearsOfExperience;
+	@NotNull(message = "Graduation year is required")
+	@Past(message = "Graduation year must be in the past")
+	private LocalDate graduationYear;
 
-    @NotNull(message = "Joining date is required")
-    @PastOrPresent(message = "Joining date cannot be in the future")
-    private LocalDate joiningDate;
+	private int yearsOfExperience;
 
-    @NotNull(message = "Start time is required")
-    private LocalTime startTime;
+	@NotNull(message = "Joining date is required")
+	@PastOrPresent(message = "Joining date cannot be in the future")
+	private LocalDate joiningDate;
 
-    @NotNull(message = "End time is required")
-    private LocalTime endTime;
+	@NotNull(message = "Start time is required")
+	private LocalTime startTime;
 
-    private String profilePictureUrl;
+	@NotNull(message = "End time is required")
+	private LocalTime endTime;
 
-    private Boolean isAvailable;
+	private String profilePictureUrl;
+
+	private Boolean isAvailable;
 
 }

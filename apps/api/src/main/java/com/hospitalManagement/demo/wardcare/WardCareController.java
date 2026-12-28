@@ -43,7 +43,10 @@ public class WardCareController {
 		return service.recordObs(id, in, by);
 	}
 
-	/** How often this patient's obs are due: every 1, 2, 4, 6, 8, 12 or 24 hours, or null to clear. */
+	/**
+	 * How often this patient's obs are due: every 1, 2, 4, 6, 8, 12 or 24 hours, or null
+	 * to clear.
+	 */
 	@PutMapping("/api/admissions/{id}/obs-every")
 	public void setObsEvery(@PathVariable UUID id, @RequestBody WardCareService.ObsEvery in) {
 		UUID by = clinical();
@@ -91,7 +94,8 @@ public class WardCareController {
 	/** An as-needed dose, within the doctor's gap and daily most. */
 	@PostMapping("/api/ward-meds/{orderId}/prn-doses")
 	@ResponseStatus(HttpStatus.CREATED)
-	public WardCareService.PrnLine prnDose(@PathVariable UUID orderId, @RequestBody @Valid WardCareService.NewPrnDose in) {
+	public WardCareService.PrnLine prnDose(@PathVariable UUID orderId,
+			@RequestBody @Valid WardCareService.NewPrnDose in) {
 		UUID nurse = only(Role.NURSE, "Nurses give medicines on the ward.");
 		AuditFilter.markPatient(service.patientOfOrder(orderId));
 		return service.givePrn(orderId, in, nurse);
@@ -116,7 +120,8 @@ public class WardCareController {
 	}
 
 	@PutMapping("/api/admissions/{id}/handover")
-	public WardCareService.HandoverPatient writeNote(@PathVariable UUID id, @RequestBody @Valid WardCareService.Note in) {
+	public WardCareService.HandoverPatient writeNote(@PathVariable UUID id,
+			@RequestBody @Valid WardCareService.Note in) {
 		UUID by = clinical();
 		AuditFilter.markPatient(service.patientOf(id));
 		return service.writeNote(id, in, by);

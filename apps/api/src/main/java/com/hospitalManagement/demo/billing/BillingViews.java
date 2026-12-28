@@ -8,7 +8,10 @@ import java.util.UUID;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
-/** What the billing endpoints send and take. Money is in kobo; the apps format it as naira. */
+/**
+ * What the billing endpoints send and take. Money is in kobo; the apps format it as
+ * naira.
+ */
 public final class BillingViews {
 
 	private BillingViews() {
@@ -18,14 +21,16 @@ public final class BillingViews {
 			OffsetDateTime createdAt, long discountKobo, String discountReason) {
 	}
 
-	public record Deposit(String reference, long amountKobo, long leftKobo, Payment.Method method, OffsetDateTime takenAt) {
+	public record Deposit(String reference, long amountKobo, long leftKobo, Payment.Method method,
+			OffsetDateTime takenAt) {
 	}
 
 	public record Refund(String reference, long amountKobo, String method, String reason, String givenBy,
 			OffsetDateTime givenAt, String from) {
 	}
 
-	public record NewDeposit(@jakarta.validation.constraints.Min(100) @jakarta.validation.constraints.Max(100_000_000_00L) long amountKobo,
+	public record NewDeposit(
+			@jakarta.validation.constraints.Min(100) @jakarta.validation.constraints.Max(100_000_000_00L) long amountKobo,
 			@NotNull Payment.Method method) {
 	}
 
@@ -50,7 +55,8 @@ public final class BillingViews {
 	}
 
 	public record Bill(UUID patientId, String patientName, String hospitalNumber, long dueKobo, List<Line> due,
-			List<Paid> paid, boolean onlinePayment, long depositLeftKobo, List<Deposit> deposits, List<Refund> refunds) {
+			List<Paid> paid, boolean onlinePayment, long depositLeftKobo, List<Deposit> deposits,
+			List<Refund> refunds) {
 	}
 
 	public record PickCharges(@NotEmpty List<UUID> chargeIds) {
@@ -65,17 +71,18 @@ public final class BillingViews {
 	public record PaymentState(String reference, Payment.Status status, String receipt, long amountKobo) {
 	}
 
-	public record Receipt(String receipt, String reference, String patientName, String hospitalNumber,
-			long amountKobo, Payment.Method method, String channel, OffsetDateTime paidAt, List<Line> lines) {
+	public record Receipt(String receipt, String reference, String patientName, String hospitalNumber, long amountKobo,
+			Payment.Method method, String channel, OffsetDateTime paidAt, List<Line> lines) {
 	}
 
 	/**
-	 * takenKobo is new money in: payments (not from a deposit) and deposits. takenByKind counts lines paid in the
-	 * period, from a deposit or not. refundedKobo went back out; depositsHeldKobo is left on deposits now.
+	 * takenKobo is new money in: payments (not from a deposit) and deposits. takenByKind
+	 * counts lines paid in the period, from a deposit or not. refundedKobo went back out;
+	 * depositsHeldKobo is left on deposits now.
 	 */
 	public record Money(String period, long takenKobo, long owedKobo, Map<Charge.Kind, Long> takenByKind,
-			Map<Payment.Method, Long> takenByMethod, Map<Charge.Kind, Long> owedByKind, long payments,
-			long needsReview, long depositsTakenKobo, long depositsHeldKobo, long refundedKobo, long discountedKobo) {
+			Map<Payment.Method, Long> takenByMethod, Map<Charge.Kind, Long> owedByKind, long payments, long needsReview,
+			long depositsTakenKobo, long depositsHeldKobo, long refundedKobo, long discountedKobo) {
 	}
 
 	/** Prices the screens show before something is ordered. */

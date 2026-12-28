@@ -35,7 +35,10 @@ public class AppointmentController {
 		this.currentUserService = currentUserService;
 	}
 
-	/** Patients book for themselves or for family who agreed to it. Staff may book for anyone. */
+	/**
+	 * Patients book for themselves or for family who agreed to it. Staff may book for
+	 * anyone.
+	 */
 	@PostMapping
 	public ResponseEntity<AppointmentDTO> createAppointment(@RequestBody @Valid AppointmentDTO dto) {
 		requireSelfIfPatient(dto.getPatientId());
@@ -58,8 +61,7 @@ public class AppointmentController {
 
 	/** Full bookings with patient names: staff only (see SecurityConfig). */
 	@GetMapping("/doctor/{doctorId}")
-	public ResponseEntity<Page<AppointmentDTO>> getDoctorAppointments(@PathVariable UUID doctorId,
-			Pageable pageable) {
+	public ResponseEntity<Page<AppointmentDTO>> getDoctorAppointments(@PathVariable UUID doctorId, Pageable pageable) {
 		return ResponseEntity.ok(appointmentService.getDoctorsAppointment(doctorId, pageable));
 	}
 

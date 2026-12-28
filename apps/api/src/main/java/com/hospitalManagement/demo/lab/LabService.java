@@ -30,7 +30,10 @@ import com.hospitalManagement.demo.staff.StaffNames;
 import com.hospitalManagement.demo.visits.PatientSummaries;
 import com.hospitalManagement.demo.visits.VisitViews.PatientSummary;
 
-/** Tests the doctor orders, the lab's reports, and the doctor's sign-off before a patient sees them. */
+/**
+ * Tests the doctor orders, the lab's reports, and the doctor's sign-off before a patient
+ * sees them.
+ */
 @Service
 public class LabService {
 
@@ -75,15 +78,15 @@ public class LabService {
 		this.clock = clock;
 	}
 
-	// ---- Catalogue ------------------------------------------------------------------------
+	// ---- Catalogue
+	// ------------------------------------------------------------------------
 
 	public List<LabViews.Test> tests() {
 		Map<String, List<LabViews.TestItem>> items = new LinkedHashMap<>();
-		jdbc.query("SELECT test_code, label, unit FROM lab_test_item ORDER BY test_code, position",
-				rs -> {
-					items.computeIfAbsent(rs.getString(1), k -> new ArrayList<>())
-						.add(new LabViews.TestItem(rs.getString(2), rs.getString(3)));
-				});
+		jdbc.query("SELECT test_code, label, unit FROM lab_test_item ORDER BY test_code, position", rs -> {
+			items.computeIfAbsent(rs.getString(1), k -> new ArrayList<>())
+				.add(new LabViews.TestItem(rs.getString(2), rs.getString(3)));
+		});
 		return jdbc.query("SELECT code, name, kind FROM lab_test ORDER BY position",
 				(rs, i) -> new LabViews.Test(rs.getString(1), rs.getString(2), rs.getString(3),
 						items.getOrDefault(rs.getString(1), List.of())));
@@ -93,7 +96,8 @@ public class LabService {
 		return tests().stream().collect(Collectors.toMap(LabViews.Test::code, Function.identity()));
 	}
 
-	// ---- Orders ---------------------------------------------------------------------------
+	// ---- Orders
+	// ---------------------------------------------------------------------------
 
 	@Transactional
 	public List<LabViews.Order> order(UUID doctorId, LabViews.NewOrder in) {
@@ -137,7 +141,10 @@ public class LabService {
 				OffsetDateTime.now(clock).minus(Duration.ofDays(2))));
 	}
 
-	/** Everything still waiting for a sample or a result, oldest first. For the lab and nurses. */
+	/**
+	 * Everything still waiting for a sample or a result, oldest first. For the lab and
+	 * nurses.
+	 */
 	@Transactional(readOnly = true)
 	public List<LabViews.Order> open() {
 		List<LabOrder> list = new ArrayList<>(orders.findByStatusInOrderByOrderedAt(OPEN));
@@ -153,7 +160,8 @@ public class LabService {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the doctor who ordered it can cancel it.");
 		}
 		if (!OPEN.contains(o.getStatus())) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "The result is already in, so it cannot be cancelled.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"The result is already in, so it cannot be cancelled.");
 		}
 		o.setStatus(LabOrder.Status.CANCELLED);
 		o.setCancelledAt(OffsetDateTime.now(clock));
@@ -165,7 +173,8 @@ public class LabService {
 	public LabViews.Order collect(UUID orderId, UUID by) {
 		LabOrder o = find(orderId);
 		if (o.getStatus() != LabOrder.Status.ORDERED) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This sample was already taken, or the order is closed.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"This sample was already taken, or the order is closed.");
 		}
 		o.setStatus(LabOrder.Status.COLLECTED);
 		o.setCollectedBy(by);
@@ -173,13 +182,15 @@ public class LabService {
 		return views(List.of(o)).get(0);
 	}
 
-	// ---- Results --------------------------------------------------------------------------
+	// ---- Results
+	// --------------------------------------------------------------------------
 
 	@Transactional
 	public LabViews.Result report(UUID orderId, UUID by, LabViews.Report in) {
 		LabOrder o = find(orderId);
 		if (!OPEN.contains(o.getStatus())) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This order already has a result, or was cancelled.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"This order already has a result, or was cancelled.");
 		}
 		LabResult r = new LabResult();
 		r.setOrderId(o.getId());
@@ -204,7 +215,10 @@ public class LabService {
 		return detail(r, o);
 	}
 
-	/** Results waiting for this doctor: critical first, then anything outside range, then oldest. */
+	/**
+	 * Results waiting for this doctor: critical first, then anything outside range, then
+	 * oldest.
+	 */
 	@Transactional(readOnly = true)
 	public List<LabViews.ResultSummary> toReview(UUID doctorId) {
 		List<LabOrder> mine = orders.findByOrderedByIdAndStatusOrderByOrderedAt(doctorId, LabOrder.Status.RESULTED);
@@ -213,9 +227,11 @@ public class LabService {
 		return results.findByOrderIdIn(views.keySet())
 			.stream()
 			.map(r -> new LabViews.ResultSummary(r.getId(), views.get(r.getOrderId()), r.getReportedAt(),
-					worst(r).name(), r.getSignedAt() != null, worst(r) == LabResultValue.Flag.CRITICAL && seenAt(r.getId()) == null,
+					worst(r).name(), r.getSignedAt() != null,
+					worst(r) == LabResultValue.Flag.CRITICAL && seenAt(r.getId()) == null,
 					!corrections(r.getId()).isEmpty()))
-			.sorted(Comparator.comparing((LabViews.ResultSummary s) -> SEVERITY.indexOf(LabResultValue.Flag.valueOf(s.worstFlag())))
+			.sorted(Comparator
+				.comparing((LabViews.ResultSummary s) -> SEVERITY.indexOf(LabResultValue.Flag.valueOf(s.worstFlag())))
 				.thenComparing(LabViews.ResultSummary::reportedAt))
 			.toList();
 	}
@@ -231,7 +247,8 @@ public class LabService {
 		LabResult r = findResult(resultId);
 		LabOrder o = find(r.getOrderId());
 		if (!o.getOrderedBy().getId().equals(doctorId)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the doctor who ordered this test can sign it off.");
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Only the doctor who ordered this test can sign it off.");
 		}
 		if (o.getStatus() != LabOrder.Status.RESULTED) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This result is already signed.");
@@ -241,30 +258,37 @@ public class LabService {
 		r.setPatientMessage(message.trim());
 		o.setStatus(LabOrder.Status.SIGNED);
 		// Signing a result means the doctor has seen any critical value in it.
-		jdbc.update("UPDATE lab_result SET critical_seen_by = ?, critical_seen_at = ? WHERE id = ? AND critical_seen_at IS NULL",
+		jdbc.update(
+				"UPDATE lab_result SET critical_seen_by = ?, critical_seen_at = ? WHERE id = ? AND critical_seen_at IS NULL",
 				doctorId, r.getSignedAt(), r.getId());
 		return detail(r, o);
 	}
 
-	/** The ordering doctor says they have seen a critical value. It stops showing as an alert. */
+	/**
+	 * The ordering doctor says they have seen a critical value. It stops showing as an
+	 * alert.
+	 */
 	@Transactional
 	public LabViews.Result criticalSeen(UUID resultId, UUID doctorId) {
 		LabResult r = findResult(resultId);
 		LabOrder o = find(r.getOrderId());
 		if (!o.getOrderedBy().getId().equals(doctorId)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the doctor who ordered this test can mark it seen.");
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Only the doctor who ordered this test can mark it seen.");
 		}
 		if (worst(r) != LabResultValue.Flag.CRITICAL) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This result has no critical value.");
 		}
-		jdbc.update("UPDATE lab_result SET critical_seen_by = ?, critical_seen_at = ? WHERE id = ? AND critical_seen_at IS NULL",
+		jdbc.update(
+				"UPDATE lab_result SET critical_seen_by = ?, critical_seen_at = ? WHERE id = ? AND critical_seen_at IS NULL",
 				doctorId, OffsetDateTime.now(clock), resultId);
 		return detail(r, o);
 	}
 
 	/**
-	 * The lab corrects a sent result. The old report is kept with the reason. A signed result goes
-	 * back to the doctor to sign again, so the patient never reads a message about old values.
+	 * The lab corrects a sent result. The old report is kept with the reason. A signed
+	 * result goes back to the doctor to sign again, so the patient never reads a message
+	 * about old values.
 	 */
 	@Transactional
 	public LabViews.Result correct(UUID resultId, UUID by, LabViews.Correct in) {
@@ -273,16 +297,18 @@ public class LabService {
 		if (!REPORTED.contains(o.getStatus())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only a sent result can be corrected.");
 		}
-		jdbc.update("""
-				INSERT INTO lab_result_correction (id, result_id, reason, old_summary, old_values, was_signed_by, was_signed_at,
-				    was_patient_message, corrected_by, corrected_at)
-				SELECT ?, r.id, ?, r.summary,
-				    (SELECT coalesce(jsonb_agg(jsonb_build_object('label', v.label, 'value', v.value, 'unit', v.unit,
-				        'range_text', v.range_text, 'flag', v.flag) ORDER BY v.position), '[]'::jsonb)
-				     FROM lab_result_value v WHERE v.result_id = r.id),
-				    r.signed_by, r.signed_at, r.patient_message, ?, ?
-				FROM lab_result r WHERE r.id = ?
-				""", UUID.randomUUID(), in.reason().trim(), by, OffsetDateTime.now(clock), resultId);
+		jdbc.update(
+				"""
+						INSERT INTO lab_result_correction (id, result_id, reason, old_summary, old_values, was_signed_by, was_signed_at,
+						    was_patient_message, corrected_by, corrected_at)
+						SELECT ?, r.id, ?, r.summary,
+						    (SELECT coalesce(jsonb_agg(jsonb_build_object('label', v.label, 'value', v.value, 'unit', v.unit,
+						        'range_text', v.range_text, 'flag', v.flag) ORDER BY v.position), '[]'::jsonb)
+						     FROM lab_result_value v WHERE v.result_id = r.id),
+						    r.signed_by, r.signed_at, r.patient_message, ?, ?
+						FROM lab_result r WHERE r.id = ?
+						""",
+				UUID.randomUUID(), in.reason().trim(), by, OffsetDateTime.now(clock), resultId);
 		// Remove the old lines first, so the new ones can take the same positions.
 		r.getValues().clear();
 		results.saveAndFlush(r);
@@ -317,11 +343,15 @@ public class LabService {
 				SELECT o.id FROM lab_order o JOIN lab_result r ON r.order_id = o.id
 				WHERE o.status IN ('RESULTED', 'SIGNED') AND r.reported_at > ? ORDER BY r.reported_at DESC
 				""", UUID.class, OffsetDateTime.now(clock).minusDays(days));
-		Map<UUID, LabOrder> byId = orders.findAllById(ids).stream().collect(Collectors.toMap(LabOrder::getId, Function.identity()));
+		Map<UUID, LabOrder> byId = orders.findAllById(ids)
+			.stream()
+			.collect(Collectors.toMap(LabOrder::getId, Function.identity()));
 		return views(ids.stream().map(byId::get).toList());
 	}
 
-	/** A patient's results. Patients see only signed ones; staff see everything reported. */
+	/**
+	 * A patient's results. Patients see only signed ones; staff see everything reported.
+	 */
 	@Transactional(readOnly = true)
 	public List<LabViews.PatientResult> forPatient(UUID patientId, boolean signedOnly) {
 		Map<String, LabViews.Test> tests = catalogue();
@@ -351,11 +381,13 @@ public class LabService {
 		return find(findResult(resultId).getOrderId()).getPatient().getId();
 	}
 
-	// ---- Helpers ----------------------------------------------------------------------------
+	// ---- Helpers
+	// ----------------------------------------------------------------------------
 
 	private LabViews.Result detail(LabResult r, LabOrder o) {
 		List<Object[]> seen = jdbc.query("SELECT critical_seen_at, critical_seen_by FROM lab_result WHERE id = ?",
-				(rs, i) -> new Object[] { rs.getObject(1, OffsetDateTime.class), rs.getObject(2, UUID.class) }, r.getId());
+				(rs, i) -> new Object[] { rs.getObject(1, OffsetDateTime.class), rs.getObject(2, UUID.class) },
+				r.getId());
 		OffsetDateTime seenAt = seen.isEmpty() ? null : (OffsetDateTime) seen.get(0)[0];
 		String seenBy = seen.isEmpty() ? null : staffNames.of((UUID) seen.get(0)[1]);
 		return new LabViews.Result(r.getId(), views(List.of(o)).get(0), r.getSummary(), r.getReportedAt(),
@@ -373,23 +405,30 @@ public class LabService {
 		List<Object[]> rows = jdbc.query("""
 				SELECT id, corrected_at, corrected_by, reason, old_summary, was_signed_by FROM lab_result_correction
 				WHERE result_id = ? ORDER BY corrected_at
-				""", (rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getObject(2, OffsetDateTime.class),
-				rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class) }, resultId);
+				""",
+				(rs, i) -> new Object[] { rs.getObject(1, UUID.class), rs.getObject(2, OffsetDateTime.class),
+						rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class) },
+				resultId);
 		List<LabViews.Correction> out = new ArrayList<>();
 		for (Object[] c : rows) {
-			List<LabViews.OldValue> old = jdbc.query("""
-					SELECT x.label, x.value, x.unit, x.range_text, x.flag FROM lab_result_correction c,
-					    jsonb_to_recordset(c.old_values) AS x(label text, value text, unit text, range_text text, flag text)
-					WHERE c.id = ?
-					""", (rs, i) -> new LabViews.OldValue(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-					rs.getString(5)), c[0]);
-			out.add(new LabViews.Correction((OffsetDateTime) c[1], staffNames.of((UUID) c[2]), (String) c[3], (String) c[4], old,
-					c[5] != null, staffNames.of((UUID) c[5])));
+			List<LabViews.OldValue> old = jdbc.query(
+					"""
+							SELECT x.label, x.value, x.unit, x.range_text, x.flag FROM lab_result_correction c,
+							    jsonb_to_recordset(c.old_values) AS x(label text, value text, unit text, range_text text, flag text)
+							WHERE c.id = ?
+							""",
+					(rs, i) -> new LabViews.OldValue(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+							rs.getString(5)),
+					c[0]);
+			out.add(new LabViews.Correction((OffsetDateTime) c[1], staffNames.of((UUID) c[2]), (String) c[3],
+					(String) c[4], old, c[5] != null, staffNames.of((UUID) c[5])));
 		}
 		return out;
 	}
 
-	/** Each value with up to three earlier readings of the same thing for this patient. */
+	/**
+	 * Each value with up to three earlier readings of the same thing for this patient.
+	 */
 	private List<LabViews.Value> values(LabResult r, LabOrder o) {
 		List<LabOrder> earlier = orders
 			.findByPatientIdAndTestCodeAndStatusIn(o.getPatient().getId(), o.getTestCode(), REPORTED)

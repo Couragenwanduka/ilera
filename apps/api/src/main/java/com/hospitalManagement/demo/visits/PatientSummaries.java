@@ -14,7 +14,10 @@ import org.springframework.stereotype.Component;
 import com.hospitalManagement.demo.patients.Patient;
 import com.hospitalManagement.demo.visits.VisitViews.PatientSummary;
 
-/** The short patient line every clinical screen shows: name, number, age, sex and allergies. */
+/**
+ * The short patient line every clinical screen shows: name, number, age, sex and
+ * allergies.
+ */
 @Component
 public class PatientSummaries {
 

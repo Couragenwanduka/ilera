@@ -49,7 +49,10 @@ import com.hospitalManagement.demo.security.Role;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Phase 3: the prediction log, its outcomes, and the de-identified copy, against Postgres. */
+/**
+ * Phase 3: the prediction log, its outcomes, and the de-identified copy, against
+ * Postgres.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -189,7 +192,8 @@ class ModelsIntegrationTest {
 		next.setMissedAt(OffsetDateTime.now());
 		appointments.save(next);
 		call(post("/api/admin/models/run"), adminToken, 200);
-		assertThat(jdbc.queryForObject("SELECT outcome FROM prediction WHERE subject_id = ?", Integer.class, next.getId()))
+		assertThat(
+				jdbc.queryForObject("SELECT outcome FROM prediction WHERE subject_id = ?", Integer.class, next.getId()))
 			.isEqualTo(1);
 
 		// The prediction itself can never change, nor be deleted.
@@ -265,7 +269,8 @@ class ModelsIntegrationTest {
 			bodies.add(body + " secret=" + ex.getRequestHeaders().getFirst("X-Ml-Secret"));
 			int n = json.readTree(body).get("rows").size();
 			String scores = String.join(",", java.util.Collections.nCopies(n, "0.42"));
-			byte[] out = ("{\"model\":\"missed-ml\",\"version\":\"3\",\"data\":\"synthetic\",\"scores\":[" + scores + "]}")
+			byte[] out = ("{\"model\":\"missed-ml\",\"version\":\"3\",\"data\":\"synthetic\",\"scores\":[" + scores
+					+ "]}")
 				.getBytes(StandardCharsets.UTF_8);
 			ex.getResponseHeaders().add("Content-Type", "application/json");
 			ex.sendResponseHeaders(200, out.length);
@@ -316,11 +321,13 @@ class ModelsIntegrationTest {
 
 	private UUID reading(Patient p, int respRate, String note) {
 		UUID visit = UUID.randomUUID();
-		jdbc.update("INSERT INTO visit (id, patient_id, kind, priority, status, checked_in_by) VALUES (?, ?, 'WALK_IN', 'ROUTINE', 'READY', ?)",
+		jdbc.update(
+				"INSERT INTO visit (id, patient_id, kind, priority, status, checked_in_by) VALUES (?, ?, 'WALK_IN', 'ROUTINE', 'READY', ?)",
 				visit, p.getId(), UUID.randomUUID());
 		UUID id = UUID.randomUUID();
-		jdbc.update("INSERT INTO vital_signs (id, visit_id, patient_id, resp_rate, pulse, spo2, consciousness, on_oxygen, note,"
-				+ " sent, recorded_by, recorded_at) VALUES (?, ?, ?, ?, 96, 95, 'ALERT', false, ?, true, ?, now() - interval '3 hours')",
+		jdbc.update(
+				"INSERT INTO vital_signs (id, visit_id, patient_id, resp_rate, pulse, spo2, consciousness, on_oxygen, note,"
+						+ " sent, recorded_by, recorded_at) VALUES (?, ?, ?, ?, 96, 95, 'ALERT', false, ?, true, ?, now() - interval '3 hours')",
 				id, visit, p.getId(), respRate, note, UUID.randomUUID());
 		return id;
 	}
@@ -372,11 +379,13 @@ class ModelsIntegrationTest {
 		assertThat(sent).contains("\"resp_rate\":26", "\"age_band\":\"65-69\"")
 			.doesNotContain("Tobi", "Ngozi", "Private note", yesReading.toString(), yes.getId().toString());
 
-		// Two days after the reading, the outcome is filled in from the reading's time: not admitted.
+		// Two days after the reading, the outcome is filled in from the reading's time:
+		// not admitted.
 		jdbc.update("UPDATE vital_signs SET recorded_at = now() - interval '3 days' WHERE id = ?", yesReading);
 		call(post("/api/admin/models/run"), adminToken, 200);
-		assertThat(jdbc.queryForObject("SELECT outcome FROM prediction WHERE model = 'deterioration-ml' AND subject_id = ?",
-				Integer.class, yesReading))
+		assertThat(jdbc.queryForObject(
+				"SELECT outcome FROM prediction WHERE model = 'deterioration-ml' AND subject_id = ?", Integer.class,
+				yesReading))
 			.isZero();
 		JsonNode card = call(get("/api/admin/models"), adminToken, 200).get("models").get(1);
 		assertThat(card.get("card").get("model").asString()).isEqualTo("deterioration-ml");

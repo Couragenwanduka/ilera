@@ -25,7 +25,10 @@ import com.hospitalManagement.demo.visits.VisitViews.VisitDetail;
 
 import jakarta.validation.Valid;
 
-/** The clinic floor. SecurityConfig lets nurses, doctors and admins in; some actions are narrower. */
+/**
+ * The clinic floor. SecurityConfig lets nurses, doctors and admins in; some actions are
+ * narrower.
+ */
 @RestController
 @RequestMapping("/api/visits")
 public class VisitController {
@@ -113,7 +116,9 @@ public class VisitController {
 		return service.finish(id, doctorId());
 	}
 
-	/** The visit note, or no content when none is written yet. Doctors and nurses read it. */
+	/**
+	 * The visit note, or no content when none is written yet. Doctors and nurses read it.
+	 */
 	@GetMapping("/{id}/note")
 	public org.springframework.http.ResponseEntity<VisitNoteService.Note> note(@PathVariable UUID id) {
 		SignedInUser me = currentUser.signedIn();
@@ -126,7 +131,10 @@ public class VisitController {
 				: org.springframework.http.ResponseEntity.ok(n);
 	}
 
-	/** Saves the draft. The same call is used for every save; finishing the visit locks it. */
+	/**
+	 * Saves the draft. The same call is used for every save; finishing the visit locks
+	 * it.
+	 */
 	@PutMapping("/{id}/note")
 	public VisitNoteService.Note saveNote(@PathVariable UUID id, @RequestBody @Valid VisitNoteService.Draft draft) {
 		AuditFilter.markPatient(service.patientOf(id));

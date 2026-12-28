@@ -58,8 +58,8 @@ class ForecastServiceTest {
 				new StayRow(WARD, TODAY.minusDays(2), null),
 				// Overdue: home from today.
 				new StayRow(WARD, TODAY.minusDays(9), TODAY.minusDays(1)));
-		WardOutlook w = ForecastService.outlook(WARD, "Ward 2", 10, stays,
-				List.of(new StayRow(WARD, TODAY, null)), 4.0, TODAY);
+		WardOutlook w = ForecastService.outlook(WARD, "Ward 2", 10, stays, List.of(new StayRow(WARD, TODAY, null)), 4.0,
+				TODAY);
 		assertThat(w.fromDoctor()).isEqualTo(2);
 		// The waiting one, with no day given, is guessed by the usual stay too.
 		assertThat(w.fromHistory()).isEqualTo(2);
@@ -77,8 +77,8 @@ class ForecastServiceTest {
 
 	@Test
 	void withNoHistoryAStayWithoutADayCountsAllWeek() {
-		WardOutlook w = ForecastService.outlook(WARD, "ICU", 4, List.of(new StayRow(WARD, TODAY, null)), List.of(), null,
-				TODAY);
+		WardOutlook w = ForecastService.outlook(WARD, "ICU", 4, List.of(new StayRow(WARD, TODAY, null)), List.of(),
+				null, TODAY);
 		assertThat(w.unknown()).isEqualTo(1);
 		assertThat(w.days().get(6).inUse()).isEqualTo(1);
 		assertThat(w.usualStayDays()).isNull();

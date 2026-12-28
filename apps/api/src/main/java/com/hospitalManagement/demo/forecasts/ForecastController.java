@@ -37,7 +37,10 @@ public class ForecastController {
 		return service.beds();
 	}
 
-	/** Names and hospital numbers only: the desk looks up how to reach the patient in the record. */
+	/**
+	 * Names and hospital numbers only: the desk looks up how to reach the patient in the
+	 * record.
+	 */
 	@GetMapping("/missed")
 	public ForecastViews.Missed missed() {
 		only(Set.of(Role.NURSE, Role.ADMIN), "The front desk and the admin see the reminder list.");

@@ -26,8 +26,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Medicines a doctor prescribed. NEW → PREPARING → READY → COLLECTED, or CANCELLED.
- * The person who marks it ready is not the person who prepared it.
+ * Medicines a doctor prescribed. NEW → PREPARING → READY → COLLECTED, or CANCELLED. The
+ * person who marks it ready is not the person who prepared it.
  */
 @Entity
 @Table(name = "prescription")

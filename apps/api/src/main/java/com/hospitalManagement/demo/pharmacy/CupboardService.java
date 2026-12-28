@@ -19,9 +19,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * The medicine cupboard on each ward. The pharmacy issues units from its shelf; each dose a nurse
- * gives takes units off; a count sets the number right. A dose is never held for the count: when
- * more was given than the cupboard shows, the number goes below zero and asks for a count.
+ * The medicine cupboard on each ward. The pharmacy issues units from its shelf; each dose
+ * a nurse gives takes units off; a count sets the number right. A dose is never held for
+ * the count: when more was given than the cupboard shows, the number goes below zero and
+ * asks for a count.
  */
 @Service
 public class CupboardService {
@@ -72,11 +73,15 @@ public class CupboardService {
 		return jdbc.query("""
 				SELECT reason, change, note, done_by, done_at FROM ward_stock_move
 				WHERE ward_id = ? AND medicine_id = ? ORDER BY done_at DESC LIMIT 30
-				""", (rs, i) -> new Move(rs.getString(1), rs.getInt(2), rs.getString(3),
-				staffNames.of(rs.getObject(4, UUID.class)), rs.getObject(5, OffsetDateTime.class)), wardId, medicineId);
+				""",
+				(rs, i) -> new Move(rs.getString(1), rs.getInt(2), rs.getString(3),
+						staffNames.of(rs.getObject(4, UUID.class)), rs.getObject(5, OffsetDateTime.class)),
+				wardId, medicineId);
 	}
 
-	/** The pharmacy sends units to a ward. They come off the shelf, oldest expiry first. */
+	/**
+	 * The pharmacy sends units to a ward. They come off the shelf, oldest expiry first.
+	 */
 	@Transactional
 	public List<Line> issue(UUID wardId, Issue in, UUID pharmacist) {
 		String wardName = ward(wardId);
@@ -101,12 +106,16 @@ public class CupboardService {
 		return cupboard(wardId);
 	}
 
-	/** A nurse or pharmacist counts what is in the cupboard. The difference is kept with the count. */
+	/**
+	 * A nurse or pharmacist counts what is in the cupboard. The difference is kept with
+	 * the count.
+	 */
 	@Transactional
 	public List<Line> count(UUID wardId, UUID medicineId, Count in, UUID by) {
 		ward(wardId);
-		List<Integer> now = jdbc.queryForList("SELECT on_hand FROM ward_stock WHERE ward_id = ? AND medicine_id = ? FOR UPDATE",
-				Integer.class, wardId, medicineId);
+		List<Integer> now = jdbc.queryForList(
+				"SELECT on_hand FROM ward_stock WHERE ward_id = ? AND medicine_id = ? FOR UPDATE", Integer.class,
+				wardId, medicineId);
 		if (now.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This medicine is not kept on this ward.");
 		}
@@ -119,7 +128,8 @@ public class CupboardService {
 					VALUES (?, ?, ?, ?, 'COUNTED', ?, ?, ?)
 					""", UUID.randomUUID(), wardId, medicineId, diff, note, by, at);
 		}
-		jdbc.update("UPDATE ward_stock SET on_hand = ?, counted_by = ?, counted_at = ? WHERE ward_id = ? AND medicine_id = ?",
+		jdbc.update(
+				"UPDATE ward_stock SET on_hand = ?, counted_by = ?, counted_at = ? WHERE ward_id = ? AND medicine_id = ?",
 				in.count(), by, at, wardId, medicineId);
 		return cupboard(wardId);
 	}

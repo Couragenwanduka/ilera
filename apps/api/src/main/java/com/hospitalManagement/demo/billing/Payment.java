@@ -14,7 +14,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Money for some charges. Desk payments succeed at once; Paystack ones wait for Paystack to confirm. */
+/**
+ * Money for some charges. Desk payments succeed at once; Paystack ones wait for Paystack
+ * to confirm.
+ */
 @Entity
 @Table(name = "payment")
 @Getter
@@ -24,7 +27,10 @@ public class Payment {
 
 	public enum Method {
 
-		/** DEPOSIT: paid from money the patient left with us earlier; no new money came in. */
+		/**
+		 * DEPOSIT: paid from money the patient left with us earlier; no new money came
+		 * in.
+		 */
 		CASH, CARD_AT_DESK, TRANSFER_AT_DESK, PAYSTACK, DEPOSIT
 
 	}

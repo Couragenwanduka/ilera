@@ -97,7 +97,8 @@ class PharmacyStockIntegrationTest {
 		adminToken = admin();
 		medicineId = UUID.randomUUID().toString();
 		// A medicine of this test's own, so the shared seeded stock is never touched.
-		jdbc.update("INSERT INTO medicine (id, name, strength, form, shelf, in_stock, reorder_level) VALUES (?::uuid, ?, '10 mg', 'tablets', 'T1', 0, 20)",
+		jdbc.update(
+				"INSERT INTO medicine (id, name, strength, form, shelf, in_stock, reorder_level) VALUES (?::uuid, ?, '10 mg', 'tablets', 'T1', 0, 20)",
 				medicineId, "Testamol " + run);
 		doctorToken = doctor("A");
 		otherDoctorToken = doctor("B");
@@ -150,8 +151,8 @@ class PharmacyStockIntegrationTest {
 
 	private String staff(Role role, String tag) {
 		String email = role.name().toLowerCase() + tag + "-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(), role,
-				"Unit", email, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(),
+				role, "Unit", email, "08000000011", PASSWORD));
 		return "Bearer " + jwt.generateToken(email, role.authority());
 	}
 
@@ -180,9 +181,12 @@ class PharmacyStockIntegrationTest {
 	}
 
 	private String dispense(int quantity, int expected) throws Exception {
-		String id = call(post("/api/prescriptions"), doctorToken, Map.of("patientId", ada.getId(), "items",
-				List.of(Map.of("medicineId", medicineId, "directions", "Take 1 tablet a day.", "quantity", quantity))), 201)
-			.get("id").asString();
+		String id = call(post("/api/prescriptions"), doctorToken,
+				Map.of("patientId", ada.getId(), "items", List
+					.of(Map.of("medicineId", medicineId, "directions", "Take 1 tablet a day.", "quantity", quantity))),
+				201)
+			.get("id")
+			.asString();
 		call(post("/api/prescriptions/" + id + "/start"), pharmacistToken, null, 200);
 		call(post("/api/prescriptions/" + id + "/ready"), secondPharmacistToken, null, expected);
 		return id;
@@ -209,8 +213,10 @@ class PharmacyStockIntegrationTest {
 		assertThat(left.get(0).get("left").asInt()).isEqualTo(28);
 		assertThat(stock()).isEqualTo(28);
 
-		// The late batch goes out of date: none of it can be given, and it shows on the expiry list.
-		jdbc.update("UPDATE medicine_batch SET expires_on = ? WHERE medicine_id = ?::uuid AND batch_no = 'LATE'", today, medicineId);
+		// The late batch goes out of date: none of it can be given, and it shows on the
+		// expiry list.
+		jdbc.update("UPDATE medicine_batch SET expires_on = ? WHERE medicine_id = ?::uuid AND batch_no = 'LATE'", today,
+				medicineId);
 		dispense(2, 409);
 		JsonNode expiry = call(get("/api/pharmacy/expiry?days=30"), adminToken, null, 200);
 		assertThat(expiry.get("expired").asInt()).isGreaterThanOrEqualTo(1);
@@ -218,10 +224,13 @@ class PharmacyStockIntegrationTest {
 
 		// A count cannot hide stock that a batch still holds.
 		call(post("/api/medicines/" + medicineId + "/count"), pharmacistToken, Map.of("inStock", 5), 409);
-		call(post("/api/pharmacy/batches/" + lateId + "/write-off"), pharmacistToken, Map.of("quantity", 29, "reason", "EXPIRED"), 400);
-		call(post("/api/pharmacy/batches/" + lateId + "/write-off"), pharmacistToken, Map.of("quantity", 28, "reason", "EXPIRED"), 200);
+		call(post("/api/pharmacy/batches/" + lateId + "/write-off"), pharmacistToken,
+				Map.of("quantity", 29, "reason", "EXPIRED"), 400);
+		call(post("/api/pharmacy/batches/" + lateId + "/write-off"), pharmacistToken,
+				Map.of("quantity", 28, "reason", "EXPIRED"), 200);
 		assertThat(stock()).isZero();
-		Integer writtenOff = jdbc.queryForObject("SELECT count(*) FROM stock_movement WHERE medicine_id = ?::uuid AND reason = 'WRITTEN_OFF'",
+		Integer writtenOff = jdbc.queryForObject(
+				"SELECT count(*) FROM stock_movement WHERE medicine_id = ?::uuid AND reason = 'WRITTEN_OFF'",
 				Integer.class, medicineId);
 		assertThat(writtenOff).isEqualTo(1);
 	}
@@ -238,10 +247,12 @@ class PharmacyStockIntegrationTest {
 		assertThat(asked.get("totalKobo").asLong()).isEqualTo(1_000_000);
 
 		call(post("/api/restock/" + id + "/receive"), pharmacistToken, Map.of("lines", List.of()), 409);
-		call(post("/api/restock/" + id + "/approve"), pharmacistToken, Map.of("lines", List.of(Map.of("lineId", line, "quantity", 120))), 403);
-		call(post("/api/restock/" + id + "/approve"), adminToken, Map.of("lines", List.of(Map.of("lineId", line, "quantity", 0))), 400);
-		JsonNode approved = call(post("/api/restock/" + id + "/approve"), adminToken,
-				Map.of("lines", List.of(Map.of("lineId", line, "quantity", 120)), "note", "Most of the old batch is still good."), 200);
+		call(post("/api/restock/" + id + "/approve"), pharmacistToken,
+				Map.of("lines", List.of(Map.of("lineId", line, "quantity", 120))), 403);
+		call(post("/api/restock/" + id + "/approve"), adminToken,
+				Map.of("lines", List.of(Map.of("lineId", line, "quantity", 0))), 400);
+		JsonNode approved = call(post("/api/restock/" + id + "/approve"), adminToken, Map.of("lines",
+				List.of(Map.of("lineId", line, "quantity", 120)), "note", "Most of the old batch is still good."), 200);
 		assertThat(approved.get("status").asString()).isEqualTo("APPROVED");
 		assertThat(approved.get("decidedBy").asString()).isEqualTo("Stock Admin" + run);
 		call(put("/api/restock/" + id), pharmacistToken, ask, 409);
@@ -250,12 +261,13 @@ class PharmacyStockIntegrationTest {
 		LocalDate expires = LocalDate.now().plusYears(1);
 		call(post("/api/restock/" + id + "/receive"), pharmacistToken,
 				Map.of("lines", List.of(Map.of("lineId", line, "quantity", 110))), 400);
-		JsonNode received = call(post("/api/restock/" + id + "/receive"), pharmacistToken,
-				Map.of("lines", List.of(Map.of("lineId", line, "quantity", 110, "batchNo", "RQ" + run, "expiresOn", expires.toString()))), 200);
+		JsonNode received = call(post("/api/restock/" + id + "/receive"), pharmacistToken, Map.of("lines", List
+			.of(Map.of("lineId", line, "quantity", 110, "batchNo", "RQ" + run, "expiresOn", expires.toString()))), 200);
 		assertThat(received.get("status").asString()).isEqualTo("RECEIVED");
 		assertThat(received.get("lines").get(0).get("receivedQty").asInt()).isEqualTo(110);
 		assertThat(stock()).isEqualTo(110);
-		assertThat(call(get("/api/restock"), adminToken, null, 200).get("receivedThisMonthKobo").asLong()).isGreaterThanOrEqualTo(550_000);
+		assertThat(call(get("/api/restock"), adminToken, null, 200).get("receivedThisMonthKobo").asLong())
+			.isGreaterThanOrEqualTo(550_000);
 	}
 
 	@Test
@@ -274,7 +286,8 @@ class PharmacyStockIntegrationTest {
 	@Test
 	void theAllergyCheckLeavesATraceWhenItStopsAPrescription() throws Exception {
 		jdbc.update("UPDATE medicine SET allergy_group = 'test-group' WHERE id = ?::uuid", medicineId);
-		jdbc.update("INSERT INTO patient_allergy (id, patient_id, substance, recorded_by) VALUES (?, ?, 'test-group', ?)",
+		jdbc.update(
+				"INSERT INTO patient_allergy (id, patient_id, substance, recorded_by) VALUES (?, ?, 'test-group', ?)",
 				UUID.randomUUID(), ada.getId(), ada.getId());
 		call(post("/api/prescriptions"), doctorToken, Map.of("patientId", ada.getId(), "items",
 				List.of(Map.of("medicineId", medicineId, "directions", "Take 1.", "quantity", 1))), 409);

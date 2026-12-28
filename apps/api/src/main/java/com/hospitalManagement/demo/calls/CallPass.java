@@ -19,8 +19,8 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * A short-lived pass into one call, signed with the secret the calls service shares.
- * The calls service trusts the pass and nothing else, so only the API decides who joins.
+ * A short-lived pass into one call, signed with the secret the calls service shares. The
+ * calls service trusts the pass and nothing else, so only the API decides who joins.
  */
 @Component
 public class CallPass {
@@ -36,18 +36,28 @@ public class CallPass {
 
 	private final Clock clock;
 
-	/** TURN relays for phones behind strict networks, e.g. "turn:turn.example.ng:3478?transport=udp". */
+	/**
+	 * TURN relays for phones behind strict networks, e.g.
+	 * "turn:turn.example.ng:3478?transport=udp".
+	 */
 	private final java.util.List<String> turnUrls;
 
-	/** Shared with coturn (use-auth-secret): it checks the time-limited passwords made here. */
+	/**
+	 * Shared with coturn (use-auth-secret): it checks the time-limited passwords made
+	 * here.
+	 */
 	private final String turnSecret;
 
 	/** How long a TURN password works: longer than any call. */
 	static final long TURN_SECONDS = 6 * 3600;
 
-	public CallPass(@Value("${calls.secret:}") String secret, @Value("${calls.url:/calls}") String url, ObjectMapper json, Clock clock,
-			@Value("${calls.turn-urls:}") String turnUrls, @Value("${calls.turn-secret:}") String turnSecret) {
-		this.turnUrls = java.util.Arrays.stream(turnUrls.split(",")).map(String::trim).filter(u -> !u.isEmpty()).toList();
+	public CallPass(@Value("${calls.secret:}") String secret, @Value("${calls.url:/calls}") String url,
+			ObjectMapper json, Clock clock, @Value("${calls.turn-urls:}") String turnUrls,
+			@Value("${calls.turn-secret:}") String turnSecret) {
+		this.turnUrls = java.util.Arrays.stream(turnUrls.split(","))
+			.map(String::trim)
+			.filter(u -> !u.isEmpty())
+			.toList();
 		this.turnSecret = turnSecret;
 		this.secret = secret;
 		this.url = url;
@@ -64,7 +74,8 @@ public class CallPass {
 
 	public Issued issue(UUID call, UUID user, String name, boolean video) {
 		if (secret.length() < 16) {
-			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Calls are not set up on this server yet.");
+			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+					"Calls are not set up on this server yet.");
 		}
 		Instant exp = Instant.now(clock).plusSeconds(SECONDS);
 		Map<String, Object> body = new LinkedHashMap<>();

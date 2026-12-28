@@ -17,7 +17,10 @@ import com.hospitalManagement.demo.security.CurrentUserService;
 
 import jakarta.validation.Valid;
 
-/** Conversations for staff and patients. The rules on who may talk to whom are in MessageService. */
+/**
+ * Conversations for staff and patients. The rules on who may talk to whom are in
+ * MessageService.
+ */
 @RestController
 @RequestMapping("/api/messages")
 public class MessageController {
@@ -65,24 +68,29 @@ public class MessageController {
 	/** A photo or PDF (up to 5 MB), with an optional line of text. */
 	@PostMapping(value = "/{id}/files", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	public MessageViews.Item sendFile(@PathVariable UUID id, @org.springframework.web.bind.annotation.RequestParam("file") org.springframework.web.multipart.MultipartFile file,
-			@org.springframework.web.bind.annotation.RequestParam(value = "text", required = false) String text) throws java.io.IOException {
+	public MessageViews.Item sendFile(@PathVariable UUID id,
+			@org.springframework.web.bind.annotation.RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+			@org.springframework.web.bind.annotation.RequestParam(value = "text", required = false) String text)
+			throws java.io.IOException {
 		if (file.getSize() > MessageService.MAX_FILE) {
-			throw new org.springframework.web.server.ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Files can be up to 5 MB.");
+			throw new org.springframework.web.server.ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+					"Files can be up to 5 MB.");
 		}
 		return service.sendFile(id, me(), text, file.getOriginalFilename(), file.getBytes());
 	}
 
 	/**
-	 * The file. Images open in place; PDFs download. Served with nosniff and a sandbox so a file
-	 * can never run as a page on this site.
+	 * The file. Images open in place; PDFs download. Served with nosniff and a sandbox so
+	 * a file can never run as a page on this site.
 	 */
 	@GetMapping("/files/{attachmentId}")
 	public org.springframework.http.ResponseEntity<byte[]> file(@PathVariable UUID attachmentId) {
 		MessageService.File f = service.file(attachmentId, me());
 		org.springframework.http.ContentDisposition how = (f.mime().startsWith("image/")
-				? org.springframework.http.ContentDisposition.inline() : org.springframework.http.ContentDisposition.attachment())
-			.filename(f.name(), java.nio.charset.StandardCharsets.UTF_8).build();
+				? org.springframework.http.ContentDisposition.inline()
+				: org.springframework.http.ContentDisposition.attachment())
+			.filename(f.name(), java.nio.charset.StandardCharsets.UTF_8)
+			.build();
 		return org.springframework.http.ResponseEntity.ok()
 			.contentType(org.springframework.http.MediaType.parseMediaType(f.mime()))
 			.header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, how.toString())

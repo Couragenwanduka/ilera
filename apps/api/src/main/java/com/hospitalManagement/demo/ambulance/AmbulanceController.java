@@ -22,8 +22,8 @@ import com.hospitalManagement.demo.security.SignedInUser;
 import jakarta.validation.Valid;
 
 /**
- * The control room (nurses), the door (nurses and doctors), the fleet (admin), the crew phone,
- * and the patient's own request. No endpoint here asks for money.
+ * The control room (nurses), the door (nurses and doctors), the fleet (admin), the crew
+ * phone, and the patient's own request. No endpoint here asks for money.
  */
 @RestController
 @RequestMapping("/api")

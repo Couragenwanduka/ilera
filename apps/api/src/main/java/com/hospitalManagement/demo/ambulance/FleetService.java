@@ -25,8 +25,9 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * The admin's side of the fleet: who rides in which van, the crew rota, and planned trips. Emergency jobs never
- * depend on any of this: a van with no one on the rota can still be sent.
+ * The admin's side of the fleet: who rides in which van, the crew rota, and planned
+ * trips. Emergency jobs never depend on any of this: a van with no one on the rota can
+ * still be sent.
  */
 @Service
 public class FleetService {
@@ -49,9 +50,11 @@ public class FleetService {
 		this.clock = clock;
 	}
 
-	// ---- Crew and vans ----------------------------------------------------------------------
+	// ---- Crew and vans
+	// ----------------------------------------------------------------------
 
-	public record CrewMember(UUID staffId, String name, String staffNumber, UUID vanId, String van, boolean onShiftNow) {
+	public record CrewMember(UUID staffId, String name, String staffNumber, UUID vanId, String van,
+			boolean onShiftNow) {
 	}
 
 	public record MoveCrew(UUID ambulanceId) {
@@ -60,26 +63,31 @@ public class FleetService {
 	@Transactional(readOnly = true)
 	public List<CrewMember> crew() {
 		LocalDate today = today();
-		return jdbc.query("""
-				SELECT s.id, s.first_name || ' ' || s.last_name, s.staff_number, c.ambulance_id, a.call_sign
-				FROM staff s LEFT JOIN ambulance_crew c ON c.staff_id = s.id LEFT JOIN ambulance a ON a.id = c.ambulance_id
-				WHERE s.role = 'CREW' AND s.active ORDER BY s.first_name, s.last_name
-				""", (rs, i) -> {
-			UUID id = rs.getObject(1, UUID.class);
-			return new CrewMember(id, rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5),
-					onShiftNow(id, today));
-		});
+		return jdbc.query(
+				"""
+						SELECT s.id, s.first_name || ' ' || s.last_name, s.staff_number, c.ambulance_id, a.call_sign
+						FROM staff s LEFT JOIN ambulance_crew c ON c.staff_id = s.id LEFT JOIN ambulance a ON a.id = c.ambulance_id
+						WHERE s.role = 'CREW' AND s.active ORDER BY s.first_name, s.last_name
+						""",
+				(rs, i) -> {
+					UUID id = rs.getObject(1, UUID.class);
+					return new CrewMember(id, rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class),
+							rs.getString(5), onShiftNow(id, today));
+				});
 	}
 
-	/** Moves a crew member to another van, or off every van (ambulanceId null). Never while either van is out. */
+	/**
+	 * Moves a crew member to another van, or off every van (ambulanceId null). Never
+	 * while either van is out.
+	 */
 	@Transactional
 	public List<CrewMember> move(UUID staffId, UUID ambulanceId) {
 		List<String> role = jdbc.queryForList("SELECT role FROM staff WHERE id = ? AND active", String.class, staffId);
 		if (role.isEmpty() || !"CREW".equals(role.get(0))) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that crew member.");
 		}
-		List<UUID> now = jdbc.queryForList("SELECT ambulance_id FROM ambulance_crew WHERE staff_id = ? FOR UPDATE", UUID.class,
-				staffId);
+		List<UUID> now = jdbc.queryForList("SELECT ambulance_id FROM ambulance_crew WHERE staff_id = ? FOR UPDATE",
+				UUID.class, staffId);
 		if (!now.isEmpty() && out(now.get(0))) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Their van is on a job. Move them after it ends.");
 		}
@@ -88,7 +96,8 @@ public class FleetService {
 				throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that van.");
 			}
 			if (out(ambulanceId)) {
-				throw new ResponseStatusException(HttpStatus.CONFLICT, "That van is on a job. Move them after it ends.");
+				throw new ResponseStatusException(HttpStatus.CONFLICT,
+						"That van is on a job. Move them after it ends.");
 			}
 			jdbc.update("""
 					INSERT INTO ambulance_crew (staff_id, ambulance_id) VALUES (?, ?)
@@ -102,11 +111,13 @@ public class FleetService {
 	}
 
 	private boolean out(UUID vanId) {
-		return jdbc.queryForObject("SELECT count(*) FROM ambulance_job WHERE ambulance_id = ? AND status IN ('DISPATCHED', "
-				+ "'ON_SCENE', 'TRANSPORTING', 'AT_HOSPITAL')", Integer.class, vanId) > 0;
+		return jdbc
+			.queryForObject("SELECT count(*) FROM ambulance_job WHERE ambulance_id = ? AND status IN ('DISPATCHED', "
+					+ "'ON_SCENE', 'TRANSPORTING', 'AT_HOSPITAL')", Integer.class, vanId) > 0;
 	}
 
-	// ---- Rota -------------------------------------------------------------------------------
+	// ---- Rota
+	// -------------------------------------------------------------------------------
 
 	public record RotaRow(UUID staffId, String name, String van, Map<LocalDate, String> shifts) {
 	}
@@ -173,12 +184,15 @@ public class FleetService {
 	}
 
 	private String shiftOn(UUID staffId, LocalDate date) {
-		List<String> s = jdbc.queryForList("SELECT shift FROM crew_shift WHERE staff_id = ? AND on_date = ?", String.class,
-				staffId, date);
+		List<String> s = jdbc.queryForList("SELECT shift FROM crew_shift WHERE staff_id = ? AND on_date = ?",
+				String.class, staffId, date);
 		return s.isEmpty() ? null : s.get(0);
 	}
 
-	/** On a day shift today, a night shift that started today, or last night's shift still running. */
+	/**
+	 * On a day shift today, a night shift that started today, or last night's shift still
+	 * running.
+	 */
 	private boolean onShiftNow(UUID staffId, LocalDate today) {
 		LocalTime now = OffsetDateTime.now(clock).atZoneSameInstant(ClockConfig.LAGOS).toLocalTime();
 		String todays = shiftOn(staffId, today);
@@ -192,7 +206,8 @@ public class FleetService {
 		return LocalDate.now(clock.withZone(ClockConfig.LAGOS));
 	}
 
-	// ---- Planned trips ----------------------------------------------------------------------
+	// ---- Planned trips
+	// ----------------------------------------------------------------------
 
 	public record NewTrip(@NotNull UUID patientId, @NotNull @Pattern(regexp = "HOME|TRANSFER|TEST") String kind,
 			@NotNull OffsetDateTime pickupAt, @NotBlank @Size(max = 300) String fromPlace,
@@ -223,26 +238,32 @@ public class FleetService {
 	public Trip book(NewTrip in, UUID bookedBy) {
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		if (in.pickupAt().isBefore(now.plusHours(BOOK_HOURS_AHEAD))) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-					"Pick a time at least " + BOOK_HOURS_AHEAD + " hours from now. For an emergency, ask for an ambulance.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick a time at least " + BOOK_HOURS_AHEAD
+					+ " hours from now. For an emergency, ask for an ambulance.");
 		}
 		if (in.pickupAt().isAfter(now.plusDays(BOOK_DAYS_AHEAD))) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trips can be booked up to 30 days ahead.");
 		}
-		if (jdbc.queryForObject("SELECT died_at IS NOT NULL FROM patients WHERE id = ?", Boolean.class, in.patientId())) {
+		if (jdbc.queryForObject("SELECT died_at IS NOT NULL FROM patients WHERE id = ?", Boolean.class,
+				in.patientId())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This record is read only.");
 		}
 		UUID id = UUID.randomUUID();
-		jdbc.update("""
-				INSERT INTO ambulance_trip (id, patient_id, booked_by, kind, pickup_at, from_place, to_place, and_back, needs,
-				    status, created_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'REQUESTED', ?)
-				""", id, in.patientId(), bookedBy, in.kind(), in.pickupAt(), in.fromPlace().trim(), in.toPlace().trim(),
+		jdbc.update(
+				"""
+						INSERT INTO ambulance_trip (id, patient_id, booked_by, kind, pickup_at, from_place, to_place, and_back, needs,
+						    status, created_at)
+						VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'REQUESTED', ?)
+						""",
+				id, in.patientId(), bookedBy, in.kind(), in.pickupAt(), in.fromPlace().trim(), in.toPlace().trim(),
 				in.andBack(), in.needs() == null || in.needs().isBlank() ? null : in.needs().trim(), now);
 		return trip(id);
 	}
 
-	/** The desk's list: waiting and confirmed trips, soonest first, then the last week's done and cancelled. */
+	/**
+	 * The desk's list: waiting and confirmed trips, soonest first, then the last week's
+	 * done and cancelled.
+	 */
 	@Transactional(readOnly = true)
 	public List<Trip> desk() {
 		OffsetDateTime since = OffsetDateTime.now(clock).minusDays(7);
@@ -252,14 +273,16 @@ public class FleetService {
 	@Transactional(readOnly = true)
 	public List<Trip> forPatient(UUID patientId) {
 		OffsetDateTime since = OffsetDateTime.now(clock).minusDays(30);
-		return trips("t.patient_id = ? AND (t.status IN ('REQUESTED', 'CONFIRMED') OR t.pickup_at >= ?)", patientId, since);
+		return trips("t.patient_id = ? AND (t.status IN ('REQUESTED', 'CONFIRMED') OR t.pickup_at >= ?)", patientId,
+				since);
 	}
 
 	@Transactional
 	public Trip confirm(UUID id, UUID ambulanceId, UUID by) {
 		Trip t = trip(id);
 		if (!"REQUESTED".equals(t.status()) && !"CONFIRMED".equals(t.status())) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This trip is already " + t.status().toLowerCase() + ".");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"This trip is already " + t.status().toLowerCase() + ".");
 		}
 		List<String> state = jdbc.queryForList("SELECT state FROM ambulance WHERE id = ?", String.class, ambulanceId);
 		if (state.isEmpty()) {
@@ -268,24 +291,29 @@ public class FleetService {
 		if ("OFF_ROAD".equals(state.get(0))) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "That van is off the road.");
 		}
-		List<String> clash = jdbc.queryForList("""
-				SELECT reference FROM ambulance_trip
-				WHERE ambulance_id = ? AND status = 'CONFIRMED' AND id <> ?
-				    AND pickup_at > ?::timestamptz - make_interval(hours => ?) AND pickup_at < ?::timestamptz + make_interval(hours => ?)
-				""", String.class, ambulanceId, id, t.pickupAt(), TRIP_GAP_HOURS, t.pickupAt(), TRIP_GAP_HOURS);
+		List<String> clash = jdbc.queryForList(
+				"""
+						SELECT reference FROM ambulance_trip
+						WHERE ambulance_id = ? AND status = 'CONFIRMED' AND id <> ?
+						    AND pickup_at > ?::timestamptz - make_interval(hours => ?) AND pickup_at < ?::timestamptz + make_interval(hours => ?)
+						""",
+				String.class, ambulanceId, id, t.pickupAt(), TRIP_GAP_HOURS, t.pickupAt(), TRIP_GAP_HOURS);
 		if (!clash.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 					"That van has " + clash.get(0) + " within " + TRIP_GAP_HOURS + " hours. Pick another van.");
 		}
-		jdbc.update("""
-				UPDATE ambulance_trip SET status = 'CONFIRMED', ambulance_id = ?, confirmed_by = ?, confirmed_at = ? WHERE id = ?
-				""", ambulanceId, by, OffsetDateTime.now(clock), id);
+		jdbc.update(
+				"""
+						UPDATE ambulance_trip SET status = 'CONFIRMED', ambulance_id = ?, confirmed_by = ?, confirmed_at = ? WHERE id = ?
+						""",
+				ambulanceId, by, OffsetDateTime.now(clock), id);
 		return trip(id);
 	}
 
 	@Transactional
 	public Trip done(UUID id) {
-		int n = jdbc.update("UPDATE ambulance_trip SET status = 'DONE', done_at = ? WHERE id = ? AND status = 'CONFIRMED'",
+		int n = jdbc.update(
+				"UPDATE ambulance_trip SET status = 'DONE', done_at = ? WHERE id = ? AND status = 'CONFIRMED'",
 				OffsetDateTime.now(clock), id);
 		if (n == 0) {
 			trip(id);
@@ -321,18 +349,23 @@ public class FleetService {
 	}
 
 	private List<Trip> trips(String where, Object... args) {
-		return jdbc.query("""
-				SELECT t.id, t.reference, t.patient_id, p.first_name || ' ' || p.last_name, t.kind, t.pickup_at, t.from_place,
-				    t.to_place, t.and_back, t.needs, t.status, a.call_sign, t.confirmed_at, t.done_at, t.cancelled_at,
-				    t.cancel_reason, t.created_at
-				FROM ambulance_trip t JOIN patients p ON p.id = t.patient_id LEFT JOIN ambulance a ON a.id = t.ambulance_id
-				WHERE %s
-				ORDER BY t.status NOT IN ('REQUESTED', 'CONFIRMED'), t.pickup_at
-				""".formatted(where), (rs, i) -> new Trip(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
-				rs.getString(4), rs.getString(5), rs.getObject(6, OffsetDateTime.class), rs.getString(7), rs.getString(8),
-				rs.getBoolean(9), rs.getString(10), rs.getString(11), rs.getString(12), rs.getObject(13, OffsetDateTime.class),
-				rs.getObject(14, OffsetDateTime.class), rs.getObject(15, OffsetDateTime.class), rs.getString(16),
-				rs.getObject(17, OffsetDateTime.class)), args);
+		return jdbc.query(
+				"""
+						SELECT t.id, t.reference, t.patient_id, p.first_name || ' ' || p.last_name, t.kind, t.pickup_at, t.from_place,
+						    t.to_place, t.and_back, t.needs, t.status, a.call_sign, t.confirmed_at, t.done_at, t.cancelled_at,
+						    t.cancel_reason, t.created_at
+						FROM ambulance_trip t JOIN patients p ON p.id = t.patient_id LEFT JOIN ambulance a ON a.id = t.ambulance_id
+						WHERE %s
+						ORDER BY t.status NOT IN ('REQUESTED', 'CONFIRMED'), t.pickup_at
+						"""
+					.formatted(where),
+				(rs, i) -> new Trip(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
+						rs.getString(4), rs.getString(5), rs.getObject(6, OffsetDateTime.class), rs.getString(7),
+						rs.getString(8), rs.getBoolean(9), rs.getString(10), rs.getString(11), rs.getString(12),
+						rs.getObject(13, OffsetDateTime.class), rs.getObject(14, OffsetDateTime.class),
+						rs.getObject(15, OffsetDateTime.class), rs.getString(16),
+						rs.getObject(17, OffsetDateTime.class)),
+				args);
 	}
 
 }

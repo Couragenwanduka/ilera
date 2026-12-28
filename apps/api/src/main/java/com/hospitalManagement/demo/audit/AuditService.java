@@ -29,7 +29,10 @@ public class AuditService {
 				e.actorId(), e.actorRole(), e.action(), e.method(), e.path(), e.patientId(), e.status(), e.ip());
 	}
 
-	/** What a request did, in words an auditor reads: VIEW, CREATE, UPDATE, DELETE or SIGN_IN. */
+	/**
+	 * What a request did, in words an auditor reads: VIEW, CREATE, UPDATE, DELETE or
+	 * SIGN_IN.
+	 */
 	static String actionFor(String method, String path) {
 		if ("POST".equals(method) && ("/api/auth/login".equals(path) || "/api/auth/staff-login".equals(path))) {
 			return "SIGN_IN";

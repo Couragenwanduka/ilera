@@ -67,7 +67,8 @@ public class PharmacyService {
 		this.clock = clock;
 	}
 
-	// ---- Medicines --------------------------------------------------------------------------
+	// ---- Medicines
+	// --------------------------------------------------------------------------
 
 	public List<PharmacyViews.MedicineView> medicines() {
 		return medicines.findByActiveTrueOrderByNameAscStrengthAsc().stream().map(PharmacyService::view).toList();
@@ -80,8 +81,8 @@ public class PharmacyService {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that medicine."));
 		int inBatches = batches.inBatches(medicineId);
 		if (counted < inBatches) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "The batches on record hold " + inBatches + " " + m.label()
-					+ ". Write off the missing stock from its batch on the Expiry screen first.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "The batches on record hold " + inBatches + " "
+					+ m.label() + ". Write off the missing stock from its batch on the Expiry screen first.");
 		}
 		int change = counted - m.getInStock();
 		if (change != 0) {
@@ -90,7 +91,8 @@ public class PharmacyService {
 		return view(m);
 	}
 
-	// ---- Prescribing ------------------------------------------------------------------------
+	// ---- Prescribing
+	// ------------------------------------------------------------------------
 
 	@Transactional
 	public PharmacyViews.Rx prescribe(UUID doctorId, PharmacyViews.NewRx in) {
@@ -106,7 +108,8 @@ public class PharmacyService {
 			}
 			Medicine m = medicines.findById(item.medicineId())
 				.filter(Medicine::isActive)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "That medicine is not on our list."));
+				.orElseThrow(
+						() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "That medicine is not on our list."));
 			String clash = clash(m, allergies, p.getFirstName());
 			if (clash != null) {
 				holds.record(p.getId(), doctorId, m.getId(), clash);
@@ -129,14 +132,16 @@ public class PharmacyService {
 		for (PrescriptionItem i : rx.getItems()) {
 			Medicine m = i.getMedicine();
 			billing.charge(p.getId(), Charge.Kind.MEDICINE, m.getId().toString(),
-					m.getName() + " " + m.getStrength() + " × " + i.getQuantity(), i.getQuantity(), "RX_ITEM", i.getId());
+					m.getName() + " " + m.getStrength() + " × " + i.getQuantity(), i.getQuantity(), "RX_ITEM",
+					i.getId());
 		}
 		return views(List.of(rx), false).get(0);
 	}
 
 	/**
-	 * Why this medicine must not be given, or null. Matches the patient's recorded allergies
-	 * against the medicine's name and its allergy group. It only catches what is written down.
+	 * Why this medicine must not be given, or null. Matches the patient's recorded
+	 * allergies against the medicine's name and its allergy group. It only catches what
+	 * is written down.
 	 */
 	public static String clash(Medicine m, List<String> allergies, String firstName) {
 		String name = m.getName().toLowerCase();
@@ -178,7 +183,8 @@ public class PharmacyService {
 		return views(List.of(rx), false).get(0);
 	}
 
-	// ---- The pharmacy -----------------------------------------------------------------------
+	// ---- The pharmacy
+	// -----------------------------------------------------------------------
 
 	@Transactional(readOnly = true)
 	public PharmacyViews.Queue queue() {
@@ -212,7 +218,9 @@ public class PharmacyService {
 		return views(List.of(rx), true).get(0);
 	}
 
-	/** The second person checks it and marks it ready. The stock comes off the shelf now. */
+	/**
+	 * The second person checks it and marks it ready. The stock comes off the shelf now.
+	 */
 	@Transactional
 	public PharmacyViews.Rx ready(UUID id, UUID by) {
 		Prescription rx = find(id);
@@ -231,7 +239,8 @@ public class PharmacyService {
 			}
 			int expired = batches.expiredLeft(m.getId());
 			if (m.getInStock() - expired < i.getQuantity()) {
-				throw new ResponseStatusException(HttpStatus.CONFLICT, expired + " of the " + m.getInStock() + " " + m.label()
+				throw new ResponseStatusException(HttpStatus.CONFLICT, expired + " of the " + m.getInStock() + " "
+						+ m.label()
 						+ " are out of date and cannot be given. Write them off on the Expiry screen, then restock.");
 			}
 		}
@@ -249,8 +258,8 @@ public class PharmacyService {
 	public PharmacyViews.Rx collect(UUID id, UUID by) {
 		Prescription rx = find(id);
 		if (rx.getStatus() != Prescription.Status.READY) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT,
-					rx.getStatus() == Prescription.Status.COLLECTED ? "This was already collected." : "This is not ready yet.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT, rx.getStatus() == Prescription.Status.COLLECTED
+					? "This was already collected." : "This is not ready yet.");
 		}
 		rx.setStatus(Prescription.Status.COLLECTED);
 		rx.setHandedBy(by);
@@ -264,7 +273,8 @@ public class PharmacyService {
 		return find(id).getPatient().getId();
 	}
 
-	// ---- Helpers ----------------------------------------------------------------------------
+	// ---- Helpers
+	// ----------------------------------------------------------------------------
 
 	private void move(Medicine m, int change, StockMovement.Reason reason, UUID prescriptionId, UUID by) {
 		m.setInStock(m.getInStock() + change);
@@ -292,7 +302,8 @@ public class PharmacyService {
 		if (list.isEmpty()) {
 			return List.of();
 		}
-		Map<UUID, PatientSummary> people = summaries.of(list.stream().map(Prescription::getPatient).distinct().toList());
+		Map<UUID, PatientSummary> people = summaries
+			.of(list.stream().map(Prescription::getPatient).distinct().toList());
 		List<PharmacyViews.Rx> out = new ArrayList<>();
 		for (Prescription rx : list) {
 			List<PharmacyViews.Item> items = rx.getItems()
@@ -311,7 +322,8 @@ public class PharmacyService {
 
 	private Prescription find(UUID id) {
 		return prescriptions.findById(id)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that prescription."));
+			.orElseThrow(
+					() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that prescription."));
 	}
 
 }

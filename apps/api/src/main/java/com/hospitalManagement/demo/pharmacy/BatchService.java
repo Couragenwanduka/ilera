@@ -23,15 +23,17 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Stock by batch. Medicine leaves the shelf from the batch that runs out of date first, and
- * out-of-date stock is never given out. A batch is out of date from its expiry day on.
- * Stock from before batches were tracked has no batch and no expiry; it is used last.
+ * Stock by batch. Medicine leaves the shelf from the batch that runs out of date first,
+ * and out-of-date stock is never given out. A batch is out of date from its expiry day
+ * on. Stock from before batches were tracked has no batch and no expiry; it is used last.
  */
 @Service
 public class BatchService {
 
 	public enum WriteOff {
+
 		EXPIRED, DAMAGED, SENT_BACK
+
 	}
 
 	public record Batch(UUID id, UUID medicineId, String medicine, String shelf, String batchNo, LocalDate expiresOn,
@@ -63,18 +65,23 @@ public class BatchService {
 		this.clock = clock;
 	}
 
-	/** Batches with stock left that run out of date within {@code days}, and any already out of date. */
+	/**
+	 * Batches with stock left that run out of date within {@code days}, and any already
+	 * out of date.
+	 */
 	public Expiry expiry(int days) {
 		LocalDate today = today();
-		List<Batch> list = jdbc.query(SELECT + " WHERE b.left_now > 0 AND b.expires_on <= ? ORDER BY b.expires_on, m.name",
-				this::row, today.plusDays(days));
+		List<Batch> list = jdbc.query(
+				SELECT + " WHERE b.left_now > 0 AND b.expires_on <= ? ORDER BY b.expires_on, m.name", this::row,
+				today.plusDays(days));
 		int expired = (int) list.stream().filter(Batch::expired).count();
 		int units = list.stream().filter(Batch::expired).mapToInt(Batch::left).sum();
 		return new Expiry(days, list.size() - expired, expired, units, list);
 	}
 
 	public List<Batch> forMedicine(UUID medicineId) {
-		return jdbc.query(SELECT + " WHERE b.medicine_id = ? AND b.left_now > 0 ORDER BY b.expires_on", this::row, medicineId);
+		return jdbc.query(SELECT + " WHERE b.medicine_id = ? AND b.left_now > 0 ORDER BY b.expires_on", this::row,
+				medicineId);
 	}
 
 	/** A delivery comes in: a new batch, and the shelf total goes up. */
@@ -86,26 +93,32 @@ public class BatchService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That medicine is not on our list.");
 		}
 		if (!in.expiresOn().isAfter(today())) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This batch is already out of date. Do not put it on the shelf.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"This batch is already out of date. Do not put it on the shelf.");
 		}
 		String batchNo = in.batchNo().trim().toUpperCase();
 		Integer same = jdbc.queryForObject("SELECT count(*) FROM medicine_batch WHERE medicine_id = ? AND batch_no = ?",
 				Integer.class, in.medicineId(), batchNo);
 		if (same != null && same > 0) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Batch " + batchNo + " is already on record for this medicine.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"Batch " + batchNo + " is already on record for this medicine.");
 		}
 		UUID id = UUID.randomUUID();
 		OffsetDateTime now = OffsetDateTime.now(clock);
-		jdbc.update("""
-				INSERT INTO medicine_batch (id, medicine_id, batch_no, expires_on, received, left_now, received_by, received_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-				""", id, in.medicineId(), batchNo, in.expiresOn(), in.quantity(), in.quantity(), by, now);
+		jdbc.update(
+				"""
+						INSERT INTO medicine_batch (id, medicine_id, batch_no, expires_on, received, left_now, received_by, received_at)
+						VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+						""",
+				id, in.medicineId(), batchNo, in.expiresOn(), in.quantity(), in.quantity(), by, now);
 		jdbc.update("UPDATE medicine SET in_stock = in_stock + ? WHERE id = ?", in.quantity(), in.medicineId());
 		movement(in.medicineId(), in.quantity(), "RECEIVED", id, by, null);
 		return get(id);
 	}
 
-	/** Out of date, damaged or sent back to the supplier. Comes off the shelf total too. */
+	/**
+	 * Out of date, damaged or sent back to the supplier. Comes off the shelf total too.
+	 */
 	@Transactional
 	public Batch writeOff(UUID batchId, NewWriteOff in, UUID by) {
 		List<int[]> b = jdbc.query("SELECT left_now FROM medicine_batch WHERE id = ? FOR UPDATE",
@@ -114,13 +127,16 @@ public class BatchService {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that batch.");
 		}
 		if (in.quantity() > b.get(0)[0]) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only " + b.get(0)[0] + " are left in this batch.");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Only " + b.get(0)[0] + " are left in this batch.");
 		}
-		UUID medicineId = jdbc.queryForObject("SELECT medicine_id FROM medicine_batch WHERE id = ?", UUID.class, batchId);
+		UUID medicineId = jdbc.queryForObject("SELECT medicine_id FROM medicine_batch WHERE id = ?", UUID.class,
+				batchId);
 		jdbc.update("UPDATE medicine_batch SET left_now = left_now - ? WHERE id = ?", in.quantity(), batchId);
 		jdbc.update("UPDATE medicine SET in_stock = greatest(in_stock - ?, 0) WHERE id = ?", in.quantity(), medicineId);
 		String note = in.reason().name() + (in.note() == null || in.note().isBlank() ? "" : ": " + in.note().trim());
-		movement(medicineId, -in.quantity(), "WRITTEN_OFF", batchId, by, note.length() > 200 ? note.substring(0, 200) : note);
+		movement(medicineId, -in.quantity(), "WRITTEN_OFF", batchId, by,
+				note.length() > 200 ? note.substring(0, 200) : note);
 		return get(batchId);
 	}
 
@@ -132,7 +148,9 @@ public class BatchService {
 		return n == null ? 0 : n;
 	}
 
-	/** Units left in any batch. A shelf count cannot go below this without a write-off. */
+	/**
+	 * Units left in any batch. A shelf count cannot go below this without a write-off.
+	 */
 	public int inBatches(UUID medicineId) {
 		Integer n = jdbc.queryForObject("SELECT coalesce(sum(left_now), 0) FROM medicine_batch WHERE medicine_id = ?",
 				Integer.class, medicineId);
@@ -140,8 +158,9 @@ public class BatchService {
 	}
 
 	/**
-	 * Takes {@code quantity} from the batches that run out of date first. Whatever the batches
-	 * do not cover comes from untracked stock. The caller has already checked there is enough.
+	 * Takes {@code quantity} from the batches that run out of date first. Whatever the
+	 * batches do not cover comes from untracked stock. The caller has already checked
+	 * there is enough.
 	 */
 	void take(UUID medicineId, int quantity) {
 		List<Object[]> batches = jdbc.query("""

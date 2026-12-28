@@ -35,7 +35,9 @@ import com.hospitalManagement.demo.visits.PatientAllergyRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Prescribing, the allergy check, the second-person check and stock, against Postgres. */
+/**
+ * Prescribing, the allergy check, the second-person check and stock, against Postgres.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -134,8 +136,8 @@ class PharmacyIntegrationTest {
 
 	private String staff(Role role, String tag) {
 		String email = role.name().toLowerCase() + tag + "-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(), role,
-				"Unit", email, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(),
+				role, "Unit", email, "08000000011", PASSWORD));
 		return "Bearer " + jwt.generateToken(email, role.authority());
 	}
 
@@ -180,7 +182,8 @@ class PharmacyIntegrationTest {
 		a.setRecordedAt(java.time.OffsetDateTime.now());
 		allergies.save(a);
 
-		JsonNode refused = call(post("/api/prescriptions"), doctorToken, rx(medicine("Amoxicillin", "500 mg"), 21), 409);
+		JsonNode refused = call(post("/api/prescriptions"), doctorToken, rx(medicine("Amoxicillin", "500 mg"), 21),
+				409);
 		assertThat(refused.get("error").asString()).contains("penicillin").contains("Ada");
 		call(post("/api/prescriptions"), doctorToken, rx(medicine("Azithromycin", "500 mg"), 3), 201);
 	}
@@ -197,7 +200,9 @@ class PharmacyIntegrationTest {
 
 		call(get("/api/pharmacy/queue"), doctorToken, null, 403);
 		call(get("/api/pharmacy/queue"), patientToken, null, 403);
-		assertThat(call(get("/api/pharmacy/queue"), pharmacistToken, null, 200).get("fresh").findValues("id").stream()
+		assertThat(call(get("/api/pharmacy/queue"), pharmacistToken, null, 200).get("fresh")
+			.findValues("id")
+			.stream()
 			.map(JsonNode::asString)).contains(id);
 
 		call(post("/api/prescriptions/" + id + "/collect"), pharmacistToken, null, 409);
@@ -213,7 +218,8 @@ class PharmacyIntegrationTest {
 		assertThat(stock(para)).isEqualTo(before - 16);
 
 		String ref = made.get("reference").asString();
-		JsonNode found = call(get("/api/pharmacy/find").param("reference", ref.substring(3)), pharmacistToken, null, 200);
+		JsonNode found = call(get("/api/pharmacy/find").param("reference", ref.substring(3)), pharmacistToken, null,
+				200);
 		assertThat(found.get("dateOfBirth").asString()).isEqualTo("1990-01-01");
 		call(post("/api/prescriptions/" + id + "/collect"), pharmacistToken, null, 200);
 		call(post("/api/prescriptions/" + id + "/collect"), pharmacistToken, null, 409);

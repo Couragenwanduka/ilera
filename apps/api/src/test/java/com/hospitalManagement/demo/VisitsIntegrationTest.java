@@ -39,7 +39,9 @@ import com.hospitalManagement.demo.security.Role;
 import com.hospitalManagement.demo.staff.Staff;
 import com.hospitalManagement.demo.staff.StaffService;
 
-/** Staff PIN sign-in, check-in, walk-ins, vitals and the doctor's day, against Postgres. */
+/**
+ * Staff PIN sign-in, check-in, walk-ins, vitals and the doctor's day, against Postgres.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -178,8 +180,7 @@ class VisitsIntegrationTest {
 		}
 		// Locked now, even with the right PIN.
 		mvc.perform(post("/api/auth/staff-login").contentType(MediaType.APPLICATION_JSON)
-			.content(json.writeValueAsString(new PinBody(nurseNumber, PIN))))
-			.andExpect(status().isTooManyRequests());
+			.content(json.writeValueAsString(new PinBody(nurseNumber, PIN)))).andExpect(status().isTooManyRequests());
 	}
 
 	@Test
@@ -188,15 +189,18 @@ class VisitsIntegrationTest {
 		Appointment a = bookToday(ada, "10:30");
 
 		JsonNode desk = call(get("/api/visits/front-desk"), nurseToken, null, 200);
-		assertThat(desk.findValues("appointmentId").stream().map(JsonNode::asString).toList()).contains(a.getId().toString());
+		assertThat(desk.findValues("appointmentId").stream().map(JsonNode::asString).toList())
+			.contains(a.getId().toString());
 
-		JsonNode first = call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", a.getId()), 200);
-		JsonNode again = call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", a.getId()), 200);
+		JsonNode first = call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", a.getId()),
+				200);
+		JsonNode again = call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", a.getId()),
+				200);
 		assertThat(first.get("status").asString()).isEqualTo("WAITING");
 		assertThat(again.get("visitId")).isEqualTo(first.get("visitId"));
 
-		JsonNode walkIn = call(post("/api/visits/walk-in"), nurseToken, java.util.Map.of("name", "Kelechi Okonkwo " + run,
-				"phone", "0803 000 0000", "reason", "chest tight", "priority", "FIRST"), 201);
+		JsonNode walkIn = call(post("/api/visits/walk-in"), nurseToken, java.util.Map.of("name",
+				"Kelechi Okonkwo " + run, "phone", "0803 000 0000", "reason", "chest tight", "priority", "FIRST"), 201);
 		assertThat(walkIn.get("patient").get("hospitalNumber").asString()).startsWith("PT-");
 
 		JsonNode queue = call(get("/api/visits/queue"), nurseToken, null, 200);
@@ -262,7 +266,8 @@ class VisitsIntegrationTest {
 	void vitalsAreCheckedThenSentAndTheDoctorSeesThemThroughTheirDay() throws Exception {
 		Patient ada = patient("Ada");
 		Appointment a = bookToday(ada, "09:00");
-		String visitId = call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", a.getId()), 200)
+		String visitId = call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", a.getId()),
+				200)
 			.get("visitId")
 			.asString();
 
@@ -270,8 +275,9 @@ class VisitsIntegrationTest {
 		call(post("/api/visits/" + visitId + "/vitals"), nurseToken,
 				java.util.Map.of("systolic", 80, "diastolic", 120, "send", true), 400);
 
-		JsonNode sent = call(post("/api/visits/" + visitId + "/vitals"), nurseToken, java.util.Map.of("systolic", 134,
-				"diastolic", 86, "pulse", 74, "temperature", 36.8, "spo2", 98, "note", "Headache this morning", "send", true),
+		JsonNode sent = call(post("/api/visits/" + visitId + "/vitals"), nurseToken,
+				java.util.Map.of("systolic", 134, "diastolic", 86, "pulse", 74, "temperature", 36.8, "spo2", 98, "note",
+						"Headache this morning", "send", true),
 				200);
 		assertThat(sent.get("status").asString()).isEqualTo("READY");
 		assertThat(sent.get("vitals").get("recordedBy").asString()).isEqualTo("Nurse Funmi");
@@ -285,7 +291,8 @@ class VisitsIntegrationTest {
 		assertThat(day.get("withYou").get("vitals").get("systolic").asInt()).isEqualTo(134);
 		assertThat(day.get("visitsLeft").asInt()).isZero();
 
-		// NEWS2: the first reading left out breathing, oxygen and alertness, so its score is a minimum.
+		// NEWS2: the first reading left out breathing, oxygen and alertness, so its score
+		// is a minimum.
 		JsonNode first = day.get("withYou").get("vitals").get("news2");
 		assertThat(first.get("complete").asBoolean()).isFalse();
 		assertThat(first.get("missing")).hasSize(3);
@@ -298,7 +305,8 @@ class VisitsIntegrationTest {
 		assertThat(worse.get("news2").get("score").asInt()).isEqualTo(12);
 		assertThat(worse.get("news2").get("band").asString()).isEqualTo("HIGH");
 		assertThat(worse.get("previousScore").asInt()).isZero();
-		call(post("/api/visits/" + visitId + "/vitals"), nurseToken, java.util.Map.of("consciousness", "SLEEPY", "send", true), 400);
+		call(post("/api/visits/" + visitId + "/vitals"), nurseToken,
+				java.util.Map.of("consciousness", "SLEEPY", "send", true), 400);
 
 		call(post("/api/visits/" + visitId + "/finish"), doctorToken, null, 200);
 		assertThat(appointments.findById(a.getId()).orElseThrow().getStatus()).isEqualTo(AppointmentStatus.COMPLETED);
@@ -323,7 +331,8 @@ class VisitsIntegrationTest {
 				null, 403);
 
 		Appointment a = bookToday(ada, "12:00");
-		String visitId = call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", a.getId()), 200)
+		String visitId = call(post("/api/visits/check-in"), nurseToken, java.util.Map.of("appointmentId", a.getId()),
+				200)
 			.get("visitId")
 			.asString();
 		call(post("/api/visits/" + visitId + "/start"), nurseToken, null, 403);

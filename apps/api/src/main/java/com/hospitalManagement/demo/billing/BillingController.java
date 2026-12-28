@@ -25,8 +25,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Bills, desk payments, Paystack payments and receipts. A patient sees and pays only their
- * own bill; the desk (admin, nurse, pharmacist) takes payments for anyone.
+ * Bills, desk payments, Paystack payments and receipts. A patient sees and pays only
+ * their own bill; the desk (admin, nurse, pharmacist) takes payments for anyone.
  */
 @RestController
 @RequestMapping("/api/billing")
@@ -139,8 +139,8 @@ public class BillingController {
 	}
 
 	/**
-	 * Paystack calls this when a payment finishes. The signature proves it came from Paystack;
-	 * even then we ask Paystack ourselves before marking anything paid.
+	 * Paystack calls this when a payment finishes. The signature proves it came from
+	 * Paystack; even then we ask Paystack ourselves before marking anything paid.
 	 */
 	@PostMapping("/paystack/webhook")
 	public ResponseEntity<Void> webhook(@RequestBody String body,
@@ -163,7 +163,8 @@ public class BillingController {
 
 	private void ownOrDesk(UUID patientId) {
 		SignedInUser me = currentUser.signedIn();
-		boolean allowed = me.getRole() == Role.PATIENT ? currentUser.actsFor(me.getId(), patientId, com.hospitalManagement.demo.security.FamilyScope.BILL)
+		boolean allowed = me.getRole() == Role.PATIENT
+				? currentUser.actsFor(me.getId(), patientId, com.hospitalManagement.demo.security.FamilyScope.BILL)
 				: Arrays.asList(DESK).contains(me.getRole());
 		if (!allowed) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your role cannot do this.");

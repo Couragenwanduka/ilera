@@ -9,7 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.hospitalManagement.demo.security.CurrentUserService;
 
-/** The admin's view of every model: its card, how it has done, and the de-identified copy. */
+/**
+ * The admin's view of every model: its card, how it has done, and the de-identified copy.
+ */
 @RestController
 @RequestMapping("/api/admin")
 public class ModelController {
@@ -41,7 +43,10 @@ public class ModelController {
 		return new Overview(reports.all(), copy.last(), ml.status());
 	}
 
-	/** Takes today's snapshot and fills in outcomes now, instead of waiting for the hourly run. */
+	/**
+	 * Takes today's snapshot and fills in outcomes now, instead of waiting for the hourly
+	 * run.
+	 */
 	@PostMapping("/models/run")
 	public PredictionLog.Run run() {
 		return log.run();

@@ -36,7 +36,9 @@ import com.hospitalManagement.demo.admin.AdminService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Emergency jobs from the call to the door, the crew phone, and the patient's request. */
+/**
+ * Emergency jobs from the call to the door, the crew phone, and the patient's request.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -101,9 +103,11 @@ class AmbulanceIntegrationTest {
 				"T1-" + run);
 		spareVan = jdbc.queryForObject("INSERT INTO ambulance (call_sign, position) VALUES (?, 91) RETURNING id",
 				UUID.class, "T2-" + run);
-		jdbc.update("INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
+		jdbc.update(
+				"INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
 				van, "CA-" + run);
-		jdbc.update("INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
+		jdbc.update(
+				"INSERT INTO ambulance_crew (staff_id, ambulance_id) SELECT id, ? FROM staff WHERE staff_number = ?",
 				spareVan, "CB-" + run);
 
 		PatientDTO p = new PatientDTO();
@@ -151,8 +155,8 @@ class AmbulanceIntegrationTest {
 
 	private String staff(Role role, String tag) {
 		String email = role.name().toLowerCase() + tag + "-" + run + "@test.ilera.ng";
-		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(), role,
-				"Unit", email, "08000000011", PASSWORD));
+		staffService.create(new StaffService.NewStaff(role.name().charAt(0) + tag + "-" + run, "Test", role.name(),
+				role, "Unit", email, "08000000011", PASSWORD));
 		return "Bearer " + jwt.generateToken(email, role.authority());
 	}
 
@@ -178,7 +182,8 @@ class AmbulanceIntegrationTest {
 
 	private Map<String, Object> call(String priority) {
 		return Map.of("priority", priority, "complaint", "Chest pain", "patientDescription", "Man, about 70",
-				"callerName", "Daughter", "callerPhone", "08000000099", "locationText", "Blue gate, opposite the filling station");
+				"callerName", "Daughter", "callerPhone", "08000000099", "locationText",
+				"Blue gate, opposite the filling station");
 	}
 
 	private String state(JsonNode job) {
@@ -236,7 +241,8 @@ class AmbulanceIntegrationTest {
 		call(post("/api/crew/van/ready"), crewToken, null, 200);
 		assertThat(vanState(van)).isEqualTo("AVAILABLE");
 		call(post("/api/ambulance/jobs/" + second + "/dispatch"), nurseToken, Map.of("ambulanceId", van), 200);
-		call(post("/api/ambulance/jobs/" + second + "/cancel"), nurseToken, Map.of("text", "Caller says he is better"), 200);
+		call(post("/api/ambulance/jobs/" + second + "/cancel"), nurseToken, Map.of("text", "Caller says he is better"),
+				200);
 		assertThat(vanState(van)).isEqualTo("AVAILABLE");
 	}
 
@@ -269,7 +275,8 @@ class AmbulanceIntegrationTest {
 		assertThat(mine.get("van").asString()).isEqualTo("T2-" + run);
 		assertThat(mine.has("events")).isFalse();
 
-		call(post("/api/ambulance/jobs/" + id + "/pass-on"), nurseToken, Map.of("text", "State ambulance is closer"), 200);
+		call(post("/api/ambulance/jobs/" + id + "/pass-on"), nurseToken, Map.of("text", "State ambulance is closer"),
+				200);
 		assertThat(call(get("/api/ambulance/requests/mine"), patientToken, null, 200).get("status").asString())
 			.isEqualTo("PASSED_ON");
 		assertThat(vanState(spareVan)).isEqualTo("AVAILABLE");
@@ -278,7 +285,8 @@ class AmbulanceIntegrationTest {
 	@Test
 	void theAdminTakesAVanOffTheRoadButNotOffAJob() throws Exception {
 		call(post("/api/ambulance/vans/" + van + "/state"), nurseToken, Map.of("state", "OFF_ROAD"), 403);
-		call(post("/api/ambulance/vans/" + van + "/state"), adminToken, Map.of("state", "OFF_ROAD", "note", "Brakes"), 200);
+		call(post("/api/ambulance/vans/" + van + "/state"), adminToken, Map.of("state", "OFF_ROAD", "note", "Brakes"),
+				200);
 		String id = call(post("/api/ambulance/jobs"), nurseToken, call("GREEN"), 201).get("id").asString();
 		call(post("/api/ambulance/jobs/" + id + "/dispatch"), nurseToken, Map.of("ambulanceId", van), 409);
 		call(post("/api/ambulance/vans/" + van + "/state"), adminToken, Map.of("state", "AVAILABLE"), 200);
@@ -294,21 +302,25 @@ class AmbulanceIntegrationTest {
 	@Test
 	void theAdminMovesCrewBetweenVansButNotDuringAJob() throws Exception {
 		UUID a = crewId("A");
-		call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/crew/" + a), nurseToken,
-				Map.of("ambulanceId", spareVan), 403);
-		call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/crew/" + a), adminToken,
-				Map.of("ambulanceId", spareVan), 200);
-		assertThat(jdbc.queryForObject("SELECT ambulance_id FROM ambulance_crew WHERE staff_id = ?", UUID.class, a)).isEqualTo(spareVan);
+		call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/crew/" + a),
+				nurseToken, Map.of("ambulanceId", spareVan), 403);
+		call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/crew/" + a),
+				adminToken, Map.of("ambulanceId", spareVan), 200);
+		assertThat(jdbc.queryForObject("SELECT ambulance_id FROM ambulance_crew WHERE staff_id = ?", UUID.class, a))
+			.isEqualTo(spareVan);
 
 		// While the van is out, nobody moves on or off it.
 		String job = call(post("/api/ambulance/jobs"), nurseToken, call("RED"), 201).get("id").asString();
 		call(post("/api/ambulance/jobs/" + job + "/dispatch"), nurseToken, Map.of("ambulanceId", spareVan), 200);
 		java.util.HashMap<String, Object> off = new java.util.HashMap<>();
 		off.put("ambulanceId", null);
-		assertThat(call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/crew/" + a), adminToken,
-				off, 409).get("error").asString()).contains("on a job");
-		call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/crew/" + crewId("B")), adminToken,
-				Map.of("ambulanceId", van), 409);
+		assertThat(call(
+				org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/crew/" + a),
+				adminToken, off, 409)
+			.get("error")
+			.asString()).contains("on a job");
+		call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+			.put("/api/ambulance/crew/" + crewId("B")), adminToken, Map.of("ambulanceId", van), 409);
 		call(post("/api/ambulance/jobs/" + job + "/cancel"), nurseToken, Map.of("text", "Test over"), 200);
 	}
 
@@ -318,8 +330,9 @@ class AmbulanceIntegrationTest {
 		LocalDate tomorrow = LocalDate.now(java.time.ZoneId.of("Africa/Lagos")).plusDays(1);
 		var put = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/rota");
 		call(put, crewToken, Map.of("staffId", a, "date", tomorrow.toString(), "shift", "DAY"), 403);
-		JsonNode rota = call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/rota"), adminToken,
-				Map.of("staffId", a, "date", tomorrow.toString(), "shift", "NIGHT"), 200);
+		JsonNode rota = call(
+				org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/rota"),
+				adminToken, Map.of("staffId", a, "date", tomorrow.toString(), "shift", "NIGHT"), 200);
 		boolean found = false;
 		for (JsonNode r : rota.get("crew")) {
 			if (r.get("staffId").asString().equals(a.toString())) {
@@ -327,22 +340,24 @@ class AmbulanceIntegrationTest {
 			}
 		}
 		assertThat(found).isTrue();
-		assertThat(call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/rota"), adminToken,
-				Map.of("staffId", a, "date", tomorrow.plusDays(1).toString(), "shift", "DAY"), 409).get("error").asString())
-			.contains("night before");
+		assertThat(call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/rota"),
+				adminToken, Map.of("staffId", a, "date", tomorrow.plusDays(1).toString(), "shift", "DAY"), 409)
+			.get("error")
+			.asString()).contains("night before");
 		call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/rota"), adminToken,
 				Map.of("staffId", a, "date", tomorrow.minusDays(2).toString(), "shift", "DAY"), 400);
 		call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/ambulance/rota"), adminToken,
 				Map.of("staffId", a, "date", tomorrow.toString(), "shift", "OFF"), 200);
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM crew_shift WHERE staff_id = ?", Integer.class, a)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM crew_shift WHERE staff_id = ?", Integer.class, a))
+			.isZero();
 		call(get("/api/ambulance/rota"), crewToken, null, 200);
 	}
 
 	@Test
 	void aPlannedTripIsBookedFromTheAppAndConfirmedByTheDesk() throws Exception {
 		java.time.OffsetDateTime at = java.time.OffsetDateTime.now().plusDays(1).withNano(0);
-		Map<String, Object> trip = Map.of("patientId", ada.getId(), "kind", "HOME", "pickupAt", at.toString(), "fromPlace", "Ward 2",
-				"toPlace", "4 Test Road", "andBack", false, "needs", "Wheelchair");
+		Map<String, Object> trip = Map.of("patientId", ada.getId(), "kind", "HOME", "pickupAt", at.toString(),
+				"fromPlace", "Ward 2", "toPlace", "4 Test Road", "andBack", false, "needs", "Wheelchair");
 		Map<String, Object> soon = new java.util.HashMap<>(trip);
 		soon.put("pickupAt", java.time.OffsetDateTime.now().plusMinutes(30).toString());
 		call(post("/api/ambulance/trips"), patientToken, soon, 400);
@@ -351,23 +366,31 @@ class AmbulanceIntegrationTest {
 		String id = booked.get("id").asString();
 		assertThat(booked.get("reference").asString()).startsWith("TRIP-");
 		assertThat(booked.get("status").asString()).isEqualTo("REQUESTED");
-		assertThat(call(get("/api/ambulance/trips/for/" + ada.getId()), patientToken, null, 200).findValuesAsString("id")).contains(id);
+		assertThat(
+				call(get("/api/ambulance/trips/for/" + ada.getId()), patientToken, null, 200).findValuesAsString("id"))
+			.contains(id);
 		// Nothing is charged for a planned trip yet.
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM charge WHERE patient_id = ?", Integer.class, ada.getId())).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM charge WHERE patient_id = ?", Integer.class, ada.getId()))
+			.isZero();
 
 		call(post("/api/ambulance/trips/" + id + "/confirm"), nurseToken, Map.of("ambulanceId", van), 403);
-		JsonNode confirmed = call(post("/api/ambulance/trips/" + id + "/confirm"), adminToken, Map.of("ambulanceId", van), 200);
+		JsonNode confirmed = call(post("/api/ambulance/trips/" + id + "/confirm"), adminToken,
+				Map.of("ambulanceId", van), 200);
 		assertThat(confirmed.get("van").asString()).isEqualTo("T1-" + run);
 		// A second trip an hour later can't take the same van.
 		Map<String, Object> later = new java.util.HashMap<>(trip);
 		later.put("pickupAt", at.plusHours(1).toString());
 		String second = call(post("/api/ambulance/trips"), patientToken, later, 201).get("id").asString();
-		assertThat(call(post("/api/ambulance/trips/" + second + "/confirm"), adminToken, Map.of("ambulanceId", van), 409)
-			.get("error").asString()).contains("within 2 hours");
+		assertThat(
+				call(post("/api/ambulance/trips/" + second + "/confirm"), adminToken, Map.of("ambulanceId", van), 409)
+					.get("error")
+					.asString())
+			.contains("within 2 hours");
 		// The desk gives a reason to cancel; the patient need not.
 		call(post("/api/ambulance/trips/" + second + "/cancel"), adminToken, Map.of("reason", " "), 400);
 		call(post("/api/ambulance/trips/" + second + "/cancel"), patientToken, null, 200);
-		assertThat(call(post("/api/ambulance/trips/" + id + "/done"), adminToken, null, 200).get("status").asString()).isEqualTo("DONE");
+		assertThat(call(post("/api/ambulance/trips/" + id + "/done"), adminToken, null, 200).get("status").asString())
+			.isEqualTo("DONE");
 		call(post("/api/ambulance/trips/" + id + "/cancel"), patientToken, null, 409);
 	}
 

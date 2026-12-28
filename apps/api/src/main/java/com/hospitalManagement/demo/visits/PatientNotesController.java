@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hospitalManagement.demo.audit.AuditFilter;
 import com.hospitalManagement.demo.security.CurrentUserService;
 
-/** Under /api/patients so the patient's own app can read what their doctor wrote for them. */
+/**
+ * Under /api/patients so the patient's own app can read what their doctor wrote for them.
+ */
 @RestController
 public class PatientNotesController {
 

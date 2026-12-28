@@ -1,6 +1,5 @@
 package com.hospitalManagement.demo.appointment;
 
-
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,29 +17,34 @@ import java.util.UUID;
 @NoArgsConstructor
 public class AppointmentDTO {
 
-    private UUID id;
+	private UUID id;
 
-    @NotNull(message = "Patients id required")
-    private  UUID patientId;
+	@NotNull(message = "Patients id required")
+	private UUID patientId;
 
-    @NotNull(message = "Doctor's id required")
-    private UUID doctorId;
+	@NotNull(message = "Doctor's id required")
+	private UUID doctorId;
 
-    private String doctorName;
-    private String patientName;
-    private String doctorSpecialization;
+	private String doctorName;
 
-    @NotNull(message = "Appointment date is required")
-    @Future(message = "Appointment date must be in the future")
-    private LocalDate appointmentDate;
+	private String patientName;
 
-    @NotNull(message = "Appoiment time is required")
-    private LocalTime appointmentTime;
+	private String doctorSpecialization;
 
-    @NotBlank(message = "Reason is required")
-    private String reason;
+	@NotNull(message = "Appointment date is required")
+	@Future(message = "Appointment date must be in the future")
+	private LocalDate appointmentDate;
 
-    private String meetingLink;
-    private AppointmentStatus status;
-    private LocalDateTime createdAt;
+	@NotNull(message = "Appoiment time is required")
+	private LocalTime appointmentTime;
+
+	@NotBlank(message = "Reason is required")
+	private String reason;
+
+	private String meetingLink;
+
+	private AppointmentStatus status;
+
+	private LocalDateTime createdAt;
+
 }

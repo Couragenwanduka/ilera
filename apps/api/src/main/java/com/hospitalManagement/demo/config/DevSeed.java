@@ -132,8 +132,8 @@ public class DevSeed implements CommandLineRunner {
 			AppointmentRepository appointmentRepository, PatientAllergyRepository allergyRepository,
 			java.time.Clock clock, LabOrderRepository labOrders, LabResultRepository labResults,
 			MedicineRepository medicines, PrescriptionRepository prescriptions, WardRepository wards,
-			BedRepository beds, AdmissionRepository admissions, TheatreRepository theatres,
-			SurgeryRepository surgeries, org.springframework.jdbc.core.JdbcTemplate jdbc,
+			BedRepository beds, AdmissionRepository admissions, TheatreRepository theatres, SurgeryRepository surgeries,
+			org.springframework.jdbc.core.JdbcTemplate jdbc,
 			com.hospitalManagement.demo.messages.MessageService messageService,
 			com.hospitalManagement.demo.billing.BillingService billing) {
 		this.billing = billing;
@@ -277,7 +277,10 @@ public class DevSeed implements CommandLineRunner {
 		System.out.println("Dev seed ready. Patient " + PATIENT_EMAIL + ", password " + PASSWORD);
 	}
 
-	/** Staff numbers the staff app's demo uses: Dr Okafor is ENU-0412, Nurse Funke ENU-0233. */
+	/**
+	 * Staff numbers the staff app's demo uses: Dr Okafor is ENU-0412, Nurse Funke
+	 * ENU-0233.
+	 */
 	private static final java.util.Map<String, String> DOCTOR_NUMBERS = java.util.Map.of("adaeze.okafor", "ENU-0412",
 			"nnamdi.ude", "ENU-0415", "emeka.nwosu", "ENU-0401", "bola.adeyemi", "ENU-0402", "funmi.bello", "ENU-0420",
 			"ngozi.obi", "ENU-0430", "ibrahim.musa", "ENU-0440", "halima.yusuf", "ENU-0450");
@@ -286,10 +289,12 @@ public class DevSeed implements CommandLineRunner {
 	}
 
 	private static final List<SeedPatient> FLOOR_PATIENTS = List.of(
-			new SeedPatient("Bola", "Adeyemi", "bola.patient@demo.ilera.ng", LocalDate.of(1997, 3, 2), Patient.Gender.MALE),
+			new SeedPatient("Bola", "Adeyemi", "bola.patient@demo.ilera.ng", LocalDate.of(1997, 3, 2),
+					Patient.Gender.MALE),
 			new SeedPatient("Ibrahim", "Musa", "ibrahim.patient@demo.ilera.ng", LocalDate.of(1968, 8, 19),
 					Patient.Gender.MALE),
-			new SeedPatient("Femi", "Ojo", "femi.patient@demo.ilera.ng", LocalDate.of(1985, 11, 7), Patient.Gender.MALE),
+			new SeedPatient("Femi", "Ojo", "femi.patient@demo.ilera.ng", LocalDate.of(1985, 11, 7),
+					Patient.Gender.MALE),
 			new SeedPatient("Danjuma", "Audu", "danjuma.patient@demo.ilera.ng", LocalDate.of(1979, 1, 23),
 					Patient.Gender.MALE),
 			new SeedPatient("Rukayat", "Sule", "rukayat.patient@demo.ilera.ng", LocalDate.of(1966, 8, 19),
@@ -297,7 +302,10 @@ public class DevSeed implements CommandLineRunner {
 			new SeedPatient("Tunde", "Bakare", "tunde.patient@demo.ilera.ng", LocalDate.of(1979, 2, 11),
 					Patient.Gender.MALE));
 
-	/** PINs for every staff member, an admin, a few patients and today's bookings. Safe to run again. */
+	/**
+	 * PINs for every staff member, an admin, a few patients and today's bookings. Safe to
+	 * run again.
+	 */
 	private void seedFloor() throws Exception {
 		String adminEmail = "toyin.bello@demo.ilera.ng";
 		if (!adminRepository.existsByEmailHash(encryptService.hash(adminEmail))) {
@@ -309,7 +317,8 @@ public class DevSeed implements CommandLineRunner {
 			a.setPassword(PASSWORD);
 			adminService.createAdmin(a);
 		}
-		pin("ENU-0101", Role.ADMIN, adminRepository.findByEmailHash(encryptService.hash(adminEmail)).orElseThrow().getId());
+		pin("ENU-0101", Role.ADMIN,
+				adminRepository.findByEmailHash(encryptService.hash(adminEmail)).orElseThrow().getId());
 		for (var e : DOCTOR_NUMBERS.entrySet()) {
 			doctorRepository.findByEmailHash(encryptService.hash(e.getKey() + "@demo.ilera.ng"))
 				.ifPresent(d -> pin(e.getValue(), Role.DOCTOR, d.getId()));
@@ -365,14 +374,14 @@ public class DevSeed implements CommandLineRunner {
 	}
 
 	/**
-	 * Made-up past records so the ops forecasts have something to work from: four weeks of
-	 * medicines given out, three months of kept and missed bookings, a few past ward stays, and
-	 * bookings for the coming week. Development data only. The dispensing rows do not change the
-	 * shelf counts. Added once.
+	 * Made-up past records so the ops forecasts have something to work from: four weeks
+	 * of medicines given out, three months of kept and missed bookings, a few past ward
+	 * stays, and bookings for the coming week. Development data only. The dispensing rows
+	 * do not change the shelf counts. Added once.
 	 */
 	/**
-	 * Most made-up patients say yes to model training, two say no, so the de-identified copy has
-	 * something to hold and something to leave out. Runs once.
+	 * Most made-up patients say yes to model training, two say no, so the de-identified
+	 * copy has something to hold and something to leave out. Runs once.
 	 */
 	private void seedTrainingConsent() {
 		Integer done = jdbc.queryForObject("SELECT count(*) FROM patient_consent WHERE kind = 'MODEL_TRAINING'",
@@ -383,15 +392,16 @@ public class DevSeed implements CommandLineRunner {
 		java.util.List<java.util.UUID> ids = jdbc.queryForList("SELECT id FROM patients ORDER BY email",
 				java.util.UUID.class);
 		for (int i = 0; i < ids.size(); i++) {
-			jdbc.update("INSERT INTO patient_consent (id, patient_id, kind, granted, wording, recorded_by)"
-					+ " VALUES (?, ?, 'MODEL_TRAINING', ?, 'dev-v1', ?)", java.util.UUID.randomUUID(), ids.get(i),
-					i % 5 != 4, ids.get(i));
+			jdbc.update(
+					"INSERT INTO patient_consent (id, patient_id, kind, granted, wording, recorded_by)"
+							+ " VALUES (?, ?, 'MODEL_TRAINING', ?, 'dev-v1', ?)",
+					java.util.UUID.randomUUID(), ids.get(i), i % 5 != 4, ids.get(i));
 		}
 	}
 
 	private void seedForecastHistory() throws Exception {
-		Integer old = jdbc.queryForObject("SELECT count(*) FROM stock_movement WHERE done_at < now() - interval '20 days'",
-				Integer.class);
+		Integer old = jdbc.queryForObject(
+				"SELECT count(*) FROM stock_movement WHERE done_at < now() - interval '20 days'", Integer.class);
 		if (old != null && old > 0) {
 			return;
 		}
@@ -407,7 +417,8 @@ public class DevSeed implements CommandLineRunner {
 			double perDay = (double) inStock / lastsDays[i];
 			for (int d = 27; d >= 1; d -= 3) {
 				int used = (int) Math.max(1, Math.round(perDay * 3 * (0.8 + 0.4 * ((d * 7 + i) % 5) / 4.0)));
-				jdbc.update("INSERT INTO stock_movement (medicine_id, change, reason, done_at) VALUES (?, ?, 'DISPENSED', ?)",
+				jdbc.update(
+						"INSERT INTO stock_movement (medicine_id, change, reason, done_at) VALUES (?, ?, 'DISPENSED', ?)",
 						meds.get(i).get("id"), -used, now.minusDays(d));
 			}
 		}
@@ -438,10 +449,11 @@ public class DevSeed implements CommandLineRunner {
 			Patient p = patientByEmail(x.email());
 			var doc = x.email().startsWith("femi") || x.email().startsWith("danjuma") ? ude : okafor;
 			LocalDate day = today.minusDays(x.daysAgo());
-			jdbc.update("INSERT INTO appointment (id, appointment_date, appointment_time, reason, status, doctors_id,"
-					+ " patient_id, created_at, missed_by, missed_at)"
-					+ " VALUES (gen_random_uuid(), ?, '10:00', 'Follow-up', ?, ?, ?, now(), ?, ?)", day,
-					x.missed() ? "MISSED" : "COMPLETED", doc.getId(), p.getId(), x.missed() ? desk : null,
+			jdbc.update(
+					"INSERT INTO appointment (id, appointment_date, appointment_time, reason, status, doctors_id,"
+							+ " patient_id, created_at, missed_by, missed_at)"
+							+ " VALUES (gen_random_uuid(), ?, '10:00', 'Follow-up', ?, ?, ?, now(), ?, ?)",
+					day, x.missed() ? "MISSED" : "COMPLETED", doc.getId(), p.getId(), x.missed() ? desk : null,
 					x.missed() ? day.atTime(16, 0).atZone(ClockConfig.LAGOS).toOffsetDateTime() : null);
 		}
 		book(patientByEmail("femi.patient@demo.ilera.ng"), ude, today.plusDays(1), "09:00", "Heart check results");
@@ -466,21 +478,24 @@ public class DevSeed implements CommandLineRunner {
 	}
 
 	/**
-	 * A short thread between Nurse Funke and Dr Okafor, and a question from Chiamaka, so the
-	 * messages screens have something in them. Added once.
+	 * A short thread between Nurse Funke and Dr Okafor, and a question from Chiamaka, so
+	 * the messages screens have something in them. Added once.
 	 */
 	private void seedMessages() throws Exception {
 		var okafor = doctorRepository.findByEmailHash(encryptService.hash("adaeze.okafor@demo.ilera.ng")).orElseThrow();
-		var funke = staffRepository.findByEmailHashAndActiveTrue(encryptService.hash("funke.ade@demo.ilera.ng")).orElseThrow();
+		var funke = staffRepository.findByEmailHashAndActiveTrue(encryptService.hash("funke.ade@demo.ilera.ng"))
+			.orElseThrow();
 		Patient chiamaka = patientByEmail(PATIENT_EMAIL);
 		var team = messageService.with(funke.getId(), okafor.getId());
 		if (team.last() != null) {
 			return;
 		}
-		messageService.send(team.id(), funke.getId(), "Kelechi is here with chest tightness. Vitals done, ECG on the way. Can you see him before 11:00?");
+		messageService.send(team.id(), funke.getId(),
+				"Kelechi is here with chest tightness. Vitals done, ECG on the way. Can you see him before 11:00?");
 		messageService.send(team.id(), okafor.getId(), "Yes, send him in after the ECG.");
 		var question = messageService.with(chiamaka.getId(), okafor.getId());
-		messageService.send(question.id(), chiamaka.getId(), "Can I take the blood pressure tablet at night instead of the morning?");
+		messageService.send(question.id(), chiamaka.getId(),
+				"Can I take the blood pressure tablet at night instead of the morning?");
 	}
 
 	private void pin(String staffNumber, Role role, java.util.UUID accountId) {
@@ -493,7 +508,8 @@ public class DevSeed implements CommandLineRunner {
 		return patientRepository.findByEmailHash(patientService.hashEmail(email)).orElseThrow();
 	}
 
-	private void book(Patient p, com.hospitalManagement.demo.doctors.Doctor d, LocalDate day, String time, String reason) {
+	private void book(Patient p, com.hospitalManagement.demo.doctors.Doctor d, LocalDate day, String time,
+			String reason) {
 		Appointment a = new Appointment();
 		a.setPatient(p);
 		a.setDoctor(d);
@@ -507,7 +523,10 @@ public class DevSeed implements CommandLineRunner {
 	private record Line(String label, String value, String unit, String range, LabResultValue.Flag flag) {
 	}
 
-	/** Lab results for Dr Okafor to review, with earlier readings so the trends have something to show. */
+	/**
+	 * Lab results for Dr Okafor to review, with earlier readings so the trends have
+	 * something to show.
+	 */
 	private void seedLab() throws Exception {
 		Patient chiamaka = patientByEmail(PATIENT_EMAIL);
 		if (!labOrders.findByPatientIdOrderByOrderedAtDesc(chiamaka.getId()).isEmpty()) {
@@ -523,15 +542,18 @@ public class DevSeed implements CommandLineRunner {
 		var H = LabResultValue.Flag.HIGH;
 
 		String earlier = "Earlier result, already discussed at your visit.";
-		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(180), earlier, List.of(
-				new Line("Total", "6.4", "mmol/L", "Under 5.2", H), new Line("LDL", "4.4", "mmol/L", "Under 3.0", H),
-				new Line("HDL", "1.3", "mmol/L", "Over 1.2", N)));
-		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(90), earlier, List.of(
-				new Line("Total", "6.1", "mmol/L", "Under 5.2", H), new Line("LDL", "4.1", "mmol/L", "Under 3.0", H),
-				new Line("HDL", "1.3", "mmol/L", "Over 1.2", N)));
-		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(1), null, List.of(
-				new Line("Total", "5.9", "mmol/L", "Under 5.2", H), new Line("LDL", "3.8", "mmol/L", "Under 3.0", H),
-				new Line("HDL", "1.4", "mmol/L", "Over 1.2", N)));
+		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(180), earlier,
+				List.of(new Line("Total", "6.4", "mmol/L", "Under 5.2", H),
+						new Line("LDL", "4.4", "mmol/L", "Under 3.0", H),
+						new Line("HDL", "1.3", "mmol/L", "Over 1.2", N)));
+		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(90), earlier,
+				List.of(new Line("Total", "6.1", "mmol/L", "Under 5.2", H),
+						new Line("LDL", "4.1", "mmol/L", "Under 3.0", H),
+						new Line("HDL", "1.3", "mmol/L", "Over 1.2", N)));
+		labResult(chiamaka, okafor, lab.getId(), "LIPID", now.minusDays(1), null,
+				List.of(new Line("Total", "5.9", "mmol/L", "Under 5.2", H),
+						new Line("LDL", "3.8", "mmol/L", "Under 3.0", H),
+						new Line("HDL", "1.4", "mmol/L", "Over 1.2", N)));
 
 		labResult(ibrahim, okafor, lab.getId(), "HBA1C", now.minusDays(180), earlier,
 				List.of(new Line("HbA1c", "7.2", "%", "Under 7.0", H)));
@@ -540,8 +562,9 @@ public class DevSeed implements CommandLineRunner {
 		labResult(ibrahim, okafor, lab.getId(), "HBA1C", now.minusDays(2), null,
 				List.of(new Line("HbA1c", "8.1", "%", "Under 7.0", H)));
 
-		labResult(bola, okafor, lab.getId(), "CXR", now.minusDays(2), null, List.of(
-				new Line("Lungs", "Clear", null, "No shadow or fluid", N), new Line("Heart size", "Normal", null, null, N)));
+		labResult(bola, okafor, lab.getId(), "CXR", now.minusDays(2), null,
+				List.of(new Line("Lungs", "Clear", null, "No shadow or fluid", N),
+						new Line("Heart size", "Normal", null, null, N)));
 
 		// One still waiting for a sample.
 		LabOrder fbc = new LabOrder();
@@ -554,7 +577,10 @@ public class DevSeed implements CommandLineRunner {
 		labOrders.save(fbc);
 	}
 
-	/** A reported result. With a message it is signed already; without one it waits for the doctor. */
+	/**
+	 * A reported result. With a message it is signed already; without one it waits for
+	 * the doctor.
+	 */
 	private void labResult(Patient p, com.hospitalManagement.demo.doctors.Doctor doctor, java.util.UUID labId,
 			String test, java.time.OffsetDateTime at, String signedMessage, List<Line> lines) {
 		LabOrder o = new LabOrder();
@@ -592,7 +618,9 @@ public class DevSeed implements CommandLineRunner {
 		labResults.save(r);
 	}
 
-	/** A pharmacy queue in every state: new, being prepared by Sani, and ready to collect. */
+	/**
+	 * A pharmacy queue in every state: new, being prepared by Sani, and ready to collect.
+	 */
 	private void seedPharmacy() throws Exception {
 		Patient chiamaka = patientByEmail(PATIENT_EMAIL);
 		if (!prescriptions.findByPatientIdOrderByPrescribedAtDesc(chiamaka.getId()).isEmpty()) {
@@ -611,7 +639,8 @@ public class DevSeed implements CommandLineRunner {
 
 		Prescription a = rx(patientByEmail("femi.patient@demo.ilera.ng"), okafor, now.minusMinutes(20),
 				Prescription.Status.NEW);
-		item(a, byLabel.get("Paracetamol 1 g"), "Take 1 tablet up to 4 times a day for pain. No more than 4 in a day.", 16);
+		item(a, byLabel.get("Paracetamol 1 g"), "Take 1 tablet up to 4 times a day for pain. No more than 4 in a day.",
+				16);
 		prescriptions.save(a);
 
 		Prescription b = rx(patientByEmail("ibrahim.patient@demo.ilera.ng"), okafor, now.minusMinutes(40),
@@ -660,7 +689,10 @@ public class DevSeed implements CommandLineRunner {
 		rx.getItems().add(i);
 	}
 
-	/** Two patients on wards, one waiting for a bed, a bed to clean, and today's theatre list. */
+	/**
+	 * Two patients on wards, one waiting for a bed, a bed to clean, and today's theatre
+	 * list.
+	 */
 	private void seedWardsAndTheatre() throws Exception {
 		if (admissions.count() > 0) {
 			return;
@@ -724,8 +756,9 @@ public class DevSeed implements CommandLineRunner {
 	}
 
 	/**
-	 * Puts everything the seed made on the bills, as the services do for new records, and pays
-	 * Chiamaka's clinic visit at the desk so her app has a receipt. Safe to run again.
+	 * Puts everything the seed made on the bills, as the services do for new records, and
+	 * pays Chiamaka's clinic visit at the desk so her app has a receipt. Safe to run
+	 * again.
 	 */
 	private void seedBilling() throws Exception {
 		Integer existing = jdbc.queryForObject("SELECT count(*) FROM charge", Integer.class);
@@ -733,13 +766,15 @@ public class DevSeed implements CommandLineRunner {
 			return;
 		}
 		jdbc.query("SELECT patient_id, id FROM visit", rs -> {
-			billing.charge(rs.getObject(1, java.util.UUID.class), Charge.Kind.VISIT, "CLINIC", "Clinic visit", 1, "VISIT",
-					rs.getObject(2, java.util.UUID.class));
+			billing.charge(rs.getObject(1, java.util.UUID.class), Charge.Kind.VISIT, "CLINIC", "Clinic visit", 1,
+					"VISIT", rs.getObject(2, java.util.UUID.class));
 		});
-		jdbc.query("SELECT o.patient_id, o.id, o.test_code, t.name FROM lab_order o JOIN lab_test t ON t.code = o.test_code"
-				+ " WHERE o.status <> 'CANCELLED'", rs -> {
-					billing.charge(rs.getObject(1, java.util.UUID.class), Charge.Kind.LAB, rs.getString(3), rs.getString(4), 1,
-							"LAB_ORDER", rs.getObject(2, java.util.UUID.class));
+		jdbc.query(
+				"SELECT o.patient_id, o.id, o.test_code, t.name FROM lab_order o JOIN lab_test t ON t.code = o.test_code"
+						+ " WHERE o.status <> 'CANCELLED'",
+				rs -> {
+					billing.charge(rs.getObject(1, java.util.UUID.class), Charge.Kind.LAB, rs.getString(3),
+							rs.getString(4), 1, "LAB_ORDER", rs.getObject(2, java.util.UUID.class));
 				});
 		jdbc.query("SELECT p.patient_id, i.id, m.id, m.name, m.strength, i.quantity FROM prescription_item i"
 				+ " JOIN prescription p ON p.id = i.prescription_id JOIN medicine m ON m.id = i.medicine_id"
@@ -756,11 +791,14 @@ public class DevSeed implements CommandLineRunner {
 							"SURGERY", rs.getObject(2, java.util.UUID.class));
 				});
 		// Date each line from when it was ordered, not from when the seed ran.
-		jdbc.update("UPDATE charge c SET created_at = v.arrived_at FROM visit v WHERE c.source_type = 'VISIT' AND v.id = c.source_id");
-		jdbc.update("UPDATE charge c SET created_at = o.ordered_at FROM lab_order o WHERE c.source_type = 'LAB_ORDER' AND o.id = c.source_id");
+		jdbc.update(
+				"UPDATE charge c SET created_at = v.arrived_at FROM visit v WHERE c.source_type = 'VISIT' AND v.id = c.source_id");
+		jdbc.update(
+				"UPDATE charge c SET created_at = o.ordered_at FROM lab_order o WHERE c.source_type = 'LAB_ORDER' AND o.id = c.source_id");
 		jdbc.update("UPDATE charge c SET created_at = p.prescribed_at FROM prescription_item i JOIN prescription p"
 				+ " ON p.id = i.prescription_id WHERE c.source_type = 'RX_ITEM' AND i.id = c.source_id");
-		jdbc.update("UPDATE charge c SET created_at = s.booked_at FROM surgery s WHERE c.source_type = 'SURGERY' AND s.id = c.source_id");
+		jdbc.update(
+				"UPDATE charge c SET created_at = s.booked_at FROM surgery s WHERE c.source_type = 'SURGERY' AND s.id = c.source_id");
 		Patient chiamaka = patientByEmail(PATIENT_EMAIL);
 		var visits = billing.bill(chiamaka.getId())
 			.due()
@@ -769,14 +807,16 @@ public class DevSeed implements CommandLineRunner {
 			.map(com.hospitalManagement.demo.billing.BillingViews.Line::id)
 			.toList();
 		if (!visits.isEmpty()) {
-			billing.payAtDesk(chiamaka.getId(), new com.hospitalManagement.demo.billing.BillingViews.DeskPayment(visits,
-					com.hospitalManagement.demo.billing.Payment.Method.CARD_AT_DESK), staffNumberAccount("ENU-0101"));
+			billing.payAtDesk(chiamaka.getId(),
+					new com.hospitalManagement.demo.billing.BillingViews.DeskPayment(visits,
+							com.hospitalManagement.demo.billing.Payment.Method.CARD_AT_DESK),
+					staffNumberAccount("ENU-0101"));
 		}
 	}
 
 	/**
-	 * Crew on two vans, one van out on a red job, an app request waiting for a nurse, one van
-	 * being cleaned and one off the road. Safe to run again.
+	 * Crew on two vans, one van out on a red job, an app request waiting for a nurse, one
+	 * van being cleaned and one off the road. Safe to run again.
 	 */
 	private void seedAmbulance() throws Exception {
 		Integer existing = jdbc.queryForObject("SELECT count(*) FROM ambulance_job", Integer.class);
@@ -792,28 +832,34 @@ public class DevSeed implements CommandLineRunner {
 		var now = java.time.OffsetDateTime.now(clock);
 		var funke = staffNumberAccount("ENU-0233");
 
-		java.util.UUID red = jdbc.queryForObject("""
-				INSERT INTO ambulance_job (source, priority, status, complaint, patient_description, caller_name, caller_phone,
-				    location_text, ambulance_id, taken_by, created_at, dispatched_at)
-				VALUES ('CALL', 'RED', 'DISPATCHED', 'Chest pain to the left arm, sweating', 'Man, about 70',
-				    'Bola, his daughter', '08000004411', 'Blue gate, opposite the filling station, Zik Avenue', ?, ?, ?, ?)
-				RETURNING id""", java.util.UUID.class, van.apply("AMB-2"), funke, now.minusMinutes(9), now.minusMinutes(6));
+		java.util.UUID red = jdbc.queryForObject(
+				"""
+						INSERT INTO ambulance_job (source, priority, status, complaint, patient_description, caller_name, caller_phone,
+						    location_text, ambulance_id, taken_by, created_at, dispatched_at)
+						VALUES ('CALL', 'RED', 'DISPATCHED', 'Chest pain to the left arm, sweating', 'Man, about 70',
+						    'Bola, his daughter', '08000004411', 'Blue gate, opposite the filling station, Zik Avenue', ?, ?, ?, ?)
+						RETURNING id""",
+				java.util.UUID.class, van.apply("AMB-2"), funke, now.minusMinutes(9), now.minusMinutes(6));
 		jdbc.update("UPDATE ambulance SET state = 'ON_JOB' WHERE call_sign = 'AMB-2'");
-		jdbc.update("INSERT INTO ambulance_job_event (job_id, at, by_staff, kind, text) VALUES (?, ?, ?, 'STATUS', ?),"
-				+ " (?, ?, ?, 'STATUS', ?), (?, ?, ?, 'NOTE', ?)", red, now.minusMinutes(9), funke, "Call taken · red", red,
-				now.minusMinutes(6), funke, "AMB-2 sent", red, now.minusMinutes(5), funke,
-				"Her brother is opening the gate. Red shirt.");
+		jdbc.update(
+				"INSERT INTO ambulance_job_event (job_id, at, by_staff, kind, text) VALUES (?, ?, ?, 'STATUS', ?),"
+						+ " (?, ?, ?, 'STATUS', ?), (?, ?, ?, 'NOTE', ?)",
+				red, now.minusMinutes(9), funke, "Call taken · red", red, now.minusMinutes(6), funke, "AMB-2 sent", red,
+				now.minusMinutes(5), funke, "Her brother is opening the gate. Red shirt.");
 
 		var femi = patientByEmail("femi.patient@demo.ilera.ng");
-		java.util.UUID app = jdbc.queryForObject("""
-				INSERT INTO ambulance_job (source, status, complaint, patient_id, caller_name, location_text, created_at)
-				VALUES ('APP', 'NEW', 'Fainted', ?, 'Femi Ojo', '4 Ogui Road, beside the pharmacy', ?) RETURNING id""",
+		java.util.UUID app = jdbc.queryForObject(
+				"""
+						INSERT INTO ambulance_job (source, status, complaint, patient_id, caller_name, location_text, created_at)
+						VALUES ('APP', 'NEW', 'Fainted', ?, 'Femi Ojo', '4 Ogui Road, beside the pharmacy', ?) RETURNING id""",
 				java.util.UUID.class, femi.getId(), now.minusMinutes(2));
-		jdbc.update("INSERT INTO ambulance_job_event (job_id, at, kind, text) VALUES (?, ?, 'STATUS', 'Asked for in the app')",
+		jdbc.update(
+				"INSERT INTO ambulance_job_event (job_id, at, kind, text) VALUES (?, ?, 'STATUS', 'Asked for in the app')",
 				app, now.minusMinutes(2));
 
 		jdbc.update("UPDATE ambulance SET state = 'CLEANING' WHERE call_sign = 'AMB-3'");
-		jdbc.update("UPDATE ambulance SET state = 'OFF_ROAD', note = 'Brakes being fixed, back tomorrow' WHERE call_sign = 'AMB-4'");
+		jdbc.update(
+				"UPDATE ambulance SET state = 'OFF_ROAD', note = 'Brakes being fixed, back tomorrow' WHERE call_sign = 'AMB-4'");
 	}
 
 	private Surgery surgery(Patient p, com.hospitalManagement.demo.doctors.Doctor surgeon, java.util.UUID theatreId,
@@ -837,8 +883,8 @@ public class DevSeed implements CommandLineRunner {
 	}
 
 	private void tick(Surgery s, Surgery.Check c, java.util.UUID by, java.time.OffsetDateTime at) {
-		jdbc.update("INSERT INTO surgery_check (surgery_id, check_key, done_by, done_at) VALUES (?, ?, ?, ?)", s.getId(),
-				c.name(), by, at);
+		jdbc.update("INSERT INTO surgery_check (surgery_id, check_key, done_by, done_at) VALUES (?, ?, ?, ?)",
+				s.getId(), c.name(), by, at);
 	}
 
 	private java.util.UUID staffNumberAccount(String staffNumber) {

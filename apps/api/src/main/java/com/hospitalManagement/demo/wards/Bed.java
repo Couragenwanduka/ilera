@@ -12,7 +12,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** FREE → OCCUPIED (bed given) → CLEANING (patient left) → FREE (a nurse marks it clean). */
+/**
+ * FREE → OCCUPIED (bed given) → CLEANING (patient left) → FREE (a nurse marks it clean).
+ */
 @Entity
 @Table(name = "bed")
 @Getter

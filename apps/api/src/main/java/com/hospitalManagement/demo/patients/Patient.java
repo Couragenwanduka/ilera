@@ -18,7 +18,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-
 @Entity
 @Table(name = "patients")
 @Getter
@@ -26,75 +25,78 @@ import lombok.Setter;
 @AllArgsConstructor
 @NoArgsConstructor
 public class Patient {
-    public enum Gender {
-        MALE, FEMALE, OTHER, UNKNOWN
-    }
-    
-    @Id
-    @GeneratedValue
-    @Column(columnDefinition = "uuid", updatable = false, nullable = false)
-    private UUID id;
 
-    @Column(nullable = false)
-    private String firstName;
+	public enum Gender {
 
-    @Column(nullable = false)
-    private String lastName;
-    
-    @Column(unique = true)
-    private String email;
+		MALE, FEMALE, OTHER, UNKNOWN
 
-    @JsonIgnore
-    @Column()
-    private String password;
+	}
 
-    @Column
-    private String phoneNumber;
+	@Id
+	@GeneratedValue
+	@Column(columnDefinition = "uuid", updatable = false, nullable = false)
+	private UUID id;
 
-    @Column()
-    private String address;
+	@Column(nullable = false)
+	private String firstName;
 
-    @Column()
-    private LocalDate dateOfBirth;
+	@Column(nullable = false)
+	private String lastName;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Gender gender;
+	@Column(unique = true)
+	private String email;
 
-    @Column()
-    private String emergencyContactName;
+	@JsonIgnore
+	@Column()
+	private String password;
 
-    @Column()
-    private String emergencyContactPhone;
+	@Column
+	private String phoneNumber;
 
-    @Column()
-    private String emergencyContactRelationship;
+	@Column()
+	private String address;
 
-   @Column(name = "created_at", nullable = false, updatable = false)
-    @CreationTimestamp
-    private LocalDate createdAt ;
+	@Column()
+	private LocalDate dateOfBirth;
 
-    /** PT-00001 and so on. The database gives it out; it never changes. */
-    @org.hibernate.annotations.Generated(event = org.hibernate.generator.EventType.INSERT)
-    @Column(insertable = false, updatable = false)
-    private String hospitalNumber;
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private Gender gender;
 
-    /** Set when a doctor signs a death record. The record is then read only. */
-    @JsonIgnore
-    @Column(insertable = false, updatable = false)
-    private java.time.OffsetDateTime diedAt;
+	@Column()
+	private String emergencyContactName;
 
-    @JsonIgnore
-    @Column(nullable = false)
-    private String iv;
+	@Column()
+	private String emergencyContactPhone;
 
-    @JsonIgnore
-    @Column(unique = true)
-    private String emailHash;
+	@Column()
+	private String emergencyContactRelationship;
 
-    /** Age in whole years, or null when the birthday is not known (some walk-ins). */
-    public Integer getAge() {
-        return dateOfBirth == null ? null : java.time.Period.between(dateOfBirth, LocalDate.now()).getYears();
-    }
+	@Column(name = "created_at", nullable = false, updatable = false)
+	@CreationTimestamp
+	private LocalDate createdAt;
+
+	/** PT-00001 and so on. The database gives it out; it never changes. */
+	@org.hibernate.annotations.Generated(event = org.hibernate.generator.EventType.INSERT)
+	@Column(insertable = false, updatable = false)
+	private String hospitalNumber;
+
+	/** Set when a doctor signs a death record. The record is then read only. */
+	@JsonIgnore
+	@Column(insertable = false, updatable = false)
+	private java.time.OffsetDateTime diedAt;
+
+	@JsonIgnore
+	@Column(nullable = false)
+	private String iv;
+
+	@JsonIgnore
+	@Column(unique = true)
+	private String emailHash;
+
+	/** Age in whole years, or null when the birthday is not known (some walk-ins). */
+	public Integer getAge() {
+		return dateOfBirth == null ? null : java.time.Period.between(dateOfBirth, LocalDate.now()).getYears();
+	}
 
 }

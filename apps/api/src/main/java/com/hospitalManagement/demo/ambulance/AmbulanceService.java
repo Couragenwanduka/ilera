@@ -25,9 +25,9 @@ import com.hospitalManagement.demo.staff.StaffNames;
 import com.hospitalManagement.demo.visits.PatientSummaries;
 
 /**
- * Emergency ambulance jobs. The control-room nurse takes the call, sets how urgent it is and
- * sends a van; the crew moves the job along from their phone and writes the handover; a nurse
- * or doctor at the door accepts it.
+ * Emergency ambulance jobs. The control-room nurse takes the call, sets how urgent it is
+ * and sends a van; the crew moves the job along from their phone and writes the handover;
+ * a nurse or doctor at the door accepts it.
  *
  * Nothing here asks for money, and no step waits for one.
  */
@@ -69,13 +69,17 @@ public class AmbulanceService {
 		this.clock = clock;
 	}
 
-	// ---- The control room ----------------------------------------------------------------------
+	// ---- The control room
+	// ----------------------------------------------------------------------
 
-	/** Every van, every live job (most urgent first), and what ended in the last 12 hours. */
+	/**
+	 * Every van, every live job (most urgent first), and what ended in the last 12 hours.
+	 */
 	@Transactional(readOnly = true)
 	public AmbulanceViews.Board board() {
 		List<AmbulanceJob> live = new ArrayList<>(jobs.findByStatusInOrderByCreatedAt(LIVE));
-		live.sort(Comparator.comparing((AmbulanceJob j) -> j.getStatus() != AmbulanceJob.Status.NEW || j.getPriority() != null)
+		live.sort(Comparator
+			.comparing((AmbulanceJob j) -> j.getStatus() != AmbulanceJob.Status.NEW || j.getPriority() != null)
 			.thenComparing(j -> j.getPriority() == null ? 0 : j.getPriority().ordinal())
 			.thenComparing(AmbulanceJob::getCreatedAt));
 		List<AmbulanceJob> recent = jobs.findByStatusInAndClosedAtAfterOrderByClosedAtDesc(ENDED,
@@ -181,9 +185,8 @@ public class AmbulanceService {
 	public AmbulanceViews.Job stop(UUID id, boolean passedOn, String reason, UUID nurse) {
 		AmbulanceJob j = locked(id);
 		if (!j.getStatus().live() || j.getStatus() == AmbulanceJob.Status.AT_HOSPITAL) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT,
-					j.getStatus() == AmbulanceJob.Status.AT_HOSPITAL ? "The patient is at the door. Accept the handover instead."
-							: "This job has already ended.");
+			throw new ResponseStatusException(HttpStatus.CONFLICT, j.getStatus() == AmbulanceJob.Status.AT_HOSPITAL
+					? "The patient is at the door. Accept the handover instead." : "This job has already ended.");
 		}
 		freeVan(j, Ambulance.State.AVAILABLE);
 		j.setStatus(passedOn ? AmbulanceJob.Status.PASSED_ON : AmbulanceJob.Status.CANCELLED);
@@ -193,7 +196,9 @@ public class AmbulanceService {
 		return view(j, true);
 	}
 
-	/** At the door: a nurse or doctor accepts the handover. The van goes to be cleaned. */
+	/**
+	 * At the door: a nurse or doctor accepts the handover. The van goes to be cleaned.
+	 */
 	@Transactional
 	public AmbulanceViews.Job accept(UUID id, UUID by) {
 		AmbulanceJob j = locked(id);
@@ -208,7 +213,8 @@ public class AmbulanceService {
 		return view(j, true);
 	}
 
-	// ---- The fleet -----------------------------------------------------------------------------
+	// ---- The fleet
+	// -----------------------------------------------------------------------------
 
 	@Transactional
 	public AmbulanceViews.Van setVanState(UUID id, Ambulance.State state, String note) {
@@ -223,7 +229,8 @@ public class AmbulanceService {
 		return vans().stream().filter(v -> v.id().equals(id)).findFirst().orElseThrow();
 	}
 
-	// ---- The crew phone ------------------------------------------------------------------------
+	// ---- The crew phone
+	// ------------------------------------------------------------------------
 
 	@Transactional(readOnly = true)
 	public AmbulanceViews.Crew crew(UUID staffId) {
@@ -252,7 +259,8 @@ public class AmbulanceService {
 		else {
 			j.setTransportingAt(now());
 		}
-		event(j, staffId, "STATUS", to == AmbulanceJob.Status.ON_SCENE ? "On scene" : "On the way to " + ("This hospital".equals(j.getDestination()) ? "the hospital" : j.getDestination()));
+		event(j, staffId, "STATUS", to == AmbulanceJob.Status.ON_SCENE ? "On scene" : "On the way to "
+				+ ("This hospital".equals(j.getDestination()) ? "the hospital" : j.getDestination()));
 		return view(j, true);
 	}
 
@@ -293,7 +301,10 @@ public class AmbulanceService {
 		return view(j, true);
 	}
 
-	/** The crew reads out the handover at the door. The job waits there for a nurse or doctor. */
+	/**
+	 * The crew reads out the handover at the door. The job waits there for a nurse or
+	 * doctor.
+	 */
 	@Transactional
 	public AmbulanceViews.Job handover(UUID staffId, AmbulanceViews.NewHandover in) {
 		AmbulanceJob j = crewJob(staffId);
@@ -321,11 +332,13 @@ public class AmbulanceService {
 		return vans().stream().filter(v -> v.id().equals(van.getId())).findFirst().orElseThrow();
 	}
 
-	// ---- The patient app -----------------------------------------------------------------------
+	// ---- The patient app
+	// -----------------------------------------------------------------------
 
 	/**
-	 * A patient asks for an ambulance. Asking again while one is open returns the same job, so a
-	 * frightened double tap never sends two vans. A nurse calls back and sets how urgent it is.
+	 * A patient asks for an ambulance. Asking again while one is open returns the same
+	 * job, so a frightened double tap never sends two vans. A nurse calls back and sets
+	 * how urgent it is.
 	 */
 	@Transactional
 	public AmbulanceViews.PatientTrip request(UUID patientId, AmbulanceViews.NewRequest in) {
@@ -360,8 +373,7 @@ public class AmbulanceService {
 		}
 		catch (DataIntegrityViolationException e) {
 			// The same person tapped twice at once: give back the job the first tap made.
-			return jobs
-				.findFirstByPatientIdAndSourceAndStatusIn(patientId, AmbulanceJob.Source.APP, VAN_OUT_OR_NEW)
+			return jobs.findFirstByPatientIdAndSourceAndStatusIn(patientId, AmbulanceJob.Source.APP, VAN_OUT_OR_NEW)
 				.map(this::trip)
 				.orElseThrow(() -> e);
 		}
@@ -394,21 +406,24 @@ public class AmbulanceService {
 		return van != null && crewVan(staffId).map(van::equals).orElse(false);
 	}
 
-	// ---- Helpers -------------------------------------------------------------------------------
+	// ---- Helpers
+	// -------------------------------------------------------------------------------
 
 	private List<AmbulanceViews.Van> vans() {
 		Map<UUID, String> onJob = new java.util.HashMap<>();
 		jobs.findByStatusInOrderByCreatedAt(VAN_OUT).forEach(j -> onJob.put(j.getAmbulanceId(), j.getReference()));
 		return vans.findAllByOrderByPosition()
 			.stream()
-			.map(v -> new AmbulanceViews.Van(v.getId(), v.getCallSign(), v.getState(), v.getNote(), crewNames(v.getId()),
-					onJob.get(v.getId())))
+			.map(v -> new AmbulanceViews.Van(v.getId(), v.getCallSign(), v.getState(), v.getNote(),
+					crewNames(v.getId()), onJob.get(v.getId())))
 			.toList();
 	}
 
 	private List<String> crewNames(UUID vanId) {
-		return jdbc.queryForList("SELECT s.first_name || ' ' || s.last_name FROM ambulance_crew c JOIN staff s"
-				+ " ON s.id = c.staff_id WHERE c.ambulance_id = ? AND s.active ORDER BY s.first_name", String.class, vanId);
+		return jdbc.queryForList(
+				"SELECT s.first_name || ' ' || s.last_name FROM ambulance_crew c JOIN staff s"
+						+ " ON s.id = c.staff_id WHERE c.ambulance_id = ? AND s.active ORDER BY s.first_name",
+				String.class, vanId);
 	}
 
 	private Optional<UUID> crewVan(UUID staffId) {
@@ -426,7 +441,8 @@ public class AmbulanceService {
 	private AmbulanceJob crewJob(UUID staffId) {
 		Ambulance van = vanOf(staffId);
 		AmbulanceJob j = jobs.findFirstByAmbulanceIdAndStatusIn(van.getId(), VAN_OUT)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, van.getCallSign() + " has no job now."));
+			.orElseThrow(
+					() -> new ResponseStatusException(HttpStatus.CONFLICT, van.getCallSign() + " has no job now."));
 		return jobs.findWithLockById(j.getId()).orElseThrow();
 	}
 
@@ -437,8 +453,8 @@ public class AmbulanceService {
 	}
 
 	private void event(AmbulanceJob j, UUID by, String kind, String text) {
-		jdbc.update("INSERT INTO ambulance_job_event (job_id, at, by_staff, kind, text) VALUES (?, ?, ?, ?, ?)", j.getId(),
-				now(), by, kind, text.length() > 300 ? text.substring(0, 300) : text);
+		jdbc.update("INSERT INTO ambulance_job_event (job_id, at, by_staff, kind, text) VALUES (?, ?, ?, ?, ?)",
+				j.getId(), now(), by, kind, text.length() > 300 ? text.substring(0, 300) : text);
 	}
 
 	private AmbulanceViews.Job view(AmbulanceJob j, boolean withEvents) {
@@ -453,16 +469,17 @@ public class AmbulanceService {
 				allergies = summaries.allergyNames(Set.of(p.getId())).getOrDefault(p.getId(), List.of());
 			}
 		}
-		String van = j.getAmbulanceId() == null ? null : vans.findById(j.getAmbulanceId()).map(Ambulance::getCallSign).orElse(null);
-		AmbulanceViews.Handover h = j.getHandoverMechanism() == null ? null
-				: new AmbulanceViews.Handover(j.getHandoverMechanism(), j.getHandoverInjuries(), j.getHandoverSigns(),
-						j.getHandoverTreatment());
+		String van = j.getAmbulanceId() == null ? null
+				: vans.findById(j.getAmbulanceId()).map(Ambulance::getCallSign).orElse(null);
+		AmbulanceViews.Handover h = j.getHandoverMechanism() == null ? null : new AmbulanceViews.Handover(
+				j.getHandoverMechanism(), j.getHandoverInjuries(), j.getHandoverSigns(), j.getHandoverTreatment());
 		return new AmbulanceViews.Job(j.getId(), j.getReference(), j.getSource(), j.getPriority(), j.getStatus(),
-				j.getComplaint(), j.getPatientId(), name, number, allergies, j.getPatientDescription(), j.getCallerName(),
-				j.getCallerPhone(), j.getLocationText(), j.getLatitude(), j.getLongitude(), j.getDestination(), van,
-				j.getAmbulanceId() == null ? List.of() : crewNames(j.getAmbulanceId()), j.getCreatedAt(),
-				j.getDispatchedAt(), j.getOnSceneAt(), j.getTransportingAt(), j.getAtHospitalAt(), j.getClosedAt(),
-				j.getCloseReason(), h, staffNames.of(j.getAcceptedBy()), withEvents ? events(j.getId()) : List.of());
+				j.getComplaint(), j.getPatientId(), name, number, allergies, j.getPatientDescription(),
+				j.getCallerName(), j.getCallerPhone(), j.getLocationText(), j.getLatitude(), j.getLongitude(),
+				j.getDestination(), van, j.getAmbulanceId() == null ? List.of() : crewNames(j.getAmbulanceId()),
+				j.getCreatedAt(), j.getDispatchedAt(), j.getOnSceneAt(), j.getTransportingAt(), j.getAtHospitalAt(),
+				j.getClosedAt(), j.getCloseReason(), h, staffNames.of(j.getAcceptedBy()),
+				withEvents ? events(j.getId()) : List.of());
 	}
 
 	private List<AmbulanceViews.Event> events(UUID jobId) {
@@ -477,7 +494,8 @@ public class AmbulanceService {
 	}
 
 	private AmbulanceViews.PatientTrip trip(AmbulanceJob j) {
-		String van = j.getAmbulanceId() == null ? null : vans.findById(j.getAmbulanceId()).map(Ambulance::getCallSign).orElse(null);
+		String van = j.getAmbulanceId() == null ? null
+				: vans.findById(j.getAmbulanceId()).map(Ambulance::getCallSign).orElse(null);
 		List<String> crew = j.getAmbulanceId() == null ? List.of()
 				: crewNames(j.getAmbulanceId()).stream().map(n -> n.split(" ")[0]).toList();
 		return new AmbulanceViews.PatientTrip(j.getReference(), j.getStatus(), j.getComplaint(), j.getLocationText(),

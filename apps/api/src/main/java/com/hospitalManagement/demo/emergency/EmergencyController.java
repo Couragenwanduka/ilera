@@ -52,14 +52,16 @@ public class EmergencyController {
 
 	private final CurrentUserService currentUser;
 
-	public EmergencyController(ErService er, PagingService paging, PartnerService partners, CurrentUserService currentUser) {
+	public EmergencyController(ErService er, PagingService paging, PartnerService partners,
+			CurrentUserService currentUser) {
 		this.er = er;
 		this.paging = paging;
 		this.partners = partners;
 		this.currentUser = currentUser;
 	}
 
-	// ---- The department ------------------------------------------------------------------
+	// ---- The department
+	// ------------------------------------------------------------------
 
 	@GetMapping("/api/er/board")
 	public ErService.Board board() {
@@ -117,7 +119,9 @@ public class EmergencyController {
 		return er.seen(id, doctor);
 	}
 
-	/** Links the real record. The admin may do this too, so nothing clinical comes back. */
+	/**
+	 * Links the real record. The admin may do this too, so nothing clinical comes back.
+	 */
 	@PostMapping("/api/er/cases/{id}/link")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void link(@PathVariable UUID id, @RequestBody @Valid Link in) {
@@ -138,7 +142,8 @@ public class EmergencyController {
 		return partners.seen(id, require(Role.NURSE, Role.DOCTOR));
 	}
 
-	// ---- Paging --------------------------------------------------------------------------
+	// ---- Paging
+	// --------------------------------------------------------------------------
 
 	@PostMapping("/api/pages")
 	@ResponseStatus(HttpStatus.CREATED)
@@ -177,7 +182,8 @@ public class EmergencyController {
 		return paging.save(in, require(Role.ADMIN));
 	}
 
-	// ---- Partners ------------------------------------------------------------------------
+	// ---- Partners
+	// ------------------------------------------------------------------------
 
 	@GetMapping("/api/admin/partners")
 	public PartnerService.Overview partners() {

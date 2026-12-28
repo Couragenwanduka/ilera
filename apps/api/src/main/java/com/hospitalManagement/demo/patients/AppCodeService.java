@@ -17,9 +17,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.hospitalManagement.demo.config.ClockConfig;
 
 /**
- * App codes for walk-ins. The desk gives one to a patient standing in front of them (who has
- * shown who they are); the patient signs up with it and their hospital number, and the account
- * joins the record that already holds their visits and results.
+ * App codes for walk-ins. The desk gives one to a patient standing in front of them (who
+ * has shown who they are); the patient signs up with it and their hospital number, and
+ * the account joins the record that already holds their visits and results.
  */
 @Service
 public class AppCodeService {
@@ -50,12 +50,18 @@ public class AppCodeService {
 	}
 
 	public Status status(UUID patientId) {
-		Boolean hasAccount = jdbc.query("SELECT email_hash IS NOT NULL FROM patients WHERE id = ?", (rs, i) -> rs.getBoolean(1), patientId)
-			.stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that patient."));
+		Boolean hasAccount = jdbc
+			.query("SELECT email_hash IS NOT NULL FROM patients WHERE id = ?", (rs, i) -> rs.getBoolean(1), patientId)
+			.stream()
+			.findFirst()
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that patient."));
 		OffsetDateTime until = jdbc.query("""
 				SELECT expires_at FROM patient_app_code
 				WHERE patient_id = ? AND used_at IS NULL AND expires_at > ? AND wrong_tries < ?
-				""", (rs, i) -> rs.getObject(1, OffsetDateTime.class), patientId, now(), MAX_WRONG).stream().findFirst().orElse(null);
+				""", (rs, i) -> rs.getObject(1, OffsetDateTime.class), patientId, now(), MAX_WRONG)
+			.stream()
+			.findFirst()
+			.orElse(null);
 		return new Status(hasAccount, hasAccount ? null : until);
 	}
 
@@ -66,7 +72,8 @@ public class AppCodeService {
 		if (s.hasAccount()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This patient already has an app account.");
 		}
-		Boolean died = jdbc.queryForObject("SELECT died_at IS NOT NULL FROM patients WHERE id = ?", Boolean.class, patientId);
+		Boolean died = jdbc.queryForObject("SELECT died_at IS NOT NULL FROM patients WHERE id = ?", Boolean.class,
+				patientId);
 		if (Boolean.TRUE.equals(died)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "This record is closed.");
 		}
@@ -77,11 +84,13 @@ public class AppCodeService {
 		String shown = code.substring(0, 4) + "-" + code.substring(4);
 		OffsetDateTime now = now();
 		OffsetDateTime until = now.plusDays(DAYS);
-		jdbc.update("""
-				INSERT INTO patient_app_code (patient_id, code_hash, issued_by, issued_at, expires_at) VALUES (?, ?, ?, ?, ?)
-				ON CONFLICT (patient_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, issued_by = EXCLUDED.issued_by,
-				    issued_at = EXCLUDED.issued_at, expires_at = EXCLUDED.expires_at, wrong_tries = 0, used_at = NULL
-				""", patientId, hash(code.toString()), by, now, until);
+		jdbc.update(
+				"""
+						INSERT INTO patient_app_code (patient_id, code_hash, issued_by, issued_at, expires_at) VALUES (?, ?, ?, ?, ?)
+						ON CONFLICT (patient_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, issued_by = EXCLUDED.issued_by,
+						    issued_at = EXCLUDED.issued_at, expires_at = EXCLUDED.expires_at, wrong_tries = 0, used_at = NULL
+						""",
+				patientId, hash(code.toString()), by, now, until);
 		return new Issued(shown, until);
 	}
 
@@ -89,7 +98,8 @@ public class AppCodeService {
 	 * The walk-in record this hospital number and code open, ready to be claimed. Every
 	 * failure gets the same message, so it does not tell anyone which part was wrong.
 	 */
-	@Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, noRollbackFor = ResponseStatusException.class)
+	@Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW,
+			noRollbackFor = ResponseStatusException.class)
 	public UUID check(String hospitalNumber, String code) {
 		ResponseStatusException no = new ResponseStatusException(HttpStatus.BAD_REQUEST,
 				"That hospital number and app code do not match. Check both, or ask the desk for a new code.");
@@ -98,9 +108,13 @@ public class AppCodeService {
 				WHERE upper(p.hospital_number) = upper(?) AND p.email_hash IS NULL AND p.died_at IS NULL
 				  AND c.used_at IS NULL AND c.expires_at > ? AND c.wrong_tries < ?
 				FOR UPDATE OF c
-				""", (rs, i) -> rs.getObject(1, UUID.class), hospitalNumber.trim(), now(), MAX_WRONG).stream().findFirst().orElseThrow(() -> no);
+				""", (rs, i) -> rs.getObject(1, UUID.class), hospitalNumber.trim(), now(), MAX_WRONG)
+			.stream()
+			.findFirst()
+			.orElseThrow(() -> no);
 		String typed = code.toUpperCase().replaceAll("[^0-9A-Z]", "");
-		if (jdbc.update("UPDATE patient_app_code SET used_at = ? WHERE patient_id = ? AND code_hash = ?", now(), id, hash(typed)) == 0) {
+		if (jdbc.update("UPDATE patient_app_code SET used_at = ? WHERE patient_id = ? AND code_hash = ?", now(), id,
+				hash(typed)) == 0) {
 			// Kept: this method's own transaction commits even when it throws.
 			jdbc.update("UPDATE patient_app_code SET wrong_tries = wrong_tries + 1 WHERE patient_id = ?", id);
 			throw no;
@@ -114,7 +128,8 @@ public class AppCodeService {
 
 	private static String hash(String s) {
 		try {
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of()
+				.formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch (java.security.NoSuchAlgorithmException e) {
 			throw new IllegalStateException(e);

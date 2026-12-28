@@ -38,7 +38,8 @@ public class TheatreController {
 	}
 
 	@GetMapping("/theatres/day")
-	public TheatreViews.Day day(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+	public TheatreViews.Day day(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
 		require(Role.DOCTOR, Role.NURSE, Role.ADMIN);
 		return service.day(date);
 	}
