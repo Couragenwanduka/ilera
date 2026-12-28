@@ -62,7 +62,10 @@ const Detail = ({ id }: { id: string }) => {
   return (
     <>
       <PageHead kicker={`Died ${lagosDay(d.diedAt)} ${lagosTime(d.diedAt)}${d.ward ? ` · ${d.ward}` : ''}${d.mortuaryAt ? ` · in the mortuary since ${lagosTime(d.mortuaryAt)}` : ''}`} title={`Release ${who}`}
-        right={d.burialToday ? <span className="chip self-center rounded-full px-3 py-1 text-sm">Burial today</span> : undefined} />
+        right={<span className="flex items-center gap-2 self-center">
+          {d.burialToday && <span className="chip rounded-full px-3 py-1 text-sm">Burial today</span>}
+          <Link to={`/admin/death-notice/${d.id}`} className={`${btn.small} h-10`}>Death notice</Link>
+        </span>} />
       <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
         <div className="flex flex-col gap-5">
           <Panel label="Steps">

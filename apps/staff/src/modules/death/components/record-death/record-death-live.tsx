@@ -1,6 +1,6 @@
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Choice, Note, PageHead, Panel, Title } from '@/components/ui'
 import { btn, inputCls } from '@/components/styles'
 import { useStaff } from '@/lib/session'
@@ -34,6 +34,7 @@ const Form = ({ q, prep }: { q: { patientId?: string; erCaseId?: string }; prep:
     <Panel label="Signed" className="max-w-xl">
       <h1 className="font-display text-2xl font-bold">Signed · {done.reference}</h1>
       <p>The record of {who} is now read only. {done.needsPolice ? 'Release waits for the police report.' : 'The desk can start the release with the family.'}</p>
+      <Link to={`/death-notice/${done.id}`} className={`${btn.secondary} self-start`}>Print the death notice</Link>
     </Panel>
   )
 

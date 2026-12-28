@@ -631,9 +631,14 @@ no demo data, so they only work with the API.
   - Stepping up picks doctors by their working hours and time off. It does
     not yet know who is on call at night.
 - Deaths:
-  - There is no death certificate yet. The official form is not built, and
-    nothing is sent to the family's phone. The patient app's "For the family"
-    page is a static demo screen.
+  - There is no official death certificate. The doctor can print a death
+    notice (`/death-notice/{id}`, and from the release desk) made only from
+    the signed record and marked as not the certificate. The official form,
+    with its chain of causes, is not built, and nothing is sent to the
+    family's phone. The patient app's "For the family" page is a static demo
+    screen.
+  - The notice opens only right after signing or from the release desk, so a
+    record already released has no link to it yet.
   - Nobody is reminded to call the family the next morning.
   - A prescription written before the death but not yet given out is not
     cancelled. Giving it out is refused, because nothing new can be charged.

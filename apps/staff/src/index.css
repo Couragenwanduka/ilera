@@ -102,3 +102,9 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+/* Printing the death notice: only the notice itself goes on paper. */
+@media print {
+  body * { visibility: hidden; }
+  .death-notice, .death-notice * { visibility: visible; }
+  .death-notice { position: absolute; top: 0; left: 0; width: 100%; box-shadow: none; }
+}
