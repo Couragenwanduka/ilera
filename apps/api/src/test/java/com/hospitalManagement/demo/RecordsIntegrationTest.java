@@ -141,6 +141,7 @@ class RecordsIntegrationTest {
 		assertThat(mine).hasSize(1);
 		assertThat(mine.get(0).get("plainWords").asString()).isEqualTo("Your blood pressure is a little high.");
 		assertThat(mine.get(0).has("notes")).isFalse();
+		assertThat(mine.get(0).has("diagnosis")).isFalse();
 		// A walk-in has no booking to link the note to.
 		assertThat(mine.get(0).get("appointmentId").isNull()).isTrue();
 		call(get("/api/patients/" + ada.getId() + "/visit-notes"), adminToken, null, 403);
