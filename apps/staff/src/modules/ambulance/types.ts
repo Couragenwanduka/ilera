@@ -70,3 +70,8 @@ export type PlannedTrip = {
 export type JobRoute = { km: number | null; minutes: number | null; workedOutAt: string | null; problem: string | null; directions: string | null }
 
 export type MapConfig = { browserKey: string | null; hospitalLat: number | null; hospitalLng: number | null }
+
+export type AmbulancePrice = { baseKobo: number; perKmKobo: number; updatedAt: string }
+
+/** Where a job's fee stands: worked out after the handover, never before. */
+export type JobFee = { state: 'PENDING' | 'CHARGED' | 'NO_PRICE' | 'NO_DISTANCE' | 'NO_PATIENT' | null; kobo: number | null; km: number | null }

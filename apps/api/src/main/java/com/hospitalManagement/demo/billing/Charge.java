@@ -26,7 +26,7 @@ public class Charge {
 
 	public enum Kind {
 
-		VISIT, LAB, MEDICINE, BED_NIGHT, THEATRE_HOUR
+		VISIT, LAB, MEDICINE, BED_NIGHT, THEATRE_HOUR, AMBULANCE
 
 	}
 

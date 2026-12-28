@@ -7,6 +7,8 @@ import { JOB_STATUS, VAN_STATE } from '../../lib/format'
 import CrewPanel from './crew-panel'
 import RotaPanel from './rota-panel'
 import TripsPanel from './trips-panel'
+import PricePanel from './price-panel'
+import { useStaff } from '@/lib/session'
 
 const VAN_TONE = { AVAILABLE: 'safe', ON_JOB: 'indigo', CLEANING: 'kola', OFF_ROAD: 'muted' } as const
 
@@ -14,6 +16,7 @@ const VAN_TONE = { AVAILABLE: 'safe', ON_JOB: 'indigo', CLEANING: 'kola', OFF_RO
 const FleetLive = () => {
   const confirm = useConfirm()
   const board = useAmbulanceBoard()
+  const role = useStaff()?.role
   const setState = useSetVanState()
   const [notes, setNotes] = useState<Record<string, string>>({})
 
@@ -70,6 +73,7 @@ const FleetLive = () => {
         <CrewPanel vans={vans} />
       </div>
       <div className="mt-5"><RotaPanel /></div>
+      <div className="mt-5"><PricePanel canEdit={role === 'Admin'} /></div>
     </>
   )
 }

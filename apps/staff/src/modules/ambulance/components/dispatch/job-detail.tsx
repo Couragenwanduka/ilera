@@ -1,4 +1,6 @@
 import JobRoute from '../job-route'
+import { useJobFee } from '../../hooks/use-ambulance'
+import { naira } from '@/lib/format'
 import { Link } from 'react-router'
 import { ErrorCard, Loading, useConfirm } from '@ilera/ui'
 import { useState } from 'react'
@@ -10,6 +12,28 @@ import { JOB_STATUS } from '../../lib/format'
 import type { AmbulanceJob, JobPriority, Van } from '../../types'
 import { lagosTime, minutesBetween } from '@/lib/format'
 
+
+
+const FEE: Record<string, string> = {
+  PENDING: 'Being worked out',
+  NO_PRICE: 'Not charged: the ambulance price is not set',
+  NO_DISTANCE: 'Not charged yet: no road distance from the map',
+  NO_PATIENT: 'Waiting: the patient is not on a record yet',
+}
+
+/** The trip's fee, billed after the handover. */
+const FeeLine = ({ id }: { id: string }) => {
+  const fee = useJobFee(id, true)
+  const f = fee.data
+  if (!f?.state) return null
+  return (
+    <p className="text-sm">
+      <span className="font-semibold">Fee: </span>
+      {f.state === 'CHARGED' && f.kobo != null ? `${naira(f.kobo)} on the bill (${f.km} km)` : FEE[f.state]}
+      {f.state === 'NO_PATIENT' && f.kobo != null ? ` · ${naira(f.kobo)} once linked` : ''}
+    </p>
+  )
+}
 
 const Row = ({ k, children }: { k: string; children: React.ReactNode }) => (
   <div className="flex flex-col gap-0.5 rounded-xl bg-desk px-3.5 py-2.5"><dt className="sub text-xs">{k}</dt><dd className="text-[15px]">{children}</dd></div>
@@ -56,6 +80,7 @@ const JobDetail = ({ id, freeVans }: { id: string; freeVans: Van[] }) => {
         {j.closeReason && <Row k={j.status === 'PASSED_ON' ? 'Passed on' : 'Cancelled'}>{j.closeReason}</Row>}
       </dl>
       <JobRoute job={j} />
+      {(j.status === 'CLOSED') && <FeeLine id={j.id} />}
 
       {j.status === 'NEW' && (
         <section aria-label="Send a van" className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-line p-3.5">

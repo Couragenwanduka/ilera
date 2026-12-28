@@ -3,6 +3,7 @@ package com.hospitalManagement.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
@@ -241,6 +242,10 @@ class AmbulanceIntegrationTest {
 		call(post("/api/ambulance/jobs/" + id + "/cancel"), nurseToken, Map.of("text", "No"), 409);
 		call(post("/api/ambulance/jobs/" + id + "/accept"), crewToken, null, 403);
 		job = call(post("/api/ambulance/jobs/" + id + "/accept"), doctorToken, null, 200);
+		// The fee is worked out afterwards, never at the door.
+		assertThat(call(get("/api/ambulance/jobs/" + id + "/fee"), nurseToken, null, 200).get("state").asString())
+			.isEqualTo("PENDING");
+		call(put("/api/ambulance/price"), nurseToken, Map.of("baseKobo", 1, "perKmKobo", 1), 403);
 		assertThat(state(job)).isEqualTo("CLOSED");
 		assertThat(vanState(van)).isEqualTo("CLEANING");
 		assertThat(job.get("events")).hasSizeGreaterThanOrEqualTo(7);

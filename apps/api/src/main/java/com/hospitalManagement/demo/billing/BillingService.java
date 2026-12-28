@@ -105,6 +105,30 @@ public class BillingService {
 	}
 
 	/**
+	 * Adds a line whose amount was worked out elsewhere (an ambulance trip). Does nothing
+	 * if this thing is already on the bill.
+	 */
+	@Transactional
+	public void chargeAmount(UUID patientId, Charge.Kind kind, String description, long amountKobo, String sourceType,
+			UUID sourceId) {
+		if (!charges.findBySourceTypeAndSourceIdAndStatusNot(sourceType, sourceId, Charge.Status.VOID).isEmpty()) {
+			return;
+		}
+		Charge c = new Charge();
+		c.setPatientId(patientId);
+		c.setKind(kind);
+		c.setDescription(description.length() > 160 ? description.substring(0, 160) : description);
+		c.setQuantity(1);
+		c.setUnitKobo(amountKobo);
+		c.setAmountKobo(amountKobo);
+		c.setSourceType(sourceType);
+		c.setSourceId(sourceId);
+		c.setStatus(Charge.Status.OPEN);
+		c.setCreatedAt(OffsetDateTime.now(clock));
+		charges.save(c);
+	}
+
+	/**
 	 * What it was for was cancelled. An unpaid line comes off the bill. A paid one stays,
 	 * and its payment is flagged so someone refunds it or moves it to another line.
 	 */

@@ -1,6 +1,6 @@
 import { post, request } from '@/lib/api'
 import type {
-  AmbulanceBoard, AmbulanceJob, CrewMember, CrewView, PlannedTrip, Rota, Shift, Destinations, Handover, Hospital, JobPriority, LookBack, NewCall, NewHospital, NewLesson, NewVitals, Scene, Van, VanState, JobRoute, MapConfig,
+  AmbulanceBoard, AmbulanceJob, CrewMember, CrewView, PlannedTrip, Rota, Shift, Destinations, Handover, Hospital, JobPriority, LookBack, NewCall, NewHospital, NewLesson, NewVitals, Scene, Van, VanState, JobRoute, MapConfig, AmbulancePrice, JobFee,
 } from './types'
 
 const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT', body: JSON.stringify(body) })
@@ -18,6 +18,10 @@ export const ambulanceApi = {
   ambulanceJob: (id: string) => request<AmbulanceJob>(`/ambulance/jobs/${id}`),
   jobRoute: (id: string) => request<JobRoute>(`/ambulance/jobs/${id}/route`),
   mapConfig: () => request<MapConfig>('/ambulance/map-config'),
+  ambulancePrice: () => request<AmbulancePrice | null>('/ambulance/price'),
+  setAmbulancePrice: (p: { baseKobo: number; perKmKobo: number }) =>
+    request<AmbulancePrice>('/ambulance/price', { method: 'PUT', body: JSON.stringify(p) }),
+  jobFee: (id: string) => request<JobFee>(`/ambulance/jobs/${id}/fee`),
   newCall: (c: NewCall) => post<AmbulanceJob>('/ambulance/jobs', c),
   triageJob: (id: string, priority: JobPriority) => post<AmbulanceJob>(`/ambulance/jobs/${id}/triage`, { priority }),
   dispatchJob: (id: string, ambulanceId: string) => post<AmbulanceJob>(`/ambulance/jobs/${id}/dispatch`, { ambulanceId }),

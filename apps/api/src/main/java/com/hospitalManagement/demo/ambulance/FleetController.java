@@ -35,9 +35,31 @@ public class FleetController {
 
 	private final CurrentUserService currentUser;
 
-	public FleetController(FleetService service, CurrentUserService currentUser) {
+	private final AmbulanceFees fees;
+
+	public FleetController(FleetService service, CurrentUserService currentUser, AmbulanceFees fees) {
+		this.fees = fees;
 		this.service = service;
 		this.currentUser = currentUser;
+	}
+
+	/** The ambulance price, or null before finance sets one. */
+	@GetMapping("/price")
+	public AmbulanceFees.Price price() {
+		require(Role.ADMIN, Role.NURSE);
+		return fees.price();
+	}
+
+	@PutMapping("/price")
+	public AmbulanceFees.Price setPrice(@RequestBody @jakarta.validation.Valid AmbulanceFees.NewPrice in) {
+		return fees.setPrice(in, require(Role.ADMIN).getId());
+	}
+
+	/** Where one job's fee stands. */
+	@GetMapping("/jobs/{id}/fee")
+	public AmbulanceFees.Fee fee(@PathVariable UUID id) {
+		require(Role.ADMIN, Role.NURSE, Role.DOCTOR);
+		return fees.fee(id);
 	}
 
 	@GetMapping("/crew")

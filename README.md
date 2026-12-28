@@ -664,7 +664,15 @@ no demo data, so they only work with the API.
   for "This hospital". Without them the screens say what is missing and the
   job goes on. The pickup place goes to Google to draw the map and work out
   the route. There is no live van position and no route line on the map. The edge-case
-  pages are still demo screens. There are no ambulance fees, and the call-in
+  pages are still demo screens. Ambulance fees: a base fee plus a rate per km
+  of road from the pickup to where the van went, set by the admin on Fleet
+  (`GET`/`PUT /api/ambulance/price`; the dev seed sets ₦15,000 + ₦500/km as
+  development data). The fee is worked out every 2 minutes after the hospital
+  takes the handover and goes on the patient's bill as one line; it is never
+  asked for before or during a trip. With no price, no road distance (no map
+  key) or no patient record yet, it waits and is tried again for 30 days, and
+  the job says which (`GET /api/ambulance/jobs/{id}/fee`). An unknown patient
+  is billed once their emergency record is linked. The call-in
   screen keeps notes only: no transcript. The CPR coach steps are English
   only.
 - Fleet (`/admin/fleet`):

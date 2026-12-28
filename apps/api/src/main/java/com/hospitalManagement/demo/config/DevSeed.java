@@ -819,6 +819,12 @@ public class DevSeed implements CommandLineRunner {
 	 * van being cleaned and one off the road. Safe to run again.
 	 */
 	private void seedAmbulance() throws Exception {
+		// Development data for finance to replace: ₦15,000 + ₦500 per km of road. Only
+		// the dev profile seeds this; elsewhere no trip is charged until finance sets it.
+		jdbc.update(
+				"INSERT INTO ambulance_price (id, base_kobo, per_km_kobo, updated_by, updated_at)"
+						+ " VALUES (true, 1500000, 50000, ?, now()) ON CONFLICT (id) DO NOTHING",
+				staffNumberAccount("ENU-0101"));
 		Integer existing = jdbc.queryForObject("SELECT count(*) FROM ambulance_job", Integer.class);
 		if (existing != null && existing > 0) {
 			return;

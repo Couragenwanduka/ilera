@@ -210,6 +210,8 @@ public class AmbulanceService {
 		j.setClosedAt(now());
 		j.setAcceptedBy(by);
 		event(j, by, "STATUS", "Handover accepted");
+		// The fee is worked out afterwards (AmbulanceFees), so the door is never held up.
+		jdbc.update("UPDATE ambulance_job SET fee_state = 'PENDING' WHERE id = ? AND fee_state IS NULL", j.getId());
 		return view(j, true);
 	}
 
