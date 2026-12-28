@@ -101,6 +101,7 @@ public class BillingService {
 		c.setSourceId(sourceId);
 		c.setStatus(Charge.Status.OPEN);
 		c.setCreatedAt(OffsetDateTime.now(clock));
+		cover(c);
 		charges.save(c);
 	}
 
@@ -125,6 +126,7 @@ public class BillingService {
 		c.setSourceId(sourceId);
 		c.setStatus(Charge.Status.OPEN);
 		c.setCreatedAt(OffsetDateTime.now(clock));
+		cover(c);
 		charges.save(c);
 	}
 
@@ -135,7 +137,7 @@ public class BillingService {
 	@Transactional
 	public void voidFor(String sourceType, UUID sourceId) {
 		for (Charge c : charges.findBySourceTypeAndSourceIdAndStatusNot(sourceType, sourceId, Charge.Status.VOID)) {
-			if (c.getStatus() == Charge.Status.OPEN) {
+			if (c.getStatus() == Charge.Status.OPEN || c.getStatus() == Charge.Status.COVERED) {
 				c.setStatus(Charge.Status.VOID);
 				c.setVoidedAt(OffsetDateTime.now(clock));
 			}
@@ -199,8 +201,51 @@ public class BillingService {
 						rs.getString(7)),
 				patientId);
 		long left = deposits.stream().mapToLong(BillingViews.Deposit::leftKobo).sum();
+		List<BillingViews.Line> covered = charges
+			.findByPatientIdAndStatusOrderByCreatedAt(patientId, Charge.Status.COVERED)
+			.stream()
+			.map(BillingService::line)
+			.toList();
 		return new BillingViews.Bill(p.getId(), name(p), p.getHospitalNumber(), total, due, paid, paystack.enabled(),
-				left, deposits, refunds, paystack.enabled() && paystack.live());
+				left, deposits, refunds, paystack.enabled() && paystack.live(), scheme(patientId), covered);
+	}
+
+	/** The patient's scheme now, or null. */
+	public BillingViews.Scheme scheme(UUID patientId) {
+		return jdbc.query(
+				"SELECT h.id, h.name, m.enrolee_number FROM patient_hmo m JOIN hmo h ON h.id = m.hmo_id WHERE m.patient_id = ?",
+				(rs, i) -> new BillingViews.Scheme(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)),
+				patientId)
+			.stream()
+			.findFirst()
+			.orElse(null);
+	}
+
+	/**
+	 * Splits a new line between the patient and their scheme, by the share the admin set
+	 * for this kind of service. No scheme, an inactive one, or no share set: the patient
+	 * pays it all.
+	 */
+	private void cover(Charge c) {
+		long full = c.getUnitKobo() * c.getQuantity();
+		jdbc.query("""
+				SELECT m.hmo_id, m.enrolee_number, v.share_percent FROM patient_hmo m
+				JOIN hmo h ON h.id = m.hmo_id AND h.active
+				JOIN hmo_cover v ON v.hmo_id = m.hmo_id AND v.kind = ?
+				WHERE m.patient_id = ? AND v.share_percent > 0
+				""", rs -> {
+			long hmo = java.math.BigDecimal.valueOf(full)
+				.multiply(java.math.BigDecimal.valueOf(rs.getInt(3)))
+				.divide(java.math.BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP)
+				.longValue();
+			c.setHmoId(rs.getObject(1, UUID.class));
+			c.setHmoEnrolee(rs.getString(2));
+			c.setHmoKobo(hmo);
+			c.setAmountKobo(full - hmo);
+			if (c.getAmountKobo() == 0) {
+				c.setStatus(Charge.Status.COVERED);
+			}
+		}, c.getKind().name(), c.getPatientId());
 	}
 
 	// ---- Paying at a desk
@@ -294,7 +339,8 @@ public class BillingService {
 		if (c.getStatus() != Charge.Status.OPEN) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only an unpaid line can be discounted.");
 		}
-		long full = c.getUnitKobo() * c.getQuantity();
+		// What the patient pays before the discount: the scheme's part is not theirs.
+		long full = c.getUnitKobo() * c.getQuantity() - c.getHmoKobo();
 		if (in.amountKobo() > full) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The discount is more than the line.");
 		}
@@ -304,7 +350,10 @@ public class BillingService {
 		c.setDiscountedBy(by);
 		c.setDiscountedAt(now);
 		c.setAmountKobo(full - in.amountKobo());
-		if (c.getAmountKobo() == 0) {
+		if (c.getAmountKobo() == 0 && c.getHmoKobo() > 0) {
+			c.setStatus(Charge.Status.COVERED);
+		}
+		else if (c.getAmountKobo() == 0) {
 			c.setStatus(Charge.Status.VOID);
 			c.setVoidedAt(now);
 		}
@@ -618,7 +667,7 @@ public class BillingService {
 
 	private static BillingViews.Line line(Charge c) {
 		return new BillingViews.Line(c.getId(), c.getKind(), c.getDescription(), c.getQuantity(), c.getUnitKobo(),
-				c.getAmountKobo(), c.getCreatedAt(), c.getDiscountKobo(), c.getDiscountReason());
+				c.getAmountKobo(), c.getCreatedAt(), c.getDiscountKobo(), c.getDiscountReason(), c.getHmoKobo());
 	}
 
 	private Patient patient(UUID id) {

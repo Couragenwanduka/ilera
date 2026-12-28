@@ -29,3 +29,15 @@ export const useRefund = () => useInvalidating(BILLING, ({ patientId, ...r }: Ne
 export const useReview = () => useQuery({ queryKey: [...BILLING, 'review'], queryFn: billingApi.review })
 
 export const useReviewed = () => useInvalidating(BILLING, billingApi.reviewed)
+
+export const useHmos = () => useQuery({ queryKey: [...BILLING, 'hmos'], queryFn: billingApi.hmos })
+
+export const useSaveHmo = () => useInvalidating(BILLING, billingApi.saveHmo)
+
+export const useSetScheme = () =>
+  useInvalidating(BILLING, ({ patientId, hmoId, enroleeNumber }: { patientId: string; hmoId: string; enroleeNumber: string }) => billingApi.setScheme(patientId, hmoId, enroleeNumber))
+
+export const useClearScheme = () => useInvalidating(BILLING, billingApi.clearScheme)
+
+export const useClaims = (hmoId: string, month: string) =>
+  useQuery({ queryKey: [...BILLING, 'claims', hmoId, month], queryFn: () => billingApi.claims(hmoId, month), enabled: !!hmoId && /^\d{4}-\d{2}$/.test(month) })

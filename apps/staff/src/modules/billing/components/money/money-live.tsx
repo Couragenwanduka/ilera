@@ -6,6 +6,8 @@ import { CHARGE_KIND, PAY_METHOD, kobo } from '../../lib/format'
 import type { ChargeKind, PayMethod } from '../../types'
 import FindBill from './find-bill'
 import ReviewPanel from './review-panel'
+import HmoPanel from './hmo-panel'
+import ClaimsPanel from './claims-panel'
 
 const KINDS = Object.keys(CHARGE_KIND) as ChargeKind[]
 const METHODS = (Object.keys(PAY_METHOD) as PayMethod[]).filter((k) => k !== 'DEPOSIT')
@@ -72,6 +74,8 @@ const MoneyLive = () => {
         </div>
         <div className="flex flex-col gap-5">
           <ReviewPanel />
+          <HmoPanel />
+          <ClaimsPanel />
           <Panel label="Still owed">
             <Title>Still owed</Title>
             <ul className="flex flex-col divide-y divide-rule text-sm">

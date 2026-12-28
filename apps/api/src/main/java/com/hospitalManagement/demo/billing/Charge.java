@@ -32,7 +32,10 @@ public class Charge {
 
 	public enum Status {
 
-		OPEN, PAID, VOID
+		OPEN, PAID, VOID,
+
+		/** The patient's scheme pays all of it; nothing is left for the patient. */
+		COVERED
 
 	}
 
@@ -85,5 +88,12 @@ public class Charge {
 	private UUID discountedBy;
 
 	private OffsetDateTime discountedAt;
+
+	/** The HMO or NHIA scheme paying part of this line, and the enrolee number used. */
+	private UUID hmoId;
+
+	private long hmoKobo;
+
+	private String hmoEnrolee;
 
 }

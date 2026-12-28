@@ -6,6 +6,7 @@ import { useBill, usePayAtDesk, usePayFromDeposit } from '../hooks/use-billing'
 import DepositBox from './deposit-box'
 import LineDiscount from './line-discount'
 import RefundBox from './refund-box'
+import SchemeBox from './scheme-box'
 import { kobo } from '../lib/format'
 import type { PayMethod, Receipt } from '../types'
 import { lagosDay } from '@/lib/format'
@@ -36,6 +37,10 @@ const DeskPayment = ({ patientId, firstName, note, admin = false }: { patientId:
           ✓ {kobo(receipt.amountKobo)} paid · receipt <span className="font-mono">{receipt.receipt}</span>
         </p>
       )}
+      <SchemeBox key={bill.data.scheme?.hmoId ?? 'none'} patientId={patientId} scheme={bill.data.scheme} />
+      {(bill.data.covered?.length ?? 0) > 0 && (
+        <p className="sub text-[13px]">{bill.data.scheme?.name ?? 'The scheme'} pays all of: {bill.data.covered!.map((l) => `${l.description} (${kobo(l.hmoKobo ?? 0)})`).join(', ')}.</p>
+      )}
       {bill.data.due.length === 0 ? (
         <p className="sub text-sm">Nothing to pay.</p>
       ) : (
@@ -49,6 +54,7 @@ const DeskPayment = ({ patientId, firstName, note, admin = false }: { patientId:
                   <span className="flex flex-1 flex-col text-[15px]">
                     <span>{l.description} <span className="sub text-[13px]">· {lagosDay(l.createdAt)}</span></span>
                     {l.discountKobo > 0 && <span className="sub text-xs">{kobo(l.discountKobo)} off · {l.discountReason}</span>}
+                    {(l.hmoKobo ?? 0) > 0 && <span className="sub text-xs">Scheme pays {kobo(l.hmoKobo!)} of {kobo(l.unitKobo * l.quantity)}</span>}
                   </span>
                   <span className="font-mono text-[15px]">{kobo(l.amountKobo)}</span>
                 </label>

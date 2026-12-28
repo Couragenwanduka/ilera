@@ -18,7 +18,11 @@ public final class BillingViews {
 	}
 
 	public record Line(UUID id, Charge.Kind kind, String description, int quantity, long unitKobo, long amountKobo,
-			OffsetDateTime createdAt, long discountKobo, String discountReason) {
+			OffsetDateTime createdAt, long discountKobo, String discountReason, long hmoKobo) {
+	}
+
+	/** The patient's HMO or NHIA scheme, as the desk recorded it. */
+	public record Scheme(UUID hmoId, String name, String enroleeNumber) {
 	}
 
 	public record Deposit(String reference, long amountKobo, long leftKobo, Payment.Method method,
@@ -56,7 +60,7 @@ public final class BillingViews {
 
 	public record Bill(UUID patientId, String patientName, String hospitalNumber, long dueKobo, List<Line> due,
 			List<Paid> paid, boolean onlinePayment, long depositLeftKobo, List<Deposit> deposits, List<Refund> refunds,
-			boolean onlineLive) {
+			boolean onlineLive, Scheme scheme, List<Line> covered) {
 	}
 
 	public record PickCharges(@NotEmpty List<UUID> chargeIds) {

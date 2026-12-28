@@ -59,6 +59,7 @@ const BillLive = ({ patientId, name, back = '/' }: { patientId?: string; name?: 
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-[15px] font-semibold">{l.description}</span>
                     <span className="text-[13px] text-muted">Added {lagosDayTime(l.createdAt)}</span>
+                    {(l.hmoKobo ?? 0) > 0 && <span className="text-[13px] text-muted">{b.scheme?.name ?? 'Your scheme'} pays {kobo(l.hmoKobo!)} of {kobo(l.unitKobo * l.quantity)}</span>}
                   </span>
                   <span className="font-mono text-[15px]">{kobo(l.amountKobo)}</span>
                 </label>
@@ -83,6 +84,13 @@ const BillLive = ({ patientId, name, back = '/' }: { patientId?: string; name?: 
           <span className="font-display text-2xl font-bold">Nothing to pay</span>
           <span className="text-sm">The lab and the pharmacy can see your payments.</span>
         </section>
+      )}
+
+      {b.scheme && (
+        <p className="m-0 rounded-2xl bg-white px-4 py-3 text-sm">
+          {b.scheme.name} · enrolee number <span className="font-mono">{b.scheme.enroleeNumber}</span>. The hospital claims the scheme's part from them.
+          {(b.covered?.length ?? 0) > 0 && <> Paid in full by the scheme: {b.covered!.map((l) => l.description).join(', ')}.</>}
+        </p>
       )}
 
       <Label>Paid</Label>

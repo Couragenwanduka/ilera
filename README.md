@@ -629,7 +629,20 @@ no demo data, so they only work with the API.
   return from a ward back to the pharmacy shelf yet. As-needed (PRN) limits are
   whatever the doctor types; Ìlera holds the nurse to them but never suggests
   them, and nobody has checked them clinically.
-- Billing has no HMO or NHIA cover. Refunds are recorded in the app but the
+- HMO and NHIA: the admin adds each scheme on Money and sets the share (0–100%)
+  it pays for each kind of service (`/api/billing/hmos`); Ìlera sets no
+  shares itself and none are seeded. The desk records a patient's scheme and
+  enrolee number on the bill (`PUT /api/billing/patients/{id}/scheme`). New
+  lines then split: the patient pays their part, and the scheme's part goes
+  on the claims list for that scheme and month, which finance downloads as a
+  spreadsheet (`/api/billing/hmos/{id}/claims.csv?month=YYYY-MM`) and sends
+  by hand. A line the scheme pays in full is never asked of the patient.
+  Lines already on a bill keep their split when the scheme or a share
+  changes. Not built: checking cover with the scheme, pre-authorisation
+  codes, sending claims, tracking what a scheme rejects or pays, and
+  per-item (not per-kind) shares. The patient's own "HMO" profile field is
+  still free text they type; the desk's record is the one billing uses.
+- Refunds are recorded in the app but the
   money goes back by hand (cash or transfer); nothing is sent back through
   Paystack. A discount needs only the admin's reason, with no second approval.
   Prices are development data for finance to replace.
